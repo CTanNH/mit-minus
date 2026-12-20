@@ -11,7 +11,7 @@
 
 - **Columns (`I`–`X`)** group entities strictly by business category (`AI·US`, `AI·OPEN`, `CN·MEGA`, `CN·CLOUD`, `AI·DATA`, `B2B·SaaS`, `IP·GOV`, `SILICON`, `CLOUD`, `CONSUMER`) plus a 10-element bottom series (`31–40`) for Dev Tools, Emerging AI & Media.
 - **Rows (`P1`–`P4`)** order companies top-to-bottom by valuation/scale (displayed as atomic-mass figures like `3.5T`, `300B`, `62B`).
-- **Symbols follow real chemistry (`C` vs `Ca`) + front-multiplier formulas for 9+ exclusions:** For 1–8 selections, flagship targets own single letters (`O` OpenAI, `A` Anthropic, `G` Google, `M` Microsoft → **`MIT minus AGMO`** / `LicenseRef-MIT-minus-A-G-M-O`) while same-initial peers take 2-letter symbols (`Ap` Apple, `Am` Amazon, `Al` Alibaba, `Or` Oracle, `Me` Meta, `Mi` Mistral) with zero case-insensitive collisions. Once you select 9+ entities, the notation automatically folds into a compact front-multiplier chemical formula without subscripts (e.g. all 40 companies → **`MIT minus 6A2B3C2DG2H2I5M3N2O2PR4S2TWXZ`** with a 4-hex SPDX collision-guard hash), and no misleading `ALL` alias is ever emitted.
+- **Symbols follow real chemistry (`C` vs `Ca`) + automatic front-multiplier formulas (`3AO`, `2A`):** Single-company initials keep their exact collision-free 1–2 char Periodic Table symbol (`O` OpenAI, `A` Anthropic, `Ap` Apple, `Am` Amazon, `G` Google, `M` Microsoft → **`MIT minus AGMO`** / `LicenseRef-MIT-minus-A-G-M-O`). Whenever 2 or more selected companies share the same initial, they immediately fold into front-multiplier chemical notation without subscripts (e.g. Anthropic + Alibaba + Apple + OpenAI → **`MIT minus 3AO`**, all 40 companies → **`MIT minus 6A2B3C2DG2H2I5M3N2O2PRd4S2TWnXZ`**) paired with a deterministic 4-hex SPDX collision-guard hash, and no misleading `ALL` alias is ever emitted.
 
 **[Open the Interactive Periodic Table Builder → ctannh.github.io/mit-minus](https://ctannh.github.io/mit-minus/)**
 
@@ -51,7 +51,7 @@ npx github:CTanNH/mit-minus --base apache-2.0 --preset gafam --scope ai-only --h
 # Per-company granular rules (Ban Anthropic, No AI for Google, Non-Commercial for Microsoft, custom clause for OpenAI)
 npx github:CTanNH/mit-minus --preset agmo --rule google:ai --rule microsoft:nc --rule "openai:custom:No Codex ingestion" --write
 
-# Multiple A-companies stay compact and unambiguous (Anthropic + Alibaba + Amazon + Apple -> AAlAmAp)
+# Same-initial companies fold immediately into front-multiplier chemical notation (4 A-companies -> 4A)
 npx github:CTanNH/mit-minus --ban anthropic,apple,amazon,alibaba --holder "YOUR NAME" --write
 ```
 

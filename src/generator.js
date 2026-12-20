@@ -186,11 +186,13 @@ function shortEntityHash(sortedEntities) {
 }
 
 /**
- * Periodic-table element notation for 1–8 exclusions (zero-ambiguity 1–2 char symbols:
- * "AGMO", "AAp", "OOr", SPDX "A-G-M-O", "A-Ap") + automatic front-multiplier chemical
- * formula (no subscripts) for 9+ exclusions ("6A2B3C2DG2H2I5M3N2O2PR4S2TWXZ", SPDX with
- * 4-hex deterministic fingerprint to prevent collisions).
- * Never invents a misleading "ALL" alias.
+ * Unified Periodic-Table + Chemical-Formula notation:
+ * - Single-company letters keep their exact collision-free 1–2 char Periodic Table symbol
+ *   (A, Ap, Am, Al, G, M, O, AGMO, Ni, Rd, Wn) so solo Apple ("Ap") never collides with Anthropic ("A").
+ * - Whenever 2+ selected companies share the same first letter, they immediately fold into
+ *   front-multiplier chemical notation without subscripts (2A, 3A, 3AO, 6A2B3C...XZ) with a
+ *   deterministic 4-hex SPDX fingerprint so distinct sets never collide.
+ * - Recognized blocs (GAFAM, MAG7) stay canonical; never invents a misleading "ALL" alias.
  */
 export function buildCompactCode(config, communityEntities = []) {
   const excluded = resolveExcluded(config, communityEntities);
@@ -240,66 +242,59 @@ export function buildCompactCode(config, communityEntities = []) {
 
   const sorted = [...excluded].sort((a, b) => a.code.localeCompare(b.code) || a.name.localeCompare(b.name));
 
-  // 9+ exclusions -> front-multiplier chemical formula without subscripts (e.g. 6A2B3C...Z)
-  if (sorted.length > CHEMICAL_FORMULA_THRESHOLD) {
-    const groups = new Map();
-    for (const e of sorted) {
-      const letter = (e.code?.[0] || e.name?.[0] || 'X').toUpperCase();
-      if (!groups.has(letter)) groups.set(letter, []);
-      groups.get(letter).push(e);
-    }
+  // Group by uppercase first letter: count > 1 folds into front-multiplier (e.g. 3A),
+  // while count === 1 preserves exact Periodic Table symbol (e.g. O, Ap, Rd, Wn).
+  const groups = new Map();
+  for (const e of sorted) {
+    const letter = (e.code?.[0] || e.name?.[0] || 'X').toUpperCase();
+    if (!groups.has(letter)) groups.set(letter, []);
+    groups.get(letter).push(e);
+  }
 
-    const letters = [...groups.keys()].sort((a, b) => a.localeCompare(b));
-    const tokens = letters.map((letter) => {
-      const items = groups.get(letter);
-      const count = items.length;
+  const letters = [...groups.keys()].sort((a, b) => a.localeCompare(b));
+  let hasMergedGroup = false;
+  const tokens = letters.map((letter) => {
+    const items = groups.get(letter);
+    const count = items.length;
+    if (count > 1) {
+      hasMergedGroup = true;
       return {
-        text: count > 1 ? `${count}${letter}` : letter,
+        text: `${count}${letter}`,
         letter,
         count,
         names: items.map((x) => x.shortName || x.name),
         tickers: items.map((x) => x.code),
         ids: items.filter((x) => !x.isCustom).map((x) => x.id),
         customNames: items.filter((x) => x.isCustom).map((x) => x.name),
-        isGroup: count > 1,
-        isCustom: count === 1 && Boolean(items[0].isCustom)
+        isGroup: true,
+        isCustom: false
       };
-    });
-
-    const code = tokens.map((t) => t.text).join('');
-    const hash = shortEntityHash(sorted);
-    const spdxCode = `${code}-${hash}`;
-    const shortAlias = `${baseInfo.label} minus ${code}`;
-
+    }
+    const single = items[0];
     return {
-      code,
-      spdxCode,
-      shortAlias,
-      blocLabel: null,
-      isFormula: true,
-      tokens,
-      legend: sorted.map((e) => ({ code: e.code, name: e.shortName || e.name }))
+      text: single.code,
+      letter: single.code,
+      count: 1,
+      names: [single.shortName || single.name],
+      legal: single.legalEntities?.[0] || single.name,
+      ids: single.isCustom ? [] : [single.id],
+      isGroup: false,
+      isCustom: Boolean(single.isCustom)
     };
-  }
+  });
 
-  const tokens = sorted.map((e) => ({
-    text: e.code,
-    letter: e.code,
-    count: 1,
-    names: [e.shortName || e.name],
-    legal: e.legalEntities?.[0] || e.name,
-    ids: e.isCustom ? [] : [e.id],
-    isCustom: Boolean(e.isCustom)
-  }));
-
-  // Display formula concatenates cleanly like real chemistry ("AGMO", "AAm", "OOr", "MMeMi")
-  // while SPDX separates symbols with hyphens ("A-G-M-O", "A-Am", "Am") so even
-  // case-insensitive SPDX comparison never confuses A-M (Anthropic+Microsoft) with Am (Amazon)!
   const code = tokens.map((t) => t.text).join('');
-  const spdxCode = tokens
-    .map((t) => t.text.replace(/[^A-Za-z0-9.]+/g, ''))
-    .filter(Boolean)
-    .join('-');
+  const isFormula = hasMergedGroup || sorted.length > CHEMICAL_FORMULA_THRESHOLD;
+
+  // When any letter group merged 2+ companies, use compact chemical formula + 4-hex fingerprint
+  // in SPDX so distinct subsets (e.g. 2 different 3AO combos) never collide.
+  // When every symbol is unique (e.g. A-G-M-O, Ap, A-M), keep exact hyphenated SPDX without hash.
+  const spdxCode = hasMergedGroup
+    ? `${code.replace(/[^A-Za-z0-9.]+/g, '')}-${shortEntityHash(sorted)}`
+    : tokens
+        .map((t) => t.text.replace(/[^A-Za-z0-9.]+/g, ''))
+        .filter(Boolean)
+        .join('-');
   const shortAlias = `${baseInfo.label} minus ${code}`;
 
   return {
@@ -307,7 +302,7 @@ export function buildCompactCode(config, communityEntities = []) {
     spdxCode,
     shortAlias,
     blocLabel: null,
-    isFormula: false,
+    isFormula,
     tokens,
     legend: sorted.map((e) => ({ code: e.code, name: e.shortName || e.name }))
   };
@@ -761,7 +756,7 @@ export function generateLicense(rawConfig, communityEntities = []) {
 
   const titleLine = compact.blocLabel
     ? `${baseInfo.label} minus ${compact.code} License (${compact.blocLabel})`
-    : compact.isFormula
+    : excluded.length > CHEMICAL_FORMULA_THRESHOLD
       ? `${baseInfo.label} minus ${compact.code} License (${excluded.length} Excluded Entities)`
       : `${baseInfo.label} minus ${compact.code} License (${compact.legend.map((x) => x.name).join(', ')})`;
 
