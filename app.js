@@ -1261,6 +1261,15 @@ function renderControls() {
   }
   for (const b of el.modeButtons) b.classList.toggle('active', b.dataset.mode === state.legalMode);
   for (const b of el.scopeButtons) b.classList.toggle('active', b.dataset.scope === state.scope);
+  const scopeSeg = el.scopeButtons[0]?.parentElement;
+  if (scopeSeg) {
+    const hasEntities = state.selectedIds.size > 0 || state.customEntities.length > 0;
+    scopeSeg.classList.toggle('is-idle', !hasEntities && state.noAiGlobal);
+    scopeSeg.title =
+      !hasEntities && state.noAiGlobal
+        ? 'Default scope for named company tiles (select any company above to apply)'
+        : 'Default exclusion scope for selected companies';
+  }
   if (el.btnNoAiGlobal) {
     el.btnNoAiGlobal.classList.toggle('active', state.noAiGlobal);
     el.btnNoAiGlobal.setAttribute('aria-pressed', String(state.noAiGlobal));
@@ -1642,9 +1651,16 @@ function renderSyncModalState() {
   const netEq = buildEquation(netCfg, state.communityEntities);
   const extraFromFeeds = [...netIds].filter((id) => !cfg.selectedIds.includes(id)).length;
   if (el.syncEffectiveReadout) {
+    const totalEntities = netIds.size + cfg.customEntities.length;
     const extraNote =
       extraFromFeeds > 0 ? ` (+${extraFromFeeds} from subscribed feeds)` : '';
-    el.syncEffectiveReadout.textContent = `Effective sync target: ${netEq} · ${netIds.size + cfg.customEntities.length} entities${extraNote}`;
+    const scopeSummary =
+      cfg.noAiGlobal && totalEntities === 0
+        ? 'Blanket No-AI (Any Party)'
+        : cfg.noAiGlobal
+          ? `Blanket No-AI + ${totalEntities} entities${extraNote}`
+          : `${totalEntities} entities${extraNote}`;
+    el.syncEffectiveReadout.textContent = `Effective sync target: ${netEq} · ${scopeSummary}`;
   }
 
   el.syncFeedsGrid.innerHTML = '';
@@ -1886,6 +1902,35 @@ el.customForm.addEventListener('submit', (e) => {
         .map((s) => s.trim())
         .filter(Boolean)
     : [];
+
+  // Deduplicate against built-in/community catalog when user types an existing company name (e.g. "OpenAI" or "Google")
+  const normInput = name.toLowerCase().replace(/[^a-z0-9]+/g, '');
+  const { list } = getRegistry();
+  const builtInMatch =
+    bots.length === 0
+      ? list.find((c) => {
+          const candidates = [c.id, c.shortName, c.name, ...(c.legalEntities || [])];
+          return candidates.some(
+            (cand) =>
+              String(cand || '')
+                .toLowerCase()
+                .replace(/[^a-z0-9]+/g, '') === normInput
+          );
+        })
+      : null;
+
+  if (builtInMatch) {
+    state.selectedIds.add(builtInMatch.id);
+    if (builtInMatch.id === 'microsoft' && !state.githubCarveoutTouched) {
+      state.githubCarveout = true;
+    }
+    el.customInput.value = '';
+    playClick(true);
+    renderAll();
+    showToast(`Selected ${builtInMatch.shortName || builtInMatch.name} (${builtInMatch.code})`);
+    return;
+  }
+
   if (!state.customEntities.some((c) => c.name.toLowerCase() === name.toLowerCase())) {
     state.customEntities.push({ name, bots });
   }
@@ -1925,7 +1970,13 @@ el.btnMore.addEventListener('click', (e) => {
   setPopover(el.morePopover.hidden);
 });
 
-el.chkStrict.addEventListener('change', () => { state.strictTools = el.chkStrict.checked; renderOutputs(); });
+el.chkStrict.addEventListener('change', () => {
+  state.strictTools = el.chkStrict.checked;
+  renderOutputs();
+  if (state.editingRuleKey && !el.rulePopover.hidden) {
+    syncRulePopoverVisuals(state.editingRuleKey);
+  }
+});
 el.chkTdm.addEventListener('change', () => { state.includeTdm = el.chkTdm.checked; renderOutputs(); });
 el.chkGh.addEventListener('change', () => { state.githubCarveoutTouched = true; state.githubCarveout = el.chkGh.checked; renderOutputs(); });
 el.chkSound.addEventListener('change', () => { state.soundOn = el.chkSound.checked; if (state.soundOn) playClick(true); renderControls(); });

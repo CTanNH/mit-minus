@@ -991,6 +991,15 @@ body.family-spotlight .el-cell.is-fam-hit {
   border: 1px solid var(--rule);
   background: var(--paper);
   overflow: hidden;
+  transition: opacity 130ms ease;
+}
+
+.scope-seg.is-idle {
+  opacity: 0.48;
+}
+
+.scope-seg.is-idle:hover {
+  opacity: 0.9;
 }
 
 .sc-btn {

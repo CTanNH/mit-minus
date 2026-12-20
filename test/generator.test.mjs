@@ -509,3 +509,77 @@ test('Blanket No-AI Training (MIT minus AI) works both standalone and combined w
   assert.match(cliOut, /MIT minus AI License/);
   assert.match(cliOut, /SPDX-License-Identifier: LicenseRef-MIT-minus-AI/);
 });
+
+test('regression: blanket No-AI on all 9 bases has no undefined Excluded Party, clear-all carveouts emits withheld clause, 2(c)/2(e) stay consistent, and AI symbol is reserved', () => {
+  // 1. Standalone Blanket No-AI across ALL 9 bases must NEVER reference undefined "Excluded Party" / "non-Excluded"
+  for (const base of BASE_LICENSES) {
+    const txt = generateLicense({ base: base.id, noAiGlobal: true, legalMode: 'hardened' }).replace(/\s+/g, ' ');
+    assert.doesNotMatch(txt, /Excluded Part(y|ies)/, `${base.id} blanket No-AI must not reference undefined Excluded Party`);
+    assert.doesNotMatch(txt, /non-Excluded/i, `${base.id} blanket No-AI must not reference undefined non-Excluded`);
+  }
+
+  // 2. Clearing ALL 3 carve-outs in Permitted Carve-Outs must STILL emit Carve-outs withheld (not silently drop it!)
+  const clearedAllCarveouts = normalizeConfig({
+    selectedIds: ['google'],
+    entityRules: {
+      google: {
+        mode: 'custom',
+        flags: {
+          noTrain: true,
+          noCorpus: true,
+          noEval: true,
+          noScrape: true,
+          noCommercial: true,
+          noInternal: true,
+          noEndpoints: false,
+          allowAcademic: false,
+          allowPrivateEmp: false,
+          allowNonContent: false
+        },
+        customText: ''
+      }
+    }
+  });
+  const clearedText = generateLicense(clearedAllCarveouts).replace(/\s+/g, ' ');
+  assert.match(clearedText, /Carve-outs withheld: employee off-duty private use; non-content telemetry & local models\./);
+  assert.doesNotMatch(clearedText, /Permitted:.*restricted ai tools & endpoints/i);
+
+  // 3. Per-entity noEndpoints with global strictTools=false bridges Section 2(c) cleanly;
+  //    combined noAiGlobal + named entities + Hardened keeps 0. DEFINITIONS, 2(c), and 2(e) consistent
+  const combinedHardened = normalizeConfig({
+    noAiGlobal: true,
+    legalMode: 'hardened',
+    selectedIds: ['anthropic', 'google'],
+    entityRules: {
+      google: {
+        mode: 'custom',
+        flags: {
+          noTrain: true,
+          noCorpus: true,
+          noEval: true,
+          noScrape: true,
+          noCommercial: true,
+          noInternal: true,
+          noEndpoints: true,
+          allowAcademic: false,
+          allowPrivateEmp: true,
+          allowNonContent: true
+        },
+        customText: ''
+      }
+    }
+  });
+  const chText = generateLicense(combinedHardened).replace(/\s+/g, ' ');
+  assert.match(chText, /\(f\) "AI\/ML System" means/);
+  assert.match(chText, /or to any third party for a Universal Excluded AI Use/);
+  assert.match(chText, /Nothing in Section 2 \(except as specified in Section 2\(d\)\)/);
+  assert.match(chText, /granted to any Excluded Party or for any Universal Excluded AI Use/);
+
+  // 4. Custom company symbol never collides with reserved "AI"; stats payload preserves noAiGlobal
+  const customAi = resolveExcluded(normalizeConfig({ customEntities: [{ name: 'AI Corp', bots: [] }] }));
+  assert.notEqual(customAi[0].code.toLowerCase(), 'ai');
+
+  const issueUrl = buildChoiceIssueUrl({ noAiGlobal: true, selectedIds: ['anthropic'] });
+  const extracted = parseChoicePayload(new URL(issueUrl).searchParams.get('body'));
+  assert.equal(extracted.noAiGlobal, true);
+});

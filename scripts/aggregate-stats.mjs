@@ -91,6 +91,7 @@ export function parseChoicePayload(body) {
       : [];
 
     const scope = parsed.scope === 'ai-only' ? 'ai-only' : 'full';
+    const noAiGlobal = Boolean(parsed.noAiGlobal);
 
     const custom = Array.isArray(parsed.custom)
       ? parsed.custom
@@ -105,7 +106,7 @@ export function parseChoicePayload(body) {
           .filter(Boolean)
       : [];
 
-    return { ban, scope, custom };
+    return { ban, scope, noAiGlobal, custom };
   } catch {
     return null;
   }
@@ -257,17 +258,19 @@ export function computeStatsAndPromotions({
   // 3. Count entity bans, scope split, and top combos across voters + repo adoptions
   const entityCounts = new Map();
   const comboCounts = new Map();
-  const scopeSplit = { full: 0, aiOnly: 0 };
+  const scopeSplit = { full: 0, aiOnly: 0, noAiGlobal: 0 };
 
   const allSamples = [
     ...uniqueVotes.map((v) => ({
       ban: v.ban || [],
       custom: v.custom || [],
+      noAiGlobal: Boolean(v.noAiGlobal),
       scope: v.scope === 'ai-only' ? 'ai-only' : 'full'
     })),
     ...repoAdoptions.map((r) => ({
       ban: r.ban || [],
       custom: [],
+      noAiGlobal: Boolean(r.noAiGlobal),
       scope: r.scope === 'ai-only' ? 'ai-only' : 'full'
     }))
   ];
@@ -275,6 +278,7 @@ export function computeStatsAndPromotions({
   for (const sample of allSamples) {
     if (sample.scope === 'ai-only') scopeSplit.aiOnly++;
     else scopeSplit.full++;
+    if (sample.noAiGlobal) scopeSplit.noAiGlobal++;
 
     const resolvedIds = new Set();
     for (const id of sample.ban) {
@@ -293,7 +297,7 @@ export function computeStatsAndPromotions({
     }
 
     const cfg = normalizeConfig(
-      { selectedIds: [...resolvedIds], scope: sample.scope },
+      { selectedIds: [...resolvedIds], scope: sample.scope, noAiGlobal: sample.noAiGlobal },
       promoted
     );
     const { code } = buildCompactCode(cfg, promoted);

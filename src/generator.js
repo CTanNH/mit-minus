@@ -130,6 +130,7 @@ export function resolveExcluded(config, communityEntities = []) {
   const { list, map } = buildRegistry(communityEntities);
   const builtin = config.selectedIds.map((id) => map.get(id)).filter(Boolean);
   const usedSymbols = new Set(list.map((c) => String(c.code || '').toLowerCase()));
+  usedSymbols.add('ai'); // Reserve "AI" for Blanket No-AI Training token
 
   const custom = config.customEntities.map((entry, idx) => {
     const symbol = makeElementSymbol(entry.name, usedSymbols);
@@ -793,11 +794,11 @@ function describeRuleLegally(rule, strictTools = false) {
 
   const prohibited = denyItems.filter((item) => flags[item.key]).map((item) => item.legal);
   const permittedDenyCleared = denyItems
-    .filter((item) => !flags[item.key])
-    .map((item) => item.label.toLowerCase());
+    .filter((item) => !flags[item.key] && (item.key !== 'noEndpoints' || strictTools))
+    .map((item) => item.permittedLegal || item.label.toLowerCase());
   const permittedCarveouts = allowItems.filter((item) => flags[item.key]).map((item) => item.legal);
-  const withheldCarveouts = allowItems
-    .filter((item) => !flags[item.key])
+  const notableWithheld = allowItems
+    .filter((item) => !flags[item.key] && item.key !== 'allowAcademic')
     .map((item) => item.label.toLowerCase());
 
   const parts = [];
@@ -808,14 +809,8 @@ function describeRuleLegally(rule, strictTools = false) {
   if (permittedAll.length > 0) {
     parts.push(`Permitted: ${permittedAll.join('; ')}.`);
   }
-  if (withheldCarveouts.length > 0 && withheldCarveouts.length < allowItems.length) {
-    // Only call out withheld non-academic default carve-outs (e.g. if user unchecked private emp or non-content)
-    const notableWithheld = allowItems
-      .filter((item) => !flags[item.key] && item.key !== 'allowAcademic')
-      .map((item) => item.label.toLowerCase());
-    if (notableWithheld.length > 0) {
-      parts.push(`Carve-outs withheld: ${notableWithheld.join('; ')}.`);
-    }
+  if (notableWithheld.length > 0) {
+    parts.push(`Carve-outs withheld: ${notableWithheld.join('; ')}.`);
   }
   if (customText) {
     parts.push(`Custom Condition: ${customText}${/[.!?]$/.test(customText) ? '' : '.'}`);
@@ -1037,38 +1032,68 @@ export function generateLicense(rawConfig, communityEntities = []) {
       ? ' This reservation constitutes: (1) an express machine-readable and contractual text-and-data-mining opt-out under Article 4(3) of EU Directive 2019/790 (DSM); (2) express notice under the proviso of Article 30-4 of the Japanese Copyright Act that unauthorized ingestion unreasonably prejudices the copyright holder\'s commercial licensing interests; (3) express denial of "lawful access" without a written commercial license under Singapore Copyright Act 2021 ss. 243–244; and (4) express notice of an active commercial licensing market under 17 U.S.C. § 107(4) and equivalent laws worldwide.'
       : ' This includes an express machine-readable and contractual opt-out from text and data mining (including under Article 4(3) of EU Directive 2019/790 and equivalent laws worldwide).';
 
-  const baseSection1Paragraphs = {
-    'apache-2.0': [
-      'Patent License & Retaliation (Permissive-P): Subject to Section 2, the copyright holder and each contributor grant each non-Excluded licensee a perpetual, worldwide, non-exclusive, no-charge, royalty-free, irrevocable (except as stated herein) patent license to make, have made, use, offer to sell, sell, import, and otherwise transfer the Work, where such license applies only to patent claims necessarily infringed by their contributions alone or combined with the Work. If any licensee institutes patent litigation against any entity (including a cross-claim or counterclaim) alleging that the Work or a contribution constitutes direct or contributory patent infringement, all patent licenses granted to that licensee under this license terminate as of the date such litigation is filed.',
-      'Redistribution & NOTICE Preservation: Any modified files redistributed under this license must carry prominent notices stating that the files were changed. If the Work includes a "NOTICE" text file, any Derivative Work distributed must retain a readable copy of the attribution notices contained within that NOTICE file.'
-    ],
-    'agpl-derived': [
-      'Independent Network / SaaS Copyleft (Non-FSF): This is an independent source-available network-copyleft license and is NOT the GNU AGPLv3 published by the Free Software Foundation; no clause permits stripping or removing Section 2 as an "additional restriction." Any non-Excluded licensee who distributes a modified version of the Work, OR operates a modified version to provide functionality to third-party users over a computer network (including SaaS, hosted APIs, or cloud platforms), must prominently offer all users interacting with it remotely the opportunity to receive the complete Corresponding Source of the modified version free of charge under these same terms (including Section 2).',
-      'Patent License & Retaliation: Subject to Section 2, each non-Excluded licensee receives a perpetual, worldwide, non-exclusive, royalty-free patent license to patent claims necessarily infringed by the Work, which terminates immediately if that licensee initiates patent litigation alleging that the Work constitutes infringement.'
-    ],
-    'mpl-2.0': [
-      'File-Level Source Reciprocity & Patent Grant: Any modification to Covered Source Code files distributed by a non-Excluded licensee must be made available in Source Code Form under these same terms (including Section 2), accompanied by a worldwide, royalty-free patent license for contributed modifications. Larger works combining Covered files with separate files under other licenses remain permitted, provided Section 2 continues to govern all Covered files.'
-    ],
-    'cc-by-4.0': [
-      'Attribution & Adaptation (Text, Media, Datasets & Weights): Non-Excluded recipients may share and adapt this Work in any medium or format (including text, artwork, papers, benchmarks, datasets, and model weights), provided they give appropriate credit, retain a link or copy of this license, indicate if changes were made, and apply no technological measures that restrict non-Excluded recipients from exercising rights granted hereunder.'
-    ],
-    'bsd-3': [
-      'Non-Endorsement & Binary Notice: Redistributions in binary form must reproduce the copyright notice, this list of conditions, and Section 2 in the documentation or other materials provided with the distribution. Neither the name of the copyright holder nor the names of contributors may be used to endorse or promote products derived from the Work without specific prior written permission.'
-    ],
-    'bsd-2': [
-      'Binary Redistribution Notice: Redistributions in binary form must reproduce the above copyright notice, this list of conditions, and Section 2 in the documentation and/or other materials provided with the distribution.'
-    ],
-    isc: [
-      'ISC-Derived Grant: Permission to use, copy, modify, and/or distribute the Work for any purpose with or without fee is granted solely to non-Excluded parties under the conditions below.'
-    ],
-    unlicense: [
-      'Conditional Public Dedication: To the maximum extent permitted by law, the copyright holder waives all copyright and related rights in the Work solely with respect to non-Excluded persons and entities, while retaining and strictly enforcing all rights against Excluded Parties under Section 2.'
-    ]
-  };
+  const isBlanketOnly = excluded.length === 0 && config.noAiGlobal;
+  const baseSection1Paragraphs = isBlanketOnly
+    ? {
+        'apache-2.0': [
+          'Patent License & Retaliation (Permissive-P): Subject to Section 2 (excluding any Excluded AI Use), the copyright holder and each contributor grant each licensee a perpetual, worldwide, non-exclusive, no-charge, royalty-free, irrevocable (except as stated herein) patent license to make, have made, use, offer to sell, sell, import, and otherwise transfer the Work, where such license applies only to patent claims necessarily infringed by their contributions alone or combined with the Work. If any licensee institutes patent litigation against any entity (including a cross-claim or counterclaim) alleging that the Work or a contribution constitutes direct or contributory patent infringement, all patent licenses granted to that licensee under this license terminate as of the date such litigation is filed.',
+          'Redistribution & NOTICE Preservation: Any modified files redistributed under this license must carry prominent notices stating that the files were changed. If the Work includes a "NOTICE" text file, any Derivative Work distributed must retain a readable copy of the attribution notices contained within that NOTICE file.'
+        ],
+        'agpl-derived': [
+          'Independent Network / SaaS Copyleft (Non-FSF): This is an independent source-available network-copyleft license and is NOT the GNU AGPLv3 published by the Free Software Foundation; no clause permits stripping or removing Section 2 as an "additional restriction." Any licensee who distributes a modified version of the Work, OR operates a modified version to provide functionality to third-party users over a computer network (including SaaS, hosted APIs, or cloud platforms), must prominently offer all users interacting with it remotely the opportunity to receive the complete Corresponding Source of the modified version free of charge under these same terms (including Section 2).',
+          'Patent License & Retaliation: Subject to Section 2 (excluding any Excluded AI Use), each licensee receives a perpetual, worldwide, non-exclusive, royalty-free patent license to patent claims necessarily infringed by the Work, which terminates immediately if that licensee initiates patent litigation alleging that the Work constitutes infringement.'
+        ],
+        'mpl-2.0': [
+          'File-Level Source Reciprocity & Patent Grant: Any modification to Covered Source Code files distributed by a licensee must be made available in Source Code Form under these same terms (including Section 2), accompanied by a worldwide, royalty-free patent license for contributed modifications (excluding any Excluded AI Use). Larger works combining Covered files with separate files under other licenses remain permitted, provided Section 2 continues to govern all Covered files.'
+        ],
+        'cc-by-4.0': [
+          'Attribution & Adaptation (Text, Media, Datasets & Weights): Subject to Section 2, recipients may share and adapt this Work in any medium or format (including text, artwork, papers, benchmarks, datasets, and model weights) for permitted non-training uses, provided they give appropriate credit, retain a link or copy of this license, indicate if changes were made, and apply no technological measures that restrict recipients from exercising rights granted hereunder.'
+        ],
+        'bsd-3': [
+          'Non-Endorsement & Binary Notice: Redistributions in binary form must reproduce the copyright notice, this list of conditions, and Section 2 in the documentation or other materials provided with the distribution. Neither the name of the copyright holder nor the names of contributors may be used to endorse or promote products derived from the Work without specific prior written permission.'
+        ],
+        'bsd-2': [
+          'Binary Redistribution Notice: Redistributions in binary form must reproduce the above copyright notice, this list of conditions, and Section 2 in the documentation and/or other materials provided with the distribution.'
+        ],
+        isc: [
+          'ISC-Derived Grant: Permission to use, copy, modify, and/or distribute the Work for any permitted purpose with or without fee is granted under the conditions below, excluding any Excluded AI Use under Section 2.'
+        ],
+        unlicense: [
+          'Conditional Public Dedication: To the maximum extent permitted by law, the copyright holder waives all copyright and related rights in the Work solely for permitted non-training uses, while retaining and strictly enforcing all rights with respect to Excluded AI Uses under Section 2.'
+        ]
+      }
+    : {
+        'apache-2.0': [
+          'Patent License & Retaliation (Permissive-P): Subject to Section 2, the copyright holder and each contributor grant each non-Excluded licensee a perpetual, worldwide, non-exclusive, no-charge, royalty-free, irrevocable (except as stated herein) patent license to make, have made, use, offer to sell, sell, import, and otherwise transfer the Work, where such license applies only to patent claims necessarily infringed by their contributions alone or combined with the Work. If any licensee institutes patent litigation against any entity (including a cross-claim or counterclaim) alleging that the Work or a contribution constitutes direct or contributory patent infringement, all patent licenses granted to that licensee under this license terminate as of the date such litigation is filed.',
+          'Redistribution & NOTICE Preservation: Any modified files redistributed under this license must carry prominent notices stating that the files were changed. If the Work includes a "NOTICE" text file, any Derivative Work distributed must retain a readable copy of the attribution notices contained within that NOTICE file.'
+        ],
+        'agpl-derived': [
+          'Independent Network / SaaS Copyleft (Non-FSF): This is an independent source-available network-copyleft license and is NOT the GNU AGPLv3 published by the Free Software Foundation; no clause permits stripping or removing Section 2 as an "additional restriction." Any non-Excluded licensee who distributes a modified version of the Work, OR operates a modified version to provide functionality to third-party users over a computer network (including SaaS, hosted APIs, or cloud platforms), must prominently offer all users interacting with it remotely the opportunity to receive the complete Corresponding Source of the modified version free of charge under these same terms (including Section 2).',
+          'Patent License & Retaliation: Subject to Section 2, each non-Excluded licensee receives a perpetual, worldwide, non-exclusive, royalty-free patent license to patent claims necessarily infringed by the Work, which terminates immediately if that licensee initiates patent litigation alleging that the Work constitutes infringement.'
+        ],
+        'mpl-2.0': [
+          'File-Level Source Reciprocity & Patent Grant: Any modification to Covered Source Code files distributed by a non-Excluded licensee must be made available in Source Code Form under these same terms (including Section 2), accompanied by a worldwide, royalty-free patent license for contributed modifications. Larger works combining Covered files with separate files under other licenses remain permitted, provided Section 2 continues to govern all Covered files.'
+        ],
+        'cc-by-4.0': [
+          'Attribution & Adaptation (Text, Media, Datasets & Weights): Non-Excluded recipients may share and adapt this Work in any medium or format (including text, artwork, papers, benchmarks, datasets, and model weights), provided they give appropriate credit, retain a link or copy of this license, indicate if changes were made, and apply no technological measures that restrict non-Excluded recipients from exercising rights granted hereunder.'
+        ],
+        'bsd-3': [
+          'Non-Endorsement & Binary Notice: Redistributions in binary form must reproduce the copyright notice, this list of conditions, and Section 2 in the documentation or other materials provided with the distribution. Neither the name of the copyright holder nor the names of contributors may be used to endorse or promote products derived from the Work without specific prior written permission.'
+        ],
+        'bsd-2': [
+          'Binary Redistribution Notice: Redistributions in binary form must reproduce the above copyright notice, this list of conditions, and Section 2 in the documentation and/or other materials provided with the distribution.'
+        ],
+        isc: [
+          'ISC-Derived Grant: Permission to use, copy, modify, and/or distribute the Work for any purpose with or without fee is granted solely to non-Excluded parties under the conditions below.'
+        ],
+        unlicense: [
+          'Conditional Public Dedication: To the maximum extent permitted by law, the copyright holder waives all copyright and related rights in the Work solely with respect to non-Excluded persons and entities, while retaining and strictly enforcing all rights against Excluded Parties under Section 2.'
+        ]
+      };
   const extraBaseClauses = baseSection1Paragraphs[config.base] || [];
 
   // Case A: Universal Blanket No-AI Training ONLY (0 named entities excluded)
-  if (excluded.length === 0 && config.noAiGlobal) {
+  if (isBlanketOnly) {
     return generateBlanketNoAiOnlyLicense(
       config,
       baseInfo,
@@ -1237,7 +1262,17 @@ export function generateLicense(rawConfig, communityEntities = []) {
           72,
           '   ',
           '       '
-        )
+        ),
+        ...(config.noAiGlobal
+          ? [
+              wrapBlock(
+                '(f) "AI/ML System" means any artificial intelligence, machine learning, neural network, foundation model, large language model, diffusion model, embedding model, or automated statistical weight-training system, whether proprietary or open-weight.',
+                72,
+                '   ',
+                '       '
+              )
+            ]
+          : [])
       ]
     : [];
 
@@ -1308,9 +1343,18 @@ export function generateLicense(rawConfig, communityEntities = []) {
     ),
     '',
     wrapBlock(
-      config.strictTools
-        ? `(c) No Pass-Through; Independent Users. No licensee may sublicense, transfer, sell, or knowingly provide the Work (or any Derivative Work, dataset, weights, or evaluation scores derived from it) to an Excluded Party${config.scope === 'ai-only' ? ' for any Excluded Use' : ''}. Merely hosting or publishing the Work on a public repository or website does not breach this section. Independent third-party licensees remain free to use the Work with non-Excluded tools, local models, and non-content client features; transmitting Work content through an Excluded Party's Restricted Endpoint is not licensed under Section 2(a)(v).`
-        : `(c) No Pass-Through; Independent Users. No licensee may sublicense, transfer, sell, or knowingly provide the Work (or any Derivative Work, dataset, weights, or evaluation scores derived from it) to an Excluded Party${config.scope === 'ai-only' ? ' for any Excluded Use' : ''}. Merely hosting or publishing the Work on a public repository or website does not breach this section. Nothing in Section 2 restricts independent third-party licensees from using the Work with their own chosen tools or services for their own independent purposes; however, such use grants no license or right of any kind to any Excluded Party to retain, train on, include in candidate corpora, evaluate on, distill from, or otherwise use the Work.`,
+      (() => {
+        const anyEntityBlocksEndpoints = customRuleEntries.some(({ rule }) =>
+          Boolean(rule.flags?.noEndpoints)
+        );
+        const passThroughTail = config.noAiGlobal
+          ? ', or to any third party for a Universal Excluded AI Use'
+          : '';
+        if (config.strictTools) {
+          return `(c) No Pass-Through; Independent Users. No licensee may sublicense, transfer, sell, or knowingly provide the Work (or any Derivative Work, dataset, weights, or evaluation scores derived from it) to an Excluded Party${config.scope === 'ai-only' ? ' for any Excluded Use' : ''}${passThroughTail}. Merely hosting or publishing the Work on a public repository or website does not breach this section. Independent third-party licensees remain free to use the Work with non-Excluded tools, local models, and non-content client features; transmitting Work content through an Excluded Party's Restricted Endpoint is not licensed under Section 2(a)(v).`;
+        }
+        return `(c) No Pass-Through; Independent Users. No licensee may sublicense, transfer, sell, or knowingly provide the Work (or any Derivative Work, dataset, weights, or evaluation scores derived from it) to an Excluded Party${config.scope === 'ai-only' ? ' for any Excluded Use' : ''}${passThroughTail}. Merely hosting or publishing the Work on a public repository or website does not breach this section. Nothing in Section 2${anyEntityBlocksEndpoints ? ' (except as specified in Section 2(d))' : ''} restricts independent third-party licensees from using the Work with their own chosen tools or services for their own independent purposes; however, such use grants no license or right of any kind to any Excluded Party${config.noAiGlobal ? ' or any third-party AI/ML system' : ''} to retain, train on, include in candidate corpora, evaluate on, distill from, or otherwise use the Work.`;
+      })(),
       72,
       '   ',
       '       '
@@ -1353,7 +1397,7 @@ export function generateLicense(rawConfig, communityEntities = []) {
     lines.push(
       '',
       wrapBlock(
-        `(${nextLetter()}) Patents, Database Rights & CMI/RMI. No express, implied, or estoppel-based patent license is granted to any Excluded Party; all worldwide patent rights and sui generis database rights (including under EU Directive 96/9/EC and UK equivalents) are expressly reserved against Excluded Parties. This license text, SPDX identifier, and copyright notices constitute protected Rights Management Information under 17 U.S.C. § 1202, WIPO Copyright Treaty Article 12, and equivalent laws; stripping or altering them during automated ingestion is strictly prohibited.`,
+        `(${nextLetter()}) Patents, Database Rights & CMI/RMI. No express, implied, or estoppel-based patent license is granted to any Excluded Party${config.noAiGlobal ? ' or for any Universal Excluded AI Use' : ''}; all worldwide patent rights and sui generis database rights (including under EU Directive 96/9/EC and UK equivalents) are expressly reserved against Excluded Parties${config.noAiGlobal ? ' and against any party engaging in a Universal Excluded AI Use' : ''}. This license text, SPDX identifier, and copyright notices constitute protected Rights Management Information under 17 U.S.C. § 1202, WIPO Copyright Treaty Article 12, and equivalent laws; stripping or altering them during automated ingestion is strictly prohibited.`,
         72,
         '   ',
         '       '

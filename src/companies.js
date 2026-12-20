@@ -93,25 +93,29 @@ export const RULE_FLAG_GROUPS = [
         key: 'noTrain',
         label: 'Model training & fine-tuning',
         desc: 'Pretraining, post-training, RL, distillation',
-        legal: 'model pretraining, post-training, fine-tuning, reinforcement learning, or distillation'
+        legal: 'model pretraining, post-training, fine-tuning, reinforcement learning, or distillation',
+        permittedLegal: 'model training and fine-tuning'
       },
       {
         key: 'noCorpus',
         label: 'Candidate & staging corpora',
         desc: 'Including datasets later filtered or discarded',
-        legal: 'inclusion in any candidate, staging, or intermediate training corpus (even if later discarded)'
+        legal: 'inclusion in any candidate, staging, or intermediate training corpus (even if later discarded)',
+        permittedLegal: 'staging or candidate datasets'
       },
       {
         key: 'noEval',
         label: 'AI evals & sponsored benchmarks',
         desc: 'Model evaluation, scoring, or funded 3rd-party evals',
-        legal: 'AI/ML evaluation, safety/alignment benchmarking, or sponsored third-party evaluations'
+        legal: 'AI/ML evaluation, safety/alignment benchmarking, or sponsored third-party evaluations',
+        permittedLegal: 'non-training AI/ML evaluation and benchmarking'
       },
       {
         key: 'noScrape',
         label: 'Scraping, indexing & RAG',
         desc: 'Automated crawlers, retrieval, synthetic data',
-        legal: 'automated crawling, scraping, RAG indexing, or synthetic training-data generation'
+        legal: 'automated crawling, scraping, RAG indexing, or synthetic training-data generation',
+        permittedLegal: 'automated indexing and retrieval'
       }
     ]
   },
@@ -124,19 +128,22 @@ export const RULE_FLAG_GROUPS = [
         key: 'noCommercial',
         label: 'Commercial products & APIs',
         desc: 'Paid services, hosted offerings, commercial distribution',
-        legal: 'commercial products, paid services, or hosted APIs'
+        legal: 'commercial products, paid services, or hosted APIs',
+        permittedLegal: 'commercial non-AI products and hosted APIs'
       },
       {
         key: 'noInternal',
         label: 'Internal non-AI engineering',
         desc: 'Compiling, running, or modifying in regular apps',
-        legal: 'internal software engineering, compilation, execution, or non-AI use'
+        legal: 'internal software engineering, compilation, execution, or non-AI use',
+        permittedLegal: 'internal non-AI software engineering'
       },
       {
         key: 'noEndpoints',
         label: 'Restricted AI tools & endpoints',
         desc: 'Block transmitting content via APIs, proxies, ZDR',
-        legal: 'transmitting any content of the Work (including excerpts, summaries, tokens, or embeddings) to its endpoints, proxies, or resellers (no ZDR exception)'
+        legal: 'transmitting any content of the Work (including excerpts, summaries, tokens, or embeddings) to its endpoints, proxies, or resellers (no ZDR exception)',
+        permittedLegal: 'independent third-party use of its endpoints (without granting training rights)'
       }
     ]
   },
