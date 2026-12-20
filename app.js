@@ -1,8 +1,11 @@
-import { CATEGORIES, COMPANIES, PRESETS } from './src/companies.js';
+import { buildRegistry, CATEGORIES, PRESETS } from './src/companies.js';
 import {
+  buildChoiceIssueUrl,
+  buildCompactCode,
   buildEquation,
   buildShareUrl,
   buildSpdxId,
+  buildSpokenName,
   DEFAULT_SITE_URL,
   generateBadge,
   generateCliCommand,
@@ -13,15 +16,17 @@ import {
   resolveExcluded
 } from './src/generator.js';
 
-// ---------- Initial State ----------
+const RAW_DATA_BASE =
+  'https://raw.githubusercontent.com/CTanNH/mit-minus/main/data';
+
+// ---------- Initial State (defaults to CGMO: Claude, Google, Microsoft, OpenAI) ----------
 
 const hasQueryParams = window.location.search.length > 1;
 const parsed = hasQueryParams ? parseShareParams(window.location.search) : {};
+const defaultIds = ['anthropic', 'google', 'microsoft', 'openai'];
 
 const state = {
-  selectedIds: new Set(
-    hasQueryParams ? parsed.selectedIds || [] : ['anthropic', 'openai']
-  ),
+  selectedIds: new Set(hasQueryParams ? parsed.selectedIds || [] : defaultIds),
   customEntities: parsed.customEntities || [],
   holder: parsed.holder || '',
   year: parsed.year || String(new Date().getFullYear()),
@@ -30,11 +35,13 @@ const state = {
   githubCarveout:
     parsed.githubCarveout !== undefined
       ? parsed.githubCarveout
-      : (parsed.selectedIds || []).includes('microsoft'),
+      : (hasQueryParams ? parsed.selectedIds || [] : defaultIds).includes('microsoft'),
   githubCarveoutTouched: parsed.githubCarveout !== undefined,
   blockSearchBots: Boolean(parsed.blockSearchBots),
   activeTab: 'license',
-  searchQuery: ''
+  searchQuery: '',
+  communityEntities: [],
+  stats: null
 };
 
 // ---------- DOM Elements ----------
@@ -42,13 +49,24 @@ const state = {
 const el = {
   themeToggle: document.getElementById('theme-toggle'),
   themeLabel: document.getElementById('theme-label'),
+  heroCode: document.getElementById('hero-code'),
   osiPill: document.getElementById('osi-pill'),
   liveEquation: document.getElementById('live-equation'),
+  liveLegend: document.getElementById('live-legend'),
   liveSpdx: document.getElementById('live-spdx'),
   liveCount: document.getElementById('live-count'),
   liveBots: document.getElementById('live-bots'),
   liveScope: document.getElementById('live-scope'),
   presetsContainer: document.getElementById('presets-container'),
+  statsSummaryMeta: document.getElementById('stats-summary-meta'),
+  statsLeaderboard: document.getElementById('stats-leaderboard'),
+  statsCombos: document.getElementById('stats-combos'),
+  statsRising: document.getElementById('stats-rising'),
+  statsThreshold: document.getElementById('stats-threshold'),
+  btnRecordChoice: document.getElementById('btn-record-choice'),
+  btnFooterRecord: document.getElementById('btn-footer-record'),
+  btnSubmitCustom: document.getElementById('btn-submit-custom'),
+  customPromoteBar: document.getElementById('custom-promote-bar'),
   companySearch: document.getElementById('company-search'),
   companyGroups: document.getElementById('company-groups'),
   microsoftWarning: document.getElementById('microsoft-warning'),
@@ -88,27 +106,42 @@ const el = {
 
 // ---------- Helpers ----------
 
+function isLocalhost() {
+  return (
+    window.location.hostname === 'localhost' ||
+    window.location.hostname === '127.0.0.1' ||
+    window.location.protocol === 'file:'
+  );
+}
+
 function getSiteUrl() {
-  if (window.location.protocol.startsWith('http') && window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1') {
+  if (window.location.protocol.startsWith('http') && !isLocalhost()) {
     return `${window.location.origin}${window.location.pathname}`;
   }
   return DEFAULT_SITE_URL;
 }
 
+function getRegistry() {
+  return buildRegistry(state.communityEntities);
+}
+
 function currentConfig() {
-  // Preserve deterministic company registry order
-  const orderedIds = COMPANIES.map((c) => c.id).filter((id) => state.selectedIds.has(id));
-  return normalizeConfig({
-    selectedIds: orderedIds,
-    customEntities: state.customEntities,
-    holder: state.holder || '<COPYRIGHT HOLDER>',
-    year: state.year || String(new Date().getFullYear()),
-    scope: state.scope,
-    includeTdm: state.includeTdm,
-    githubCarveout: state.githubCarveout,
-    blockSearchBots: state.blockSearchBots,
-    siteUrl: getSiteUrl()
-  });
+  const { list } = getRegistry();
+  const orderedIds = list.map((c) => c.id).filter((id) => state.selectedIds.has(id));
+  return normalizeConfig(
+    {
+      selectedIds: orderedIds,
+      customEntities: state.customEntities,
+      holder: state.holder || '<COPYRIGHT HOLDER>',
+      year: state.year || String(new Date().getFullYear()),
+      scope: state.scope,
+      includeTdm: state.includeTdm,
+      githubCarveout: state.githubCarveout,
+      blockSearchBots: state.blockSearchBots,
+      siteUrl: getSiteUrl()
+    },
+    state.communityEntities
+  );
 }
 
 let toastTimer;
@@ -116,7 +149,7 @@ function showToast(msg) {
   el.toast.textContent = msg;
   el.toast.classList.add('show');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => el.toast.classList.remove('show'), 2200);
+  toastTimer = setTimeout(() => el.toast.classList.remove('show'), 2300);
 }
 
 async function copyText(text, label = 'Copied to clipboard') {
@@ -151,17 +184,19 @@ function downloadFile(filename, content, mime = 'text/plain;charset=utf-8') {
 
 function syncUrl(config) {
   try {
-    const shareUrl = buildShareUrl({ ...config, siteUrl: `${window.location.origin}${window.location.pathname}` });
+    const shareUrl = buildShareUrl({
+      ...config,
+      siteUrl: `${window.location.origin}${window.location.pathname}`
+    });
     const urlObj = new URL(shareUrl);
-    const nextPath = urlObj.pathname + urlObj.search;
-    window.history.replaceState(null, '', nextPath);
+    window.history.replaceState(null, '', urlObj.pathname + urlObj.search);
   } catch {
     // Ignore on file:// origins
   }
 }
 
 function countBlockedBots(config) {
-  const excluded = resolveExcluded(config);
+  const excluded = resolveExcluded(config, state.communityEntities);
   const bots = new Set();
   for (const e of excluded) {
     for (const b of e.trainingBots || []) bots.add(b);
@@ -172,10 +207,183 @@ function countBlockedBots(config) {
   return bots.size;
 }
 
+function openChoiceSubmission() {
+  const cfg = currentConfig();
+  // Optional silent ping if user deploys the Cloudflare Worker endpoint
+  if (window.MIT_MINUS_STATS_API) {
+    fetch(`${window.MIT_MINUS_STATS_API.replace(/\/$/, '')}/record`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        ban: cfg.selectedIds,
+        scope: cfg.scope,
+        custom: cfg.customEntities
+      })
+    }).catch(() => {});
+  }
+  const issueUrl = buildChoiceIssueUrl(cfg, state.communityEntities);
+  window.open(issueUrl, '_blank', 'noopener,noreferrer');
+  showToast('Opened 1-click GitHub tally — click Create to record your vote!');
+}
+
+// ---------- Live Stats & Auto-Promoted Entities Loader ----------
+
+async function fetchJsonWithFallback(filename) {
+  const urls = isLocalhost()
+    ? [`./data/${filename}`]
+    : [`${RAW_DATA_BASE}/${filename}?t=${Date.now()}`, `./data/${filename}`];
+
+  for (const url of urls) {
+    try {
+      const res = await fetch(url, { cache: 'no-store' });
+      if (res.ok) return await res.json();
+    } catch {
+      // Try next fallback
+    }
+  }
+  return null;
+}
+
+async function loadTelemetryAndPromoted() {
+  const [statsData, communityData] = await Promise.all([
+    fetchJsonWithFallback('stats.json'),
+    fetchJsonWithFallback('community-entities.json')
+  ]);
+
+  if (communityData && Array.isArray(communityData.entities)) {
+    state.communityEntities = communityData.entities;
+    // Re-apply URL params in case a promoted community ID was in ?ban=...
+    if (hasQueryParams && Array.isArray(parsed.selectedIds)) {
+      const { map } = getRegistry();
+      for (const id of parsed.selectedIds) {
+        if (map.has(id)) state.selectedIds.add(id);
+      }
+    }
+  }
+  if (statsData) {
+    state.stats = statsData;
+  }
+  renderAll();
+}
+
+// ---------- Render Community Ban Index ----------
+
+function renderStatsStrip() {
+  const stats = state.stats;
+  const { map } = getRegistry();
+
+  if (!stats) {
+    el.statsSummaryMeta.textContent = 'Stats offline (local preview)';
+    el.statsLeaderboard.innerHTML =
+      '<div class="stats-empty">Run <code>scripts/aggregate-stats.mjs</code> to populate stats.</div>';
+    el.statsCombos.innerHTML = '';
+    el.statsRising.innerHTML = '';
+    return;
+  }
+
+  const threshold = stats.promotionThreshold || 3;
+  el.statsThreshold.textContent = String(threshold);
+
+  if (stats.totalSamples === 0) {
+    el.statsSummaryMeta.textContent =
+      '0 recorded choices yet • Auto-tallied via GitHub Actions every vote & 6h repo scan';
+    el.statsLeaderboard.innerHTML =
+      '<div class="stats-empty">No community bans tallied yet — hit <strong>Record My Choice to Stats</strong> to cast vote #1 and light up the ban-rate tags!</div>';
+    el.statsCombos.innerHTML =
+      '<div class="stats-empty">Popular codes like <code>MIT \\ CGMO</code> and <code>MIT \\ GAFAM</code> will rank here automatically.</div>';
+    el.statsRising.innerHTML =
+      `<div class="stats-empty">Add any custom company below and vote — once ${threshold} unique GitHub users ban it, it auto-promotes into an official checkbox!</div>`;
+    return;
+  }
+
+  const repoNote =
+    stats.totalRepoAdoptions > 0
+      ? ` + ${stats.totalRepoAdoptions} GitHub repos`
+      : '';
+  el.statsSummaryMeta.textContent = `${stats.totalVoters} voters${repoNote} • ${stats.promotedCount || 0} auto-promoted`;
+
+  // Leaderboard (Top 5)
+  el.statsLeaderboard.innerHTML = '';
+  const ranked = Object.entries(stats.entities || {})
+    .sort((a, b) => a[1].rank - b[1].rank)
+    .slice(0, 5);
+
+  for (const [id, info] of ranked) {
+    const entity = map.get(id);
+    if (!entity) continue;
+    const row = document.createElement('div');
+    row.className = 'leader-row';
+    row.innerHTML = `
+      <span class="leader-rank">#${info.rank}</span>
+      <div class="leader-bar-wrap">
+        <span class="leader-name">[${entity.code}] ${entity.shortName || entity.name}</span>
+        <div class="leader-track"><div class="leader-fill" style="width:${Math.min(100, info.percent)}%"></div></div>
+      </div>
+      <span class="leader-pct">${info.percent}% (${info.count})</span>
+    `;
+    el.statsLeaderboard.appendChild(row);
+  }
+
+  // Popular Combos
+  el.statsCombos.innerHTML = '';
+  for (const combo of (stats.topCombos || []).slice(0, 6)) {
+    const chip = document.createElement('span');
+    chip.className = 'combo-chip';
+    chip.textContent =
+      combo.code === 'PURE-MIT'
+        ? `Pure MIT · ${combo.percent}%`
+        : `MIT \\ ${combo.code} · ${combo.percent}%`;
+    el.statsCombos.appendChild(chip);
+  }
+
+  // Rising Custom Entities
+  el.statsRising.innerHTML = '';
+  const rising = stats.trendingCustom || [];
+  if (rising.length === 0) {
+    el.statsRising.innerHTML = `<div class="stats-empty">No pending custom bans yet. Add one below — ${threshold} votes auto-promotes it!</div>`;
+  } else {
+    for (const item of rising.slice(0, 4)) {
+      const row = document.createElement('div');
+      row.className = 'rising-row';
+
+      const left = document.createElement('span');
+      left.innerHTML = `<strong>${escapeHtml(item.name)}</strong> <span class="rising-progress">${item.count}/${item.threshold}</span>`;
+
+      const voteBtn = document.createElement('button');
+      voteBtn.type = 'button';
+      voteBtn.className = 'btn-mini';
+      voteBtn.textContent = '+1 Ban';
+      voteBtn.addEventListener('click', () => {
+        const exists = state.customEntities.some(
+          (c) => c.name.toLowerCase() === item.name.toLowerCase()
+        );
+        if (!exists) {
+          state.customEntities.push({ name: item.name, bots: item.bots || [] });
+          renderAll();
+        }
+        openChoiceSubmission();
+      });
+
+      row.append(left, voteBtn);
+      el.statsRising.appendChild(row);
+    }
+  }
+}
+
+function escapeHtml(str) {
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
 // ---------- Render Presets ----------
 
 function renderPresets() {
   el.presetsContainer.innerHTML = '';
+  const { list } = getRegistry();
+
   for (const preset of PRESETS) {
     const btn = document.createElement('button');
     btn.type = 'button';
@@ -184,8 +392,9 @@ function renderPresets() {
     btn.title = preset.description;
     btn.textContent = preset.label;
     btn.addEventListener('click', () => {
-      state.selectedIds = new Set(preset.ids);
-      if (preset.ids.length === 0) {
+      const ids = preset.id === 'all' ? list.map((c) => c.id) : preset.ids;
+      state.selectedIds = new Set(ids);
+      if (ids.length === 0) {
         state.customEntities = [];
       }
       if (!state.githubCarveoutTouched) {
@@ -200,31 +409,37 @@ function renderPresets() {
 }
 
 function updatePresetHighlight() {
+  const { list } = getRegistry();
   const currentArr = [...state.selectedIds].sort().join(',');
   for (const btn of el.presetsContainer.querySelectorAll('.preset-btn')) {
     const preset = PRESETS.find((p) => p.id === btn.dataset.preset);
+    const targetIds = preset?.id === 'all' ? list.map((c) => c.id) : preset?.ids || [];
     const match =
       preset &&
       state.customEntities.length === 0 &&
-      [...preset.ids].sort().join(',') === currentArr;
+      [...targetIds].sort().join(',') === currentArr;
     btn.classList.toggle('active', Boolean(match));
   }
 }
 
-// ---------- Render Company Checkboxes ----------
+// ---------- Render Company Cards with Letter Tiles & Ban-Rate Tags ----------
 
 function renderCompanyGroups() {
+  const { list } = getRegistry();
   const q = state.searchQuery.trim().toLowerCase();
+  const entityStats = state.stats?.entities || {};
   el.companyGroups.innerHTML = '';
   let renderedTotal = 0;
 
   for (const cat of CATEGORIES) {
-    const matches = COMPANIES.filter((c) => {
+    const matches = list.filter((c) => {
       if (c.category !== cat.id) return false;
       if (!q) return true;
       const hay = [
         c.name,
+        c.shortName,
         c.id,
+        c.code,
         c.tagline,
         ...c.legalEntities,
         ...c.products,
@@ -295,9 +510,10 @@ function renderCompanyGroups() {
         renderAll();
       });
 
-      const box = document.createElement('span');
-      box.className = 'check-box';
-      box.setAttribute('aria-hidden', 'true');
+      const tile = document.createElement('span');
+      tile.className = 'code-tile';
+      tile.title = `Short code: ${company.code}`;
+      tile.textContent = company.code;
 
       const info = document.createElement('div');
       info.className = 'company-info';
@@ -316,6 +532,25 @@ function renderCompanyGroups() {
       const botsWrap = document.createElement('div');
       botsWrap.className = 'bot-pills';
 
+      // Live ban-frequency stat tag when data exists!
+      const stat = entityStats[company.id];
+      if (stat && stat.count > 0) {
+        const statPill = document.createElement('span');
+        statPill.className = 'bot-pill bot-pill-stat';
+        statPill.textContent =
+          stat.rank <= 3
+            ? `#${stat.rank} · ${stat.percent}% ban (${stat.count}×)`
+            : `${stat.percent}% ban (${stat.count}×)`;
+        botsWrap.appendChild(statPill);
+      }
+
+      if (company.isPromoted) {
+        const promoPill = document.createElement('span');
+        promoPill.className = 'bot-pill bot-pill-promoted';
+        promoPill.textContent = 'COMMUNITY PROMOTED';
+        botsWrap.appendChild(promoPill);
+      }
+
       for (const bot of company.trainingBots.slice(0, 2)) {
         const pill = document.createElement('span');
         pill.className = 'bot-pill';
@@ -327,10 +562,10 @@ function renderCompanyGroups() {
         warnPill.className = 'bot-pill bot-pill-warn';
         warnPill.textContent = 'GitHub ToS note';
         botsWrap.appendChild(warnPill);
-      } else if (company.trainingBots.length === 0) {
+      } else if (company.trainingBots.length === 0 && !company.isPromoted) {
         const pill = document.createElement('span');
         pill.className = 'bot-pill';
-        pill.textContent = 'Legal clause only';
+        pill.textContent = 'Legal clause';
         botsWrap.appendChild(pill);
       }
 
@@ -339,9 +574,9 @@ function renderCompanyGroups() {
       const stamp = document.createElement('span');
       stamp.className = 'excluded-stamp';
       stamp.setAttribute('aria-hidden', 'true');
-      stamp.textContent = 'EXCLUDED';
+      stamp.textContent = 'SUBTRACTED';
 
-      label.append(input, box, info, stamp);
+      label.append(input, tile, info, stamp);
       grid.appendChild(label);
     }
 
@@ -352,7 +587,7 @@ function renderCompanyGroups() {
   if (renderedTotal === 0) {
     const empty = document.createElement('div');
     empty.className = 'empty-search';
-    empty.textContent = `No built-in entity matched "${state.searchQuery}". Add it as a custom exclusion below!`;
+    empty.textContent = `No entity matched "${state.searchQuery}". Subtract it as a custom company below!`;
     el.companyGroups.appendChild(empty);
   }
 }
@@ -382,23 +617,46 @@ function renderCustomChips() {
     chip.append(text, removeBtn);
     el.customChips.appendChild(chip);
   });
+
+  el.customPromoteBar.hidden = state.customEntities.length === 0;
 }
 
-// ---------- Render Live Output & Dossier ----------
+// ---------- Render Live Output & Subtraction Dossier ----------
 
 function renderOutputs() {
   const config = currentConfig();
-  const excluded = resolveExcluded(config);
-  const equation = buildEquation(config);
-  const spdx = buildSpdxId(config);
+  const excluded = resolveExcluded(config, state.communityEntities);
+  const compact = buildCompactCode(config, state.communityEntities);
+  const spdx = buildSpdxId(config, state.communityEntities);
   const botsCount = countBlockedBots(config);
   const shareUrl = buildShareUrl(config);
 
-  el.liveEquation.textContent = equation;
+  // Hero wordmark updates live!
+  if (!compact.code) {
+    el.heroCode.textContent = '∅';
+    el.heroCode.classList.add('pure');
+  } else {
+    el.heroCode.textContent = compact.code;
+    el.heroCode.classList.remove('pure');
+  }
+
+  // Unambiguous visual subtraction equation
+  if (!compact.code) {
+    el.liveEquation.innerHTML =
+      '<span class="eq-base">MIT</span><span class="eq-op eq-op-ok">PURE</span><span class="eq-removed eq-removed-ok">∅</span>';
+    el.liveLegend.textContent = 'Nothing subtracted — standard OSI-approved MIT License.';
+  } else {
+    const opWord = config.scope === 'ai-only' ? 'NO AI' : 'MINUS';
+    el.liveEquation.innerHTML = `<span class="eq-base">MIT</span><span class="eq-op">${opWord}</span><span class="eq-removed">${escapeHtml(compact.code)}</span>`;
+    el.liveLegend.textContent = compact.blocLabel
+      ? `${compact.blocLabel}: ${compact.legend.map((x) => `${x.code}·${x.name}`).join(' · ')}`
+      : compact.legend.map((x) => `${x.code}·${x.name}`).join(' · ');
+  }
+
   el.liveSpdx.textContent = spdx;
   el.liveCount.textContent = String(excluded.length);
   el.liveBots.textContent = String(botsCount);
-  el.liveScope.textContent = config.scope === 'ai-only' ? 'AI Only' : 'Full Ban';
+  el.liveScope.textContent = config.scope === 'ai-only' ? 'NOAI' : 'Full Ban';
 
   if (excluded.length === 0) {
     el.osiPill.textContent = 'OSI OPEN SOURCE';
@@ -410,16 +668,15 @@ function renderOutputs() {
 
   el.microsoftWarning.hidden = !state.selectedIds.has('microsoft');
 
-  const licenseText = generateLicense(config);
-  const robotsText = generateRobotsTxt(config);
-  const badge = generateBadge(config);
-  const cliText = generateCliCommand(config);
+  const licenseText = generateLicense(config, state.communityEntities);
+  const robotsText = generateRobotsTxt(config, state.communityEntities);
+  const badge = generateBadge(config, state.communityEntities);
+  const cliText = generateCliCommand(config, state.communityEntities);
 
   const isBadgeTab = state.activeTab === 'badge';
   el.tabPanelText.hidden = isBadgeTab;
   el.tabPanelBadge.hidden = !isBadgeTab;
 
-  // Keep badge image & snippets synced so tab switches paint instantaneously
   el.badgePreviewLink.href = shareUrl;
   if (el.badgePreviewImg.getAttribute('src') !== badge.imgUrl) {
     el.badgePreviewImg.src = badge.imgUrl;
@@ -430,7 +687,7 @@ function renderOutputs() {
   if (isBadgeTab) {
     el.btnCopy.textContent = 'Copy Markdown';
     el.btnDownload.hidden = true;
-    el.outputStats.textContent = 'Dynamic Shields.io badge • Links back to your exact config';
+    el.outputStats.textContent = 'Explicit "MIT minus" Shields.io badge • Links back to your exact config';
   } else {
     el.btnDownload.hidden = false;
     let activeText = licenseText;
@@ -446,7 +703,7 @@ function renderOutputs() {
         '# Also write a matching robots.txt in the same command:',
         `${cliText} --robots`,
         '',
-        '# List all supported company IDs and presets:',
+        '# List all supported company codes, famous blocs, and presets:',
         'npx github:CTanNH/mit-minus --list'
       ].join('\n');
       el.btnCopy.textContent = 'Copy Command';
@@ -462,17 +719,18 @@ function renderOutputs() {
     el.outputStats.textContent = `${words} words • ${lines} lines`;
   }
 
-  // Share on X intent
+  const spoken = buildSpokenName(config, state.communityEntities);
   const xText =
     excluded.length === 0
-      ? 'Configured a custom MIT− license (and ended up back at pure MIT):'
-      : `Just stamped my custom ${equation} license + AI crawler robots.txt with MIT-MINUS:`;
+      ? 'Tried MIT-MINUS and came back to pure MIT:'
+      : `Just minted my custom ${buildEquation(config, state.communityEntities)} (${spoken}) license + AI crawler robots.txt:`;
   el.shareXLink.href = `https://x.com/intent/tweet?text=${encodeURIComponent(xText)}&url=${encodeURIComponent(shareUrl)}`;
 
   syncUrl(config);
 }
 
 function renderAll() {
+  renderStatsStrip();
   renderCompanyGroups();
   renderCustomChips();
   updatePresetHighlight();
@@ -485,28 +743,26 @@ function drawStampCard() {
   const canvas = el.stampCanvas;
   const ctx = canvas.getContext('2d');
   const config = currentConfig();
-  const excluded = resolveExcluded(config);
-  const spdx = buildSpdxId(config);
+  const excluded = resolveExcluded(config, state.communityEntities);
+  const compact = buildCompactCode(config, state.communityEntities);
+  const spdx = buildSpdxId(config, state.communityEntities);
   const botsCount = countBlockedBots(config);
 
-  // Archival paper base
   ctx.fillStyle = '#F3EFE6';
   ctx.fillRect(0, 0, 1200, 630);
 
-  // Double legal border
   ctx.strokeStyle = '#141311';
   ctx.lineWidth = 4;
   ctx.strokeRect(32, 32, 1136, 566);
   ctx.lineWidth = 1;
   ctx.strokeRect(42, 42, 1116, 546);
 
-  // Folio header
   ctx.fillStyle = '#5A544C';
   ctx.font = '600 17px "IBM Plex Mono", monospace';
   ctx.fillText(
     excluded.length === 0
-      ? 'MIT-MINUS 1.0  •  PURE OSI OPEN SOURCE'
-      : `MIT-MINUS 1.0  •  SOURCE-AVAILABLE  •  ${config.scope === 'ai-only' ? 'AI TRAINING BAN' : 'FULL ENTITY BAN'}`,
+      ? 'MIT-MINUS  •  PURE OSI OPEN SOURCE'
+      : `MIT SET-DIFFERENCE  •  ${config.scope === 'ai-only' ? 'AI TRAINING BAN (NOAI)' : 'FULL ENTITY BAN (NO)'}`,
     76,
     92
   );
@@ -518,50 +774,59 @@ function drawStampCard() {
   ctx.lineTo(1124, 112);
   ctx.stroke();
 
-  // Giant MIT − wordmark
+  // Unambiguous MIT [MINUS] ~~CGMO~~
   ctx.fillStyle = '#141311';
-  ctx.font = '400 144px "Instrument Serif", Georgia, serif';
-  ctx.fillText('MIT', 72, 248);
+  ctx.font = '400 128px "Instrument Serif", Georgia, serif';
+  ctx.fillText('MIT', 72, 240);
   const mitW = ctx.measureText('MIT').width;
-  ctx.fillStyle = '#CE2424';
-  ctx.fillRect(72 + mitW + 18, 190, 82, 19);
 
-  // Tagline
+  const opText = excluded.length === 0 ? 'PURE' : config.scope === 'ai-only' ? 'NO AI' : 'MINUS';
+  ctx.font = '700 26px "IBM Plex Mono", monospace';
+  const opW = ctx.measureText(opText).width + 34;
+  ctx.fillStyle = excluded.length === 0 ? '#1F6B43' : '#CE2424';
+  ctx.fillRect(72 + mitW + 22, 178, opW, 48);
+  ctx.fillStyle = '#FAF7F0';
+  ctx.fillText(opText, 72 + mitW + 39, 211);
+
+  if (compact.code) {
+    const codeX = 72 + mitW + 22 + opW + 24;
+    ctx.fillStyle = '#CE2424';
+    ctx.font = '700 84px "IBM Plex Mono", monospace';
+    ctx.fillText(compact.code, codeX, 234);
+    const codeW = Math.min(ctx.measureText(compact.code).width, 1100 - codeX);
+    // Bold ink strikethrough across the subtracted code
+    ctx.strokeStyle = '#141311';
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.moveTo(codeX - 6, 206);
+    ctx.lineTo(codeX + codeW + 6, 206);
+    ctx.stroke();
+  }
+
   ctx.fillStyle = '#141311';
-  ctx.font = 'italic 40px "Instrument Serif", Georgia, serif';
-  ctx.fillText('The MIT License, except not for you.', 76, 304);
-
-  // Excluded badge pills on canvas
-  ctx.fillStyle = '#5A544C';
-  ctx.font = '700 16px "IBM Plex Mono", monospace';
+  ctx.font = 'italic 36px "Instrument Serif", Georgia, serif';
   ctx.fillText(
-    excluded.length === 0 ? 'EXCLUDED ENTITIES: NONE (PURE MIT)' : `EXCLUDED ENTITIES (${excluded.length}):`,
+    excluded.length === 0
+      ? 'Nothing subtracted — pure OSI MIT License.'
+      : compact.blocLabel
+        ? `The MIT License, minus ${compact.blocLabel}.`
+        : 'The MIT License, minus the companies below.',
     76,
-    364
+    296
   );
 
-  if (excluded.length === 0) {
-    ctx.strokeStyle = '#1F6B43';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(76, 384, 340, 52);
-    ctx.fillStyle = '#1F6B43';
-    ctx.font = '700 21px "IBM Plex Mono", monospace';
-    ctx.fillText('∅  NO EXCLUSIONS', 98, 417);
-  } else {
+  // Subtracted entity tiles
+  if (excluded.length > 0) {
     let x = 76;
-    let y = 386;
+    let y = 342;
     const maxW = 1048;
-    const maxShown = 10;
-    const shown = excluded.slice(0, maxShown);
-    const items = shown.map((e) => e.name);
-    if (excluded.length > maxShown) {
-      items.push(`+${excluded.length - maxShown} more`);
-    }
+    const shown = excluded.slice(0, 10);
+    ctx.font = '700 19px "IBM Plex Mono", monospace';
 
-    ctx.font = '700 20px "IBM Plex Mono", monospace';
-    for (const name of items) {
-      const textW = ctx.measureText(name).width;
-      const boxW = textW + 46;
+    for (const item of shown) {
+      const text = `${item.shortName || item.name}`;
+      const tileW = Math.max(32, ctx.measureText(item.code).width + 16);
+      const boxW = tileW + ctx.measureText(text).width + 34;
       if (x + boxW > 76 + maxW) {
         x = 76;
         y += 56;
@@ -573,49 +838,25 @@ function drawStampCard() {
       ctx.lineWidth = 2;
       ctx.strokeRect(x, y, boxW, 44);
 
-      // Red checkbox square
       ctx.fillStyle = '#CE2424';
-      ctx.fillRect(x + 12, y + 13, 18, 18);
-      ctx.strokeStyle = '#FAF7F0';
-      ctx.lineWidth = 2.5;
-      ctx.beginPath();
-      ctx.moveTo(x + 16, y + 22);
-      ctx.lineTo(x + 20, y + 26);
-      ctx.lineTo(x + 27, y + 17);
-      ctx.stroke();
+      ctx.fillRect(x, y, tileW, 44);
+      ctx.fillStyle = '#FAF7F0';
+      ctx.textAlign = 'center';
+      ctx.fillText(item.code, x + tileW / 2, y + 29);
 
+      ctx.textAlign = 'left';
       ctx.fillStyle = '#141311';
-      ctx.fillText(name, x + 38, y + 29);
+      ctx.fillText(text, x + tileW + 14, y + 29);
 
       x += boxW + 12;
     }
+    if (excluded.length > shown.length) {
+      ctx.fillStyle = '#5A544C';
+      ctx.fillText(`+${excluded.length - shown.length} more`, x + 6, y + 29);
+    }
   }
 
-  // Angled giant crimson stamp on upper right
-  ctx.save();
-  ctx.translate(975, 215);
-  ctx.rotate((-7 * Math.PI) / 180);
-  const stampColor = excluded.length === 0 ? '#1F6B43' : '#CE2424';
-  ctx.strokeStyle = stampColor;
-  ctx.lineWidth = 4;
-  ctx.strokeRect(-140, -48, 280, 96);
-  ctx.lineWidth = 1.5;
-  ctx.strokeRect(-133, -41, 266, 82);
-  ctx.fillStyle = stampColor;
-  ctx.textAlign = 'center';
-  ctx.font = '700 28px "IBM Plex Mono", monospace';
-  ctx.fillText(excluded.length === 0 ? 'PURE MIT' : 'EXCLUDED', 0, -2);
-  ctx.font = '600 16px "IBM Plex Mono", monospace';
-  ctx.fillText(
-    excluded.length === 0
-      ? 'OSI APPROVED'
-      : `${excluded.length} ENTITIES • ${botsCount} BOTS`,
-    0,
-    26
-  );
-  ctx.restore();
-
-  // Footer rule
+  // Footer
   ctx.textAlign = 'left';
   ctx.strokeStyle = '#141311';
   ctx.lineWidth = 1.5;
@@ -626,11 +867,11 @@ function drawStampCard() {
 
   ctx.fillStyle = '#141311';
   ctx.font = '700 19px "IBM Plex Mono", monospace';
-  ctx.fillText('ctannh.github.io/mit-minus', 76, 562);
+  ctx.fillText(`ctannh.github.io/mit-minus  •  ${botsCount} bots blocked`, 76, 562);
 
   ctx.fillStyle = '#CE2424';
   ctx.textAlign = 'right';
-  ctx.font = '600 17px "IBM Plex Mono", monospace';
+  ctx.font = '700 18px "IBM Plex Mono", monospace';
   ctx.fillText(spdx, 1124, 562);
   ctx.textAlign = 'left';
 }
@@ -654,14 +895,14 @@ el.customForm.addEventListener('submit', (e) => {
     (c) => c.name.toLowerCase() === name.toLowerCase()
   );
   if (exists) {
-    showToast(`${name} is already excluded`);
+    showToast(`${name} is already subtracted`);
     return;
   }
   state.customEntities.push({ name, bots });
   el.customName.value = '';
   el.customBots.value = '';
   renderAll();
-  showToast(`Added exclusion: ${name}`);
+  showToast(`Subtracted ${name} — click Vote to help auto-promote it!`);
 });
 
 el.inputHolder.value = state.holder;
@@ -725,29 +966,32 @@ for (const tab of el.tabButtons) {
 el.btnCopy.addEventListener('click', () => {
   const cfg = currentConfig();
   if (state.activeTab === 'badge') {
-    copyText(generateBadge(cfg).markdown, 'Copied badge Markdown');
+    copyText(generateBadge(cfg, state.communityEntities).markdown, 'Copied badge Markdown');
   } else if (state.activeTab === 'robots') {
-    copyText(generateRobotsTxt(cfg), 'Copied robots.txt');
+    copyText(generateRobotsTxt(cfg, state.communityEntities), 'Copied robots.txt');
   } else if (state.activeTab === 'cli') {
-    copyText(generateCliCommand(cfg), 'Copied CLI command');
+    copyText(generateCliCommand(cfg, state.communityEntities), 'Copied CLI command');
   } else {
-    copyText(generateLicense(cfg), 'Copied LICENSE');
+    copyText(generateLicense(cfg, state.communityEntities), 'Copied LICENSE');
   }
 });
 
 el.btnDownload.addEventListener('click', () => {
   const cfg = currentConfig();
   if (state.activeTab === 'robots') {
-    downloadFile('robots.txt', generateRobotsTxt(cfg) + '\n');
+    downloadFile('robots.txt', generateRobotsTxt(cfg, state.communityEntities) + '\n');
   } else {
-    downloadFile('LICENSE', generateLicense(cfg) + '\n');
+    downloadFile('LICENSE', generateLicense(cfg, state.communityEntities) + '\n');
   }
 });
 
 el.btnCopyLink.addEventListener('click', () => {
-  const shareUrl = buildShareUrl(currentConfig());
-  copyText(shareUrl, 'Copied shareable link');
+  copyText(buildShareUrl(currentConfig()), 'Copied shareable link');
 });
+
+el.btnRecordChoice.addEventListener('click', openChoiceSubmission);
+el.btnFooterRecord.addEventListener('click', openChoiceSubmission);
+el.btnSubmitCustom.addEventListener('click', openChoiceSubmission);
 
 el.btnCopyMd.addEventListener('click', () => {
   copyText(el.badgeMd.textContent, 'Copied Markdown badge');
@@ -769,10 +1013,11 @@ el.cardModal.addEventListener('click', (e) => {
 
 el.btnDownloadPng.addEventListener('click', () => {
   const link = document.createElement('a');
-  link.download = `mit-minus-card.png`;
+  const compact = buildCompactCode(currentConfig(), state.communityEntities);
+  link.download = compact.code ? `mit-no-${compact.code.toLowerCase()}.png` : 'mit-license.png';
   link.href = el.stampCanvas.toDataURL('image/png');
   link.click();
-  showToast('Downloaded mit-minus-card.png');
+  showToast('Downloaded Stamp PNG');
 });
 
 el.btnCopyPng.addEventListener('click', async () => {
@@ -787,7 +1032,7 @@ el.btnCopyPng.addEventListener('click', async () => {
   }
 });
 
-// Theme toggle (Archival Paper light default vs Redacted Dossier dark)
+// Theme toggle
 const savedTheme = localStorage.getItem('mit-minus-theme');
 if (savedTheme === 'dark') {
   document.documentElement.setAttribute('data-theme', 'dark');
@@ -811,3 +1056,4 @@ el.themeToggle.addEventListener('click', () => {
 
 renderPresets();
 renderAll();
+loadTelemetryAndPromoted();

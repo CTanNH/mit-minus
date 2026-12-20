@@ -1,13 +1,15 @@
 #!/usr/bin/env node
 /**
- * MIT-MINUS CLI
+ * MIT \ (MIT-MINUS) CLI
  * Usage:
- *   npx github:CTanNH/mit-minus --ban anthropic,openai --holder "Jane Doe" --write
+ *   npx github:CTanNH/mit-minus --ban anthropic,google,microsoft,openai --holder "Jane Doe" --write
+ *   npx github:CTanNH/mit-minus --preset gafam --robots --write
  */
 
 import fs from 'node:fs';
 import path from 'node:path';
-import { COMPANIES, PRESETS } from '../src/companies.js';
+import { fileURLToPath } from 'node:url';
+import { buildRegistry, NAMED_BLOCS, PRESETS } from '../src/companies.js';
 import {
   buildEquation,
   buildSpdxId,
@@ -17,20 +19,37 @@ import {
   normalizeConfig
 } from '../src/generator.js';
 
+function loadCommunityEntities() {
+  try {
+    const file = path.resolve(
+      path.dirname(fileURLToPath(import.meta.url)),
+      '../data/community-entities.json'
+    );
+    if (!fs.existsSync(file)) return [];
+    const parsed = JSON.parse(fs.readFileSync(file, 'utf8'));
+    return Array.isArray(parsed.entities) ? parsed.entities : [];
+  } catch {
+    return [];
+  }
+}
+
+const communityEntities = loadCommunityEntities();
+const { list: allCompanies } = buildRegistry(communityEntities);
+
 function printHelp() {
-  const companyIds = COMPANIES.map((c) => c.id).join(', ');
+  const companyIds = allCompanies.map((c) => `${c.id}(${c.code})`).join(', ');
   const presetIds = PRESETS.map((p) => p.id).join(', ');
   console.log(`
-MIT− (MIT-MINUS) — The MIT License, minus the companies you check off.
+MIT \\ (MIT-MINUS) — The MIT License, minus the companies you check off.
 
 Usage:
   mit-minus [options]
 
 Options:
-  --ban <ids>             Comma-separated company IDs to exclude
+  --ban <ids>             Comma-separated company IDs (e.g. anthropic,google,microsoft,openai)
   --preset <name>         Apply a preset (${presetIds})
-  --custom <name[|bots]>  Add a custom entity (repeatable), e.g. "Acme Corp|AcmeBot"
-  --scope <mode>          "full" (default, MITNC-style) or "ai-only" (AI training/scraping only)
+  --custom <name[|bots]>  Subtract a custom entity (repeatable), e.g. "Adobe Inc.|AdobeBot"
+  --scope <mode>          "full" (default, LicenseRef-MIT-NO-*) or "ai-only" (LicenseRef-MIT-NOAI-*)
   --holder <name>         Copyright holder name
   --year <yyyy>           Copyright year (default: current year)
   --no-tdm                Omit EU Directive 2019/790 Art. 4(3) TDM opt-out clause
@@ -41,10 +60,10 @@ Options:
   --badge                 Print Markdown Shields.io badge
   --write                 Write LICENSE (and robots.txt if --robots) to current directory
   --out <dir>             Output directory for --write (default: .)
-  --list                  List all supported company IDs and presets
+  --list                  List all company IDs, letter codes, blocs, and presets
   -h, --help              Show this help message
 
-Supported company IDs:
+Companies (ID + short code):
   ${companyIds}
 `.trim());
 }
@@ -96,7 +115,8 @@ function parseArgs(argv) {
             `Unknown preset "${presetId}". Available: ${PRESETS.map((p) => p.id).join(', ')}`
           );
         }
-        raw.selectedIds.push(...preset.ids);
+        const ids = preset.id === 'all' ? allCompanies.map((c) => c.id) : preset.ids;
+        raw.selectedIds.push(...ids);
         break;
       }
       case '--custom': {
@@ -163,28 +183,36 @@ try {
   }
 
   if (flags.list) {
-    console.log('Companies:');
-    for (const c of COMPANIES) {
-      console.log(`  ${c.id.padEnd(13)} ${c.name.padEnd(20)} [${c.category}] ${c.legalEntities.join('; ')}`);
+    console.log('Companies (Code | ID | Name):');
+    for (const c of allCompanies) {
+      console.log(
+        `  [${c.code.padEnd(2)}] ${c.id.padEnd(13)} ${c.name.padEnd(20)} (${c.category})`
+      );
+    }
+    console.log('\nFamous Recognized Blocs:');
+    for (const b of NAMED_BLOCS) {
+      console.log(`  ${b.code.padEnd(8)} ${b.label}`);
     }
     console.log('\nPresets:');
     for (const p of PRESETS) {
-      console.log(`  ${p.id.padEnd(13)} ${p.label.padEnd(20)} ${p.description}`);
+      console.log(`  ${p.id.padEnd(10)} ${p.label.padEnd(22)} ${p.description}`);
     }
     process.exit(0);
   }
 
-  const config = normalizeConfig(raw);
-  const licenseText = generateLicense(config);
-  const robotsText = generateRobotsTxt(config);
-  const badge = generateBadge(config);
+  const config = normalizeConfig(raw, communityEntities);
+  const licenseText = generateLicense(config, communityEntities);
+  const robotsText = generateRobotsTxt(config, communityEntities);
+  const badge = generateBadge(config, communityEntities);
 
   if (flags.write) {
     const outDir = path.resolve(flags.outDir);
     fs.mkdirSync(outDir, { recursive: true });
     const licensePath = path.join(outDir, 'LICENSE');
     fs.writeFileSync(licensePath, licenseText + '\n', 'utf8');
-    console.log(`Wrote ${licensePath} (${buildEquation(config)} | ${buildSpdxId(config)})`);
+    console.log(
+      `Wrote ${licensePath} (${buildEquation(config, communityEntities)} | ${buildSpdxId(config, communityEntities)})`
+    );
     if (flags.robots) {
       const robotsPath = path.join(outDir, 'robots.txt');
       fs.writeFileSync(robotsPath, robotsText + '\n', 'utf8');

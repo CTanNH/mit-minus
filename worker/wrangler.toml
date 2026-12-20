@@ -1,0 +1,8 @@
+name = "mit-minus-telemetry"
+main = "telemetry-worker.js"
+compatibility_date = "2026-12-01"
+
+# Create a KV namespace with: npx wrangler kv namespace create STATS_KV
+# [[kv_namespaces]]
+# binding = "STATS_KV"
+# id = "YOUR_KV_NAMESPACE_ID"

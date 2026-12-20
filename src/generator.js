@@ -1,9 +1,17 @@
 /**
- * MIT-MINUS Generator Core
- * Zero-dependency ES module shared between browser UI, CLI, and test suite.
+ * MIT− (MIT-MINUS) Generator Core
+ * Zero-dependency ES module shared between browser UI, CLI, stats engine, and tests.
+ *
+ * Naming philosophy:
+ * - Zero redundancy: compact periodic-table letter codes (C, G, M, O -> CGMO)
+ *   and recognized Big Tech blocs (GAFAM, MAG7, BIGAI, ALL).
+ * - Unambiguous subtraction everywhere:
+ *     Display / Set notation :  MIT \ CGMO  (rendered visually with minus badge + strikethrough)
+ *     Plain-text SPDX ID     :  LicenseRef-MIT-NO-CGMO  (or LicenseRef-MIT-NOAI-CGMO)
+ *     Shields.io badge       :  MIT minus | CGMO  (never an ambiguous hyphen)
  */
 
-import { COMPANIES, COMPANY_MAP } from './companies.js';
+import { buildRegistry, NAMED_BLOCS } from './companies.js';
 
 export const DEFAULT_SITE_URL = 'https://ctannh.github.io/mit-minus/';
 export const REPO_URL = 'https://github.com/CTanNH/mit-minus';
@@ -12,7 +20,8 @@ export const VERSION = '1.0';
 /**
  * Normalize raw config into a deterministic, validated options object.
  */
-export function normalizeConfig(raw = {}) {
+export function normalizeConfig(raw = {}, communityEntities = []) {
+  const { map } = buildRegistry(communityEntities);
   const year = String(raw.year || new Date().getFullYear()).trim() || '2026';
   const holder = String(raw.holder || '<COPYRIGHT HOLDER>').trim() || '<COPYRIGHT HOLDER>';
   const scope = raw.scope === 'ai-only' ? 'ai-only' : 'full';
@@ -24,7 +33,7 @@ export function normalizeConfig(raw = {}) {
   const seen = new Set();
   for (const id of raw.selectedIds || []) {
     const clean = String(id).trim().toLowerCase();
-    if (COMPANY_MAP.has(clean) && !seen.has(clean)) {
+    if (map.has(clean) && !seen.has(clean)) {
       seen.add(clean);
       selectedIds.push(clean);
     }
@@ -66,17 +75,17 @@ export function normalizeConfig(raw = {}) {
 }
 
 /**
- * Resolve all excluded entries (built-in companies + custom entities).
+ * Resolve all excluded entries (built-in + community-promoted + custom entities).
  */
-export function resolveExcluded(config) {
-  const builtin = config.selectedIds
-    .map((id) => COMPANY_MAP.get(id))
-    .filter(Boolean);
+export function resolveExcluded(config, communityEntities = []) {
+  const { map } = buildRegistry(communityEntities);
+  const builtin = config.selectedIds.map((id) => map.get(id)).filter(Boolean);
 
   const custom = config.customEntities.map((entry, idx) => ({
     id: `custom-${idx + 1}`,
+    code: slugifyCustomCode(entry.name),
     name: entry.name,
-    shortCode: slugifyShort(entry.name),
+    shortName: entry.name,
     category: 'custom',
     legalEntities: [entry.name],
     products: [],
@@ -88,49 +97,166 @@ export function resolveExcluded(config) {
   return [...builtin, ...custom];
 }
 
-function slugifyShort(name) {
+function slugifyCustomCode(name) {
   const clean = name
     .toUpperCase()
+    .replace(/\b(INC|LLC|LTD|CORP|CORPORATION|PBC|CO|SAS|GMBH|AI)\b/g, '')
     .replace(/[^A-Z0-9]+/g, '')
-    .slice(0, 6);
-  return clean || 'CUSTOM';
+    .slice(0, 4);
+  if (clean.length >= 2) return clean;
+  return (
+    name
+      .toUpperCase()
+      .replace(/[^A-Z0-9]+/g, '')
+      .slice(0, 4) || 'X'
+  );
 }
 
 /**
- * Build a compliant custom SPDX LicenseRef identifier.
+ * Compute the ultra-compact exclusion code, e.g.:
+ *   ['anthropic'] -> { code: 'C', blocLabel: null }
+ *   ['anthropic', 'google', 'microsoft', 'openai'] -> { code: 'CGMO', blocLabel: null }
+ *   GAFAM 5 -> { code: 'GAFAM', blocLabel: 'Big Five Tech (GAFAM / MAMAA)' }
+ *   MAG7 7  -> { code: 'MAG7', blocLabel: 'Magnificent 7' }
+ *   All     -> { code: 'ALL', blocLabel: 'All Listed Entities' }
  */
-export function buildSpdxId(config) {
-  const excluded = resolveExcluded(config);
+export function buildCompactCode(config, communityEntities = []) {
+  const { list } = buildRegistry(communityEntities);
+  const excluded = resolveExcluded(config, communityEntities);
+
   if (excluded.length === 0) {
+    return { code: '', spdxCode: '', blocLabel: null, legend: [] };
+  }
+
+  const builtin = excluded.filter((e) => !e.isCustom);
+  const custom = excluded.filter((e) => e.isCustom);
+
+  // Check exact match against named blocs or ALL when no custom entities are added
+  if (custom.length === 0) {
+    const selectedSorted = [...config.selectedIds].sort().join(',');
+
+    if (builtin.length === list.length) {
+      return {
+        code: 'ALL',
+        spdxCode: 'ALL',
+        blocLabel: 'All Listed Entities',
+        legend: builtin.map((e) => ({ code: e.code, name: e.shortName || e.name }))
+      };
+    }
+
+    for (const bloc of NAMED_BLOCS) {
+      if ([...bloc.ids].sort().join(',') === selectedSorted) {
+        return {
+          code: bloc.code,
+          spdxCode: bloc.code,
+          blocLabel: bloc.label,
+          legend: builtin.map((e) => ({ code: e.code, name: e.shortName || e.name }))
+        };
+      }
+    }
+  }
+
+  // Sort single-letter codes alphabetically (e.g. C + G + M + O => CGMO)
+  const singleCodes = builtin
+    .filter((e) => e.code.length === 1)
+    .map((e) => e.code)
+    .sort();
+  const multiCodes = builtin
+    .filter((e) => e.code.length > 1)
+    .map((e) => e.code)
+    .sort();
+  const customCodes = custom.map((e) => e.code);
+
+  const combinedParts = [];
+  if (singleCodes.length > 0) {
+    combinedParts.push(
+      singleCodes.length <= 8
+        ? singleCodes.join('')
+        : `${singleCodes.slice(0, 6).join('')}+${singleCodes.length - 6}`
+    );
+  }
+  for (const mc of multiCodes.slice(0, 2)) {
+    combinedParts.push(mc);
+  }
+  if (multiCodes.length > 2) {
+    combinedParts.push(`+${multiCodes.length - 2}`);
+  }
+  if (customCodes.length === 1) {
+    combinedParts.push(customCodes[0]);
+  } else if (customCodes.length > 1) {
+    combinedParts.push(`${customCodes.length}CUSTOM`);
+  }
+
+  const displayCode = combinedParts.join('·').replace('·+', '+');
+
+  // Strict SPDX LicenseRef allows [A-Za-z0-9.-]+ (no middot or plus)
+  const spdxParts = [];
+  if (singleCodes.length > 0) {
+    spdxParts.push(
+      singleCodes.length <= 8 ? singleCodes.join('') : `${singleCodes.length}ENT`
+    );
+  }
+  for (const mc of multiCodes.slice(0, 2)) {
+    spdxParts.push(mc);
+  }
+  if (multiCodes.length > 2) {
+    spdxParts.push(`PLUS${multiCodes.length - 2}`);
+  }
+  if (customCodes.length === 1) {
+    spdxParts.push(customCodes[0]);
+  } else if (customCodes.length > 1) {
+    spdxParts.push(`${customCodes.length}CUSTOM`);
+  }
+  const spdxCode = spdxParts
+    .join('-')
+    .replace(/[^A-Za-z0-9.-]+/g, '')
+    .toUpperCase();
+
+  return {
+    code: displayCode,
+    spdxCode,
+    blocLabel: null,
+    legend: excluded.map((e) => ({ code: e.code, name: e.shortName || e.name }))
+  };
+}
+
+/**
+ * Build a crisp, non-redundant, unmistakable SPDX LicenseRef identifier.
+ * Examples:
+ *   MIT (0 excluded)
+ *   LicenseRef-MIT-NO-C
+ *   LicenseRef-MIT-NO-CGMO
+ *   LicenseRef-MIT-NO-GAFAM
+ *   LicenseRef-MIT-NOAI-CGMO
+ */
+export function buildSpdxId(config, communityEntities = []) {
+  const { spdxCode } = buildCompactCode(config, communityEntities);
+  if (!spdxCode) {
     return 'MIT';
   }
-  const scopeTag = config.scope === 'ai-only' ? '-NOAI' : '';
-  if (excluded.length === COMPANIES.length && config.customEntities.length === 0) {
-    return `LicenseRef-MIT-MINUS-${VERSION}${scopeTag}-ALL`;
-  }
-  if (excluded.length <= 4) {
-    const codes = excluded.map((e) => e.shortCode).join('-');
-    return `LicenseRef-MIT-MINUS-${VERSION}${scopeTag}-${codes}`;
-  }
-  return `LicenseRef-MIT-MINUS-${VERSION}${scopeTag}-${excluded.length}X`;
+  const verb = config.scope === 'ai-only' ? 'NOAI' : 'NO';
+  return `LicenseRef-MIT-${verb}-${spdxCode}`;
 }
 
 /**
- * Build the iconic human-readable equation, e.g. "MIT − [Anthropic, OpenAI]".
+ * Build unambiguous mathematical set-difference expression:
+ *   "MIT \ CGMO"  or  "MIT \ GAFAM"  or  "MIT (pure)"
  */
-export function buildEquation(config) {
-  const excluded = resolveExcluded(config);
-  if (excluded.length === 0) {
-    return 'MIT − ∅';
+export function buildEquation(config, communityEntities = []) {
+  const { code } = buildCompactCode(config, communityEntities);
+  if (!code) {
+    return 'MIT \\ ∅';
   }
-  if (excluded.length === COMPANIES.length && config.customEntities.length === 0) {
-    return 'MIT − [ALL LISTED ENTITIES]';
-  }
-  const names = excluded.map((e) => e.name);
-  if (names.length <= 4) {
-    return `MIT − [${names.join(', ')}]`;
-  }
-  return `MIT − [${names.slice(0, 3).join(', ')}, +${names.length - 3} more]`;
+  return `MIT \\ ${code}`;
+}
+
+/**
+ * Build the short spoken form: "MIT minus CGMO" (or "MIT no-AI: CGMO").
+ */
+export function buildSpokenName(config, communityEntities = []) {
+  const { code } = buildCompactCode(config, communityEntities);
+  if (!code) return 'MIT License (Pure)';
+  return config.scope === 'ai-only' ? `MIT without AI for ${code}` : `MIT minus ${code}`;
 }
 
 /**
@@ -229,11 +355,10 @@ export function parseShareParams(search) {
 /**
  * Generate the full LICENSE file text.
  */
-export function generateLicense(rawConfig) {
-  const config = normalizeConfig(rawConfig);
-  const excluded = resolveExcluded(config);
+export function generateLicense(rawConfig, communityEntities = []) {
+  const config = normalizeConfig(rawConfig, communityEntities);
+  const excluded = resolveExcluded(config, communityEntities);
 
-  // Zero entities selected -> standard OSI MIT License
   if (excluded.length === 0) {
     return [
       'MIT License',
@@ -261,8 +386,9 @@ export function generateLicense(rawConfig) {
     ].join('\n');
   }
 
-  const spdx = buildSpdxId(config);
-  const entityDisplayList = excluded.map((e) => e.name).join(', ');
+  const compact = buildCompactCode(config, communityEntities);
+  const spdx = buildSpdxId(config, communityEntities);
+  const entityLegend = excluded.map((e) => `${e.code}=${e.shortName || e.name}`).join(', ');
   const legalList = excluded.flatMap((e) => e.legalEntities);
   const formattedLegalEntities = formatList(legalList);
 
@@ -310,10 +436,14 @@ export function generateLicense(rawConfig) {
       ? `(b) "Excluded Uses" means accessing, crawling, scraping, indexing, caching, storing, retaining, copying, training on, pretraining on, post-training on, fine-tuning on, reinforcement learning from, distilling from, evaluating on, benchmarking on, retrieval-augmenting from, or generating synthetic datasets from the Work in connection with any machine learning, artificial intelligence, foundation model, or automated code-generation system, for any purpose whatsoever (including safety, alignment, capabilities research, evaluation, or commercial product development). Standard non-AI software engineering, compilation, execution, and human inspection outside of the foregoing uses remain permitted.`
       : `(b) "Excluded Uses" include, without limitation, accessing, copying, using, modifying, distributing, crawling, scraping, indexing, caching, storing, retaining, training on, pretraining on, post-training on, fine-tuning on, distilling from, evaluating on, benchmarking on, or generating synthetic data from the Work, for any purpose whatsoever (including research, safety, alignment, evaluation, internal tooling, or product development).`;
 
+  const titleLine = compact.blocLabel
+    ? `MIT \\ ${compact.code} License (MIT minus ${compact.blocLabel})`
+    : `MIT \\ ${compact.code} License (MIT minus ${excluded.map((e) => e.shortName || e.name).join(', ')})`;
+
   const lines = [
-    `MIT− License (MIT-MINUS-${VERSION})`,
+    titleLine,
     `SPDX-License-Identifier: ${spdx}`,
-    `Excluded Entities: ${entityDisplayList}`,
+    `Subtracted Entities: ${entityLegend}`,
     `Exclusion Scope: ${scopeLabel}`,
     `Status: Source-Available / Custom Conditional License (NOT OSI Open Source)`,
     `Generator: ${DEFAULT_SITE_URL}`,
@@ -354,13 +484,14 @@ export function generateLicense(rawConfig) {
 /**
  * Generate a matching robots.txt snippet for all selected entities.
  */
-export function generateRobotsTxt(rawConfig) {
-  const config = normalizeConfig(rawConfig);
-  const excluded = resolveExcluded(config);
+export function generateRobotsTxt(rawConfig, communityEntities = []) {
+  const config = normalizeConfig(rawConfig, communityEntities);
+  const excluded = resolveExcluded(config, communityEntities);
+  const compact = buildCompactCode(config, communityEntities);
 
   if (excluded.length === 0) {
     return [
-      '# MIT-MINUS robots.txt',
+      '# MIT \\ ∅ robots.txt',
       '# No entities excluded — no AI crawlers blocked.'
     ].join('\n');
   }
@@ -375,24 +506,24 @@ export function generateRobotsTxt(rawConfig) {
     for (const bot of e.trainingBots || []) {
       if (!seenTraining.has(bot)) {
         seenTraining.add(bot);
-        trainingEntries.push({ bot, company: e.name });
+        trainingEntries.push({ bot, company: e.shortName || e.name });
       }
     }
     for (const bot of e.searchBots || []) {
       if (!seenSearch.has(bot)) {
         seenSearch.add(bot);
-        searchEntries.push({ bot, company: e.name });
+        searchEntries.push({ bot, company: e.shortName || e.name });
       }
     }
     if (e.botNote) {
-      notes.push(`# Note (${e.name}): ${e.botNote}`);
+      notes.push(`# Note (${e.shortName || e.name}): ${e.botNote}`);
     }
   }
 
   const lines = [
     '# ==================================================',
-    `# Generated by MIT-MINUS (${DEFAULT_SITE_URL})`,
-    `# Excluded: ${excluded.map((e) => e.name).join(', ')}`,
+    `# Generated for MIT \\ ${compact.code} (${DEFAULT_SITE_URL})`,
+    `# Excluded: ${excluded.map((e) => e.shortName || e.name).join(', ')}`,
     '# Reminder: robots.txt is voluntary; pair with WAF/CDN rules for hard blocks.',
     '# =================================================='
   ];
@@ -432,14 +563,14 @@ export function generateRobotsTxt(rawConfig) {
 }
 
 /**
- * Generate Shields.io badge Markdown & HTML pointing back to the share URL.
+ * Generate Shields.io badge Markdown & HTML with unambiguous "MIT minus" wording.
  */
-export function generateBadge(rawConfig) {
-  const config = normalizeConfig(rawConfig);
-  const excluded = resolveExcluded(config);
+export function generateBadge(rawConfig, communityEntities = []) {
+  const config = normalizeConfig(rawConfig, communityEntities);
+  const compact = buildCompactCode(config, communityEntities);
   const shareUrl = buildShareUrl(config);
 
-  if (excluded.length === 0) {
+  if (!compact.code) {
     const imgUrl = 'https://img.shields.io/badge/License-MIT-111110?style=flat-square';
     return {
       imgUrl,
@@ -448,19 +579,10 @@ export function generateBadge(rawConfig) {
     };
   }
 
-  let rightText;
-  if (excluded.length === COMPANIES.length && config.customEntities.length === 0) {
-    rightText = 'ALL';
-  } else if (excluded.length <= 2) {
-    rightText = excluded.map((e) => e.name.split(' / ')[0]).join(', ');
-  } else {
-    rightText = `${excluded.length} entities`;
-  }
-
-  const label = config.scope === 'ai-only' ? 'MIT− (No AI)' : 'MIT−';
+  const leftLabel = config.scope === 'ai-only' ? 'MIT no-AI' : 'MIT minus';
   const esc = (s) => encodeURIComponent(s.replace(/-/g, '--').replace(/_/g, '__'));
-  const imgUrl = `https://img.shields.io/badge/${esc(label)}-${esc(rightText)}-D62828?style=flat-square&labelColor=111110`;
-  const alt = `License: ${buildEquation(config)}`;
+  const imgUrl = `https://img.shields.io/badge/${esc(leftLabel)}-${esc(compact.code)}-CE2424?style=flat-square&labelColor=141311`;
+  const alt = `License: ${buildSpokenName(config, communityEntities)}`;
 
   return {
     imgUrl,
@@ -472,8 +594,8 @@ export function generateBadge(rawConfig) {
 /**
  * Generate copyable CLI command for instant terminal usage.
  */
-export function generateCliCommand(rawConfig) {
-  const config = normalizeConfig(rawConfig);
+export function generateCliCommand(rawConfig, communityEntities = []) {
+  const config = normalizeConfig(rawConfig, communityEntities);
   const parts = ['npx github:CTanNH/mit-minus'];
 
   if (config.selectedIds.length > 0) {
@@ -505,6 +627,42 @@ export function generateCliCommand(rawConfig) {
   }
   parts.push('--write');
   return parts.join(' ');
+}
+
+/**
+ * Build a 1-click pre-filled GitHub Issue URL that records the user's choice
+ * into the automated GitHub Actions stats & auto-promotion pipeline.
+ */
+export function buildChoiceIssueUrl(rawConfig, communityEntities = []) {
+  const config = normalizeConfig(rawConfig, communityEntities);
+  const compact = buildCompactCode(config, communityEntities);
+  const payload = {
+    v: 1,
+    ban: config.selectedIds,
+    scope: config.scope,
+    custom: config.customEntities
+  };
+  const title = compact.code
+    ? `[Choice] MIT \\ ${compact.code}`
+    : '[Choice] Pure MIT';
+  const body = [
+    'Click **Create** (or **Submit new issue**) to record your ban choices in the live MIT-MINUS community statistics and vote for any custom companies to be auto-promoted into the official checkbox list.',
+    '',
+    'A GitHub Action will automatically tally your vote (deduplicated per GitHub account), update `data/stats.json`, promote any custom company reaching the vote threshold, and close this issue within ~30 seconds.',
+    '',
+    '```json',
+    JSON.stringify(payload, null, 2),
+    '```',
+    '',
+    `<!-- MIT-MINUS-CHOICE ${JSON.stringify(payload)} -->`
+  ].join('\n');
+
+  const params = new URLSearchParams({
+    labels: 'ban-choice',
+    title,
+    body
+  });
+  return `${REPO_URL}/issues/new?${params.toString()}`;
 }
 
 function formatList(items) {

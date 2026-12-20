@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "updatedAt": "2026-12-20T03:00:00.000Z",
+  "promotionThreshold": 3,
+  "totalVoters": 0,
+  "totalRepoAdoptions": 0,
+  "totalSamples": 0,
+  "scopeSplit": {
+    "full": 0,
+    "aiOnly": 0
+  },
+  "entities": {},
+  "topCombos": [],
+  "trendingCustom": [],
+  "promotedCount": 0
+}

@@ -1,0 +1,99 @@
+name: Update Ban Statistics & Auto-Promote Entities
+
+on:
+  issues:
+    types: [opened, edited]
+  schedule:
+    - cron: '0 */6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: mit-minus-stats
+  cancel-in-progress: false
+
+jobs:
+  aggregate:
+    if: >-
+      github.event_name != 'issues' ||
+      contains(github.event.issue.labels.*.name, 'ban-choice') ||
+      startsWith(github.event.issue.title, '[Choice]')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Aggregate choices, repo usage, and auto-promote popular custom entities
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: |
+          node scripts/aggregate-stats.mjs --github-repo "$GITHUB_REPOSITORY" --write
+
+      - name: Commit updated stats and newly promoted entities
+        id: commit
+        run: |
+          git config user.name "mit-minus-bot[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add data/stats.json data/community-entities.json
+          if git diff --cached --quiet; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            git commit -m "chore(stats): update ban statistics and promoted entities"
+            git push
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Acknowledge and close ban-choice issue
+        if: github.event_name == 'issues' && github.event.issue.state == 'open'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('node:fs');
+            const stats = JSON.parse(fs.readFileSync('data/stats.json', 'utf8'));
+            const top = Object.entries(stats.entities)
+              .sort((a, b) => a[1].rank - b[1].rank)
+              .slice(0, 5)
+              .map(([id, s]) => `- **${id}**: ${s.percent}% (${s.count} bans)`)
+              .join('\n');
+
+            const trending = (stats.trendingCustom || [])
+              .slice(0, 5)
+              .map((c) => `- **${c.name}**: ${c.count}/${c.threshold} votes toward auto-promotion`)
+              .join('\n');
+
+            const lines = [
+              `Recorded your **MIT-MINUS** choice into the live community index! (Total recorded choices: **${stats.totalSamples}**)`,
+              '',
+              top ? `**Current Most Banned:**\n${top}` : '',
+              trending ? `\n**Rising Custom Entities:**\n${trending}` : '',
+              '',
+              'GitHub Pages will publish the updated tags in ~30 seconds: https://ctannh.github.io/mit-minus/',
+              '',
+              '_Closing this telemetry issue automatically to keep the issue tracker tidy. Re-submit anytime to update your vote._'
+            ].filter(Boolean).join('\n');
+
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+              body: lines
+            });
+
+            await github.rest.issues.update({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+              state: 'closed',
+              state_reason: 'completed'
+            });
