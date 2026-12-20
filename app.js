@@ -1,4 +1,4 @@
-import { buildRegistry, CATEGORIES, PRESETS } from './src/companies.js';
+import { buildRegistry, PRESETS } from './src/companies.js';
 import {
   buildChoiceIssueUrl,
   buildCompactCode,
@@ -19,7 +19,28 @@ import {
 const RAW_DATA_BASE =
   'https://raw.githubusercontent.com/CTanNH/mit-minus/main/data';
 
-// ---------- Initial State (defaults to CGMO: Claude, Google, Microsoft, OpenAI) ----------
+const BRAND_COLORS = {
+  anthropic: '#C96442',
+  openai: '#0D8A6A',
+  google: '#2563EB',
+  meta: '#0866FF',
+  xai: '#52525B',
+  mistral: '#E8590C',
+  deepseek: '#3B5BDB',
+  alibaba: '#EA580C',
+  perplexity: '#1C7ED6',
+  cohere: '#2F6F5E',
+  microsoft: '#0284C7',
+  apple: '#57534E',
+  amazon: '#D97706',
+  bytedance: '#0EA5E9',
+  nvidia: '#5C940D',
+  oracle: '#C92A2A',
+  palantir: '#495057',
+  commoncrawl: '#7950F2'
+};
+
+// ---------- State (defaults to CGMO: Claude, Google, Microsoft, OpenAI) ----------
 
 const hasQueryParams = window.location.search.length > 1;
 const parsed = hasQueryParams ? parseShareParams(window.location.search) : {};
@@ -39,52 +60,45 @@ const state = {
   githubCarveoutTouched: parsed.githubCarveout !== undefined,
   blockSearchBots: Boolean(parsed.blockSearchBots),
   activeTab: 'license',
+  activeCat: 'all',
   searchQuery: '',
   communityEntities: [],
   stats: null
 };
 
-// ---------- DOM Elements ----------
+// ---------- Elements ----------
 
 const el = {
+  topStatsPill: document.getElementById('top-stats-pill'),
+  btnRecordTop: document.getElementById('btn-record-top'),
   themeToggle: document.getElementById('theme-toggle'),
-  themeLabel: document.getElementById('theme-label'),
-  heroCode: document.getElementById('hero-code'),
-  osiPill: document.getElementById('osi-pill'),
-  liveEquation: document.getElementById('live-equation'),
-  liveLegend: document.getElementById('live-legend'),
-  liveSpdx: document.getElementById('live-spdx'),
-  liveCount: document.getElementById('live-count'),
-  liveBots: document.getElementById('live-bots'),
-  liveScope: document.getElementById('live-scope'),
+  fOp: document.getElementById('f-op'),
+  fCode: document.getElementById('f-code'),
+  fSpdx: document.getElementById('f-spdx'),
   presetsContainer: document.getElementById('presets-container'),
-  statsSummaryMeta: document.getElementById('stats-summary-meta'),
-  statsLeaderboard: document.getElementById('stats-leaderboard'),
-  statsCombos: document.getElementById('stats-combos'),
-  statsRising: document.getElementById('stats-rising'),
-  statsThreshold: document.getElementById('stats-threshold'),
-  btnRecordChoice: document.getElementById('btn-record-choice'),
-  btnFooterRecord: document.getElementById('btn-footer-record'),
-  btnSubmitCustom: document.getElementById('btn-submit-custom'),
-  customPromoteBar: document.getElementById('custom-promote-bar'),
+  metaCount: document.getElementById('meta-count'),
+  metaBots: document.getElementById('meta-bots'),
+  catTabs: document.querySelectorAll('.cat-tab'),
+  tabCommunity: document.getElementById('tab-community'),
   companySearch: document.getElementById('company-search'),
-  companyGroups: document.getElementById('company-groups'),
-  microsoftWarning: document.getElementById('microsoft-warning'),
+  tileGrid: document.getElementById('tile-grid'),
   customForm: document.getElementById('custom-form'),
   customName: document.getElementById('custom-name'),
   customBots: document.getElementById('custom-bots'),
+  customRow: document.getElementById('custom-row'),
   customChips: document.getElementById('custom-chips'),
+  btnSubmitCustom: document.getElementById('btn-submit-custom'),
+  scopeButtons: document.querySelectorAll('.scope-pill'),
   inputHolder: document.getElementById('input-holder'),
   inputYear: document.getElementById('input-year'),
-  scopeButtons: document.querySelectorAll('.seg-btn'),
   optTdm: document.getElementById('opt-tdm'),
   optGithub: document.getElementById('opt-github'),
+  ghToggleLabel: document.getElementById('gh-toggle-label'),
   optSearchBots: document.getElementById('opt-search-bots'),
   tabButtons: document.querySelectorAll('.tab-btn'),
   tabPanelText: document.getElementById('tab-panel-text'),
   tabPanelBadge: document.getElementById('tab-panel-badge'),
   outputCode: document.getElementById('output-code'),
-  outputStats: document.getElementById('output-stats'),
   btnCopy: document.getElementById('btn-copy'),
   btnDownload: document.getElementById('btn-download'),
   btnCopyLink: document.getElementById('btn-copy-link'),
@@ -95,7 +109,15 @@ const el = {
   badgeHtml: document.getElementById('badge-html'),
   btnCopyMd: document.getElementById('btn-copy-md'),
   btnCopyHtml: document.getElementById('btn-copy-html'),
+  osiTag: document.getElementById('osi-tag'),
+  btnFootVote: document.getElementById('btn-foot-vote'),
   shareXLink: document.getElementById('share-x-link'),
+  statsCountLabel: document.getElementById('stats-count-label'),
+  statsVisual: document.getElementById('stats-visual'),
+  statsRisingRow: document.getElementById('stats-rising-row'),
+  statsRising: document.getElementById('stats-rising'),
+  statsThreshold: document.getElementById('stats-threshold'),
+  btnRecordChoice: document.getElementById('btn-record-choice'),
   cardModal: document.getElementById('card-modal'),
   modalClose: document.getElementById('modal-close'),
   stampCanvas: document.getElementById('stamp-canvas'),
@@ -149,10 +171,10 @@ function showToast(msg) {
   el.toast.textContent = msg;
   el.toast.classList.add('show');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => el.toast.classList.remove('show'), 2300);
+  toastTimer = setTimeout(() => el.toast.classList.remove('show'), 2000);
 }
 
-async function copyText(text, label = 'Copied to clipboard') {
+async function copyText(text, label = 'Copied') {
   try {
     await navigator.clipboard.writeText(text);
     showToast(label);
@@ -169,8 +191,8 @@ async function copyText(text, label = 'Copied to clipboard') {
   }
 }
 
-function downloadFile(filename, content, mime = 'text/plain;charset=utf-8') {
-  const blob = new Blob([content], { type: mime });
+function downloadFile(filename, content) {
+  const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
@@ -179,7 +201,15 @@ function downloadFile(filename, content, mime = 'text/plain;charset=utf-8') {
   a.click();
   document.body.removeChild(a);
   URL.revokeObjectURL(url);
-  showToast(`Downloaded ${filename}`);
+  showToast(`Saved ${filename}`);
+}
+
+function escapeHtml(str) {
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
 }
 
 function syncUrl(config) {
@@ -191,7 +221,7 @@ function syncUrl(config) {
     const urlObj = new URL(shareUrl);
     window.history.replaceState(null, '', urlObj.pathname + urlObj.search);
   } catch {
-    // Ignore on file:// origins
+    // Ignore on file://
   }
 }
 
@@ -209,7 +239,6 @@ function countBlockedBots(config) {
 
 function openChoiceSubmission() {
   const cfg = currentConfig();
-  // Optional silent ping if user deploys the Cloudflare Worker endpoint
   if (window.MIT_MINUS_STATS_API) {
     fetch(`${window.MIT_MINUS_STATS_API.replace(/\/$/, '')}/record`, {
       method: 'POST',
@@ -221,12 +250,11 @@ function openChoiceSubmission() {
       })
     }).catch(() => {});
   }
-  const issueUrl = buildChoiceIssueUrl(cfg, state.communityEntities);
-  window.open(issueUrl, '_blank', 'noopener,noreferrer');
-  showToast('Opened 1-click GitHub tally — click Create to record your vote!');
+  window.open(buildChoiceIssueUrl(cfg, state.communityEntities), '_blank', 'noopener,noreferrer');
+  showToast('Opened GitHub vote — click Create');
 }
 
-// ---------- Live Stats & Auto-Promoted Entities Loader ----------
+// ---------- Telemetry Loader ----------
 
 async function fetchJsonWithFallback(filename) {
   const urls = isLocalhost()
@@ -238,13 +266,13 @@ async function fetchJsonWithFallback(filename) {
       const res = await fetch(url, { cache: 'no-store' });
       if (res.ok) return await res.json();
     } catch {
-      // Try next fallback
+      // Fallback
     }
   }
   return null;
 }
 
-async function loadTelemetryAndPromoted() {
+async function loadTelemetry() {
   const [statsData, communityData] = await Promise.all([
     fetchJsonWithFallback('stats.json'),
     fetchJsonWithFallback('community-entities.json')
@@ -252,7 +280,7 @@ async function loadTelemetryAndPromoted() {
 
   if (communityData && Array.isArray(communityData.entities)) {
     state.communityEntities = communityData.entities;
-    // Re-apply URL params in case a promoted community ID was in ?ban=...
+    el.tabCommunity.hidden = state.communityEntities.length === 0;
     if (hasQueryParams && Array.isArray(parsed.selectedIds)) {
       const { map } = getRegistry();
       for (const id of parsed.selectedIds) {
@@ -266,143 +294,41 @@ async function loadTelemetryAndPromoted() {
   renderAll();
 }
 
-// ---------- Render Community Ban Index ----------
-
-function renderStatsStrip() {
-  const stats = state.stats;
-  const { map } = getRegistry();
-
-  if (!stats) {
-    el.statsSummaryMeta.textContent = 'Stats offline (local preview)';
-    el.statsLeaderboard.innerHTML =
-      '<div class="stats-empty">Run <code>scripts/aggregate-stats.mjs</code> to populate stats.</div>';
-    el.statsCombos.innerHTML = '';
-    el.statsRising.innerHTML = '';
-    return;
-  }
-
-  const threshold = stats.promotionThreshold || 3;
-  el.statsThreshold.textContent = String(threshold);
-
-  if (stats.totalSamples === 0) {
-    el.statsSummaryMeta.textContent =
-      '0 recorded choices yet • Auto-tallied via GitHub Actions every vote & 6h repo scan';
-    el.statsLeaderboard.innerHTML =
-      '<div class="stats-empty">No community bans tallied yet — hit <strong>Record My Choice to Stats</strong> to cast vote #1 and light up the ban-rate tags!</div>';
-    el.statsCombos.innerHTML =
-      '<div class="stats-empty">Popular codes like <code>MIT \\ CGMO</code> and <code>MIT \\ GAFAM</code> will rank here automatically.</div>';
-    el.statsRising.innerHTML =
-      `<div class="stats-empty">Add any custom company below and vote — once ${threshold} unique GitHub users ban it, it auto-promotes into an official checkbox!</div>`;
-    return;
-  }
-
-  const repoNote =
-    stats.totalRepoAdoptions > 0
-      ? ` + ${stats.totalRepoAdoptions} GitHub repos`
-      : '';
-  el.statsSummaryMeta.textContent = `${stats.totalVoters} voters${repoNote} • ${stats.promotedCount || 0} auto-promoted`;
-
-  // Leaderboard (Top 5)
-  el.statsLeaderboard.innerHTML = '';
-  const ranked = Object.entries(stats.entities || {})
-    .sort((a, b) => a[1].rank - b[1].rank)
-    .slice(0, 5);
-
-  for (const [id, info] of ranked) {
-    const entity = map.get(id);
-    if (!entity) continue;
-    const row = document.createElement('div');
-    row.className = 'leader-row';
-    row.innerHTML = `
-      <span class="leader-rank">#${info.rank}</span>
-      <div class="leader-bar-wrap">
-        <span class="leader-name">[${entity.code}] ${entity.shortName || entity.name}</span>
-        <div class="leader-track"><div class="leader-fill" style="width:${Math.min(100, info.percent)}%"></div></div>
-      </div>
-      <span class="leader-pct">${info.percent}% (${info.count})</span>
-    `;
-    el.statsLeaderboard.appendChild(row);
-  }
-
-  // Popular Combos
-  el.statsCombos.innerHTML = '';
-  for (const combo of (stats.topCombos || []).slice(0, 6)) {
-    const chip = document.createElement('span');
-    chip.className = 'combo-chip';
-    chip.textContent =
-      combo.code === 'PURE-MIT'
-        ? `Pure MIT · ${combo.percent}%`
-        : `MIT \\ ${combo.code} · ${combo.percent}%`;
-    el.statsCombos.appendChild(chip);
-  }
-
-  // Rising Custom Entities
-  el.statsRising.innerHTML = '';
-  const rising = stats.trendingCustom || [];
-  if (rising.length === 0) {
-    el.statsRising.innerHTML = `<div class="stats-empty">No pending custom bans yet. Add one below — ${threshold} votes auto-promotes it!</div>`;
-  } else {
-    for (const item of rising.slice(0, 4)) {
-      const row = document.createElement('div');
-      row.className = 'rising-row';
-
-      const left = document.createElement('span');
-      left.innerHTML = `<strong>${escapeHtml(item.name)}</strong> <span class="rising-progress">${item.count}/${item.threshold}</span>`;
-
-      const voteBtn = document.createElement('button');
-      voteBtn.type = 'button';
-      voteBtn.className = 'btn-mini';
-      voteBtn.textContent = '+1 Ban';
-      voteBtn.addEventListener('click', () => {
-        const exists = state.customEntities.some(
-          (c) => c.name.toLowerCase() === item.name.toLowerCase()
-        );
-        if (!exists) {
-          state.customEntities.push({ name: item.name, bots: item.bots || [] });
-          renderAll();
-        }
-        openChoiceSubmission();
-      });
-
-      row.append(left, voteBtn);
-      el.statsRising.appendChild(row);
-    }
-  }
-}
-
-function escapeHtml(str) {
-  return String(str)
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
-}
-
 // ---------- Render Presets ----------
+
+const SHORT_PRESETS = [
+  { id: 'cgmo', label: 'CGMO' },
+  { id: 'mitnc', label: 'C (MITNC)' },
+  { id: 'gafam', label: 'GAFAM' },
+  { id: 'mag7', label: 'MAG7' },
+  { id: 'bigai', label: 'All AI' },
+  { id: 'oracle', label: 'Oracle' },
+  { id: 'all', label: 'All' },
+  { id: 'none', label: 'Clear' }
+];
 
 function renderPresets() {
   el.presetsContainer.innerHTML = '';
   const { list } = getRegistry();
 
-  for (const preset of PRESETS) {
+  for (const sp of SHORT_PRESETS) {
+    const full = PRESETS.find((p) => p.id === sp.id);
+    if (!full) continue;
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'preset-btn';
-    btn.dataset.preset = preset.id;
-    btn.title = preset.description;
-    btn.textContent = preset.label;
+    btn.dataset.preset = sp.id;
+    btn.title = full.description;
+    btn.textContent = sp.label;
     btn.addEventListener('click', () => {
-      const ids = preset.id === 'all' ? list.map((c) => c.id) : preset.ids;
+      const ids = sp.id === 'all' ? list.map((c) => c.id) : full.ids;
       state.selectedIds = new Set(ids);
-      if (ids.length === 0) {
-        state.customEntities = [];
-      }
+      if (ids.length === 0) state.customEntities = [];
       if (!state.githubCarveoutTouched) {
         state.githubCarveout = state.selectedIds.has('microsoft');
         el.optGithub.checked = state.githubCarveout;
       }
       renderAll();
-      showToast(`Preset applied: ${preset.label}`);
     });
     el.presetsContainer.appendChild(btn);
   }
@@ -412,183 +338,102 @@ function updatePresetHighlight() {
   const { list } = getRegistry();
   const currentArr = [...state.selectedIds].sort().join(',');
   for (const btn of el.presetsContainer.querySelectorAll('.preset-btn')) {
-    const preset = PRESETS.find((p) => p.id === btn.dataset.preset);
-    const targetIds = preset?.id === 'all' ? list.map((c) => c.id) : preset?.ids || [];
+    const full = PRESETS.find((p) => p.id === btn.dataset.preset);
+    const targetIds = full?.id === 'all' ? list.map((c) => c.id) : full?.ids || [];
     const match =
-      preset &&
+      full &&
       state.customEntities.length === 0 &&
       [...targetIds].sort().join(',') === currentArr;
     btn.classList.toggle('active', Boolean(match));
   }
 }
 
-// ---------- Render Company Cards with Letter Tiles & Ban-Rate Tags ----------
+// ---------- Render Keycap Tile Grid ----------
 
-function renderCompanyGroups() {
+function renderTiles() {
   const { list } = getRegistry();
   const q = state.searchQuery.trim().toLowerCase();
   const entityStats = state.stats?.entities || {};
-  el.companyGroups.innerHTML = '';
-  let renderedTotal = 0;
 
-  for (const cat of CATEGORIES) {
-    const matches = list.filter((c) => {
-      if (c.category !== cat.id) return false;
-      if (!q) return true;
-      const hay = [
-        c.name,
-        c.shortName,
-        c.id,
-        c.code,
-        c.tagline,
-        ...c.legalEntities,
-        ...c.products,
-        ...c.trainingBots,
-        ...c.searchBots
-      ]
-        .join(' ')
-        .toLowerCase();
-      return hay.includes(q);
-    });
+  const filtered = list.filter((c) => {
+    if (state.activeCat !== 'all' && c.category !== state.activeCat) return false;
+    if (!q) return true;
+    const hay = [c.name, c.shortName, c.id, c.code, ...c.trainingBots, ...c.products]
+      .join(' ')
+      .toLowerCase();
+    return hay.includes(q);
+  });
 
-    if (matches.length === 0) continue;
-    renderedTotal += matches.length;
+  el.tileGrid.innerHTML = '';
 
-    const section = document.createElement('div');
-    section.className = 'category-block';
+  if (filtered.length === 0) {
+    const empty = document.createElement('div');
+    empty.className = 'tile-empty';
+    empty.textContent = `No match for "${state.searchQuery}" — add it below`;
+    el.tileGrid.appendChild(empty);
+    return;
+  }
 
-    const allChecked = matches.every((c) => state.selectedIds.has(c.id));
-    const head = document.createElement('div');
-    head.className = 'category-head';
+  for (const company of filtered) {
+    const checked = state.selectedIds.has(company.id);
+    const stat = entityStats[company.id];
 
-    const title = document.createElement('h3');
-    title.className = 'category-title';
-    title.textContent = `${cat.label} (${matches.filter((c) => state.selectedIds.has(c.id)).length}/${matches.length})`;
+    const label = document.createElement('label');
+    label.className = `tile${checked ? ' selected' : ''}`;
+    label.dataset.companyId = company.id;
+    label.title = company.legalEntities.join(', ');
+    if (BRAND_COLORS[company.id]) {
+      label.style.setProperty('--brand', BRAND_COLORS[company.id]);
+    }
 
-    const toggleBtn = document.createElement('button');
-    toggleBtn.type = 'button';
-    toggleBtn.className = 'category-toggle';
-    toggleBtn.textContent = allChecked ? 'Uncheck group' : 'Check entire group';
-    toggleBtn.addEventListener('click', () => {
-      if (allChecked) {
-        for (const c of matches) state.selectedIds.delete(c.id);
-      } else {
-        for (const c of matches) state.selectedIds.add(c.id);
-      }
-      if (!state.githubCarveoutTouched) {
-        state.githubCarveout = state.selectedIds.has('microsoft');
+    const input = document.createElement('input');
+    input.type = 'checkbox';
+    input.checked = checked;
+    input.addEventListener('change', () => {
+      if (input.checked) state.selectedIds.add(company.id);
+      else state.selectedIds.delete(company.id);
+      if (company.id === 'microsoft' && !state.githubCarveoutTouched) {
+        state.githubCarveout = input.checked;
         el.optGithub.checked = state.githubCarveout;
       }
       renderAll();
     });
 
-    head.append(title, toggleBtn);
-    section.appendChild(head);
+    const key = document.createElement('span');
+    key.className = 'tile-key';
+    key.textContent = company.code;
 
-    const grid = document.createElement('div');
-    grid.className = 'company-grid';
+    const meta = document.createElement('span');
+    meta.className = 'tile-meta';
 
-    for (const company of matches) {
-      const checked = state.selectedIds.has(company.id);
-      const label = document.createElement('label');
-      label.className = `company-card${checked ? ' selected' : ''}`;
-      label.dataset.companyId = company.id;
+    const name = document.createElement('span');
+    name.className = 'tile-name';
+    name.textContent = company.shortName || company.name;
 
-      const input = document.createElement('input');
-      input.type = 'checkbox';
-      input.checked = checked;
-      input.addEventListener('change', () => {
-        if (input.checked) {
-          state.selectedIds.add(company.id);
-        } else {
-          state.selectedIds.delete(company.id);
-        }
-        if (company.id === 'microsoft' && !state.githubCarveoutTouched) {
-          state.githubCarveout = input.checked;
-          el.optGithub.checked = state.githubCarveout;
-        }
-        renderAll();
-      });
-
-      const tile = document.createElement('span');
-      tile.className = 'code-tile';
-      tile.title = `Short code: ${company.code}`;
-      tile.textContent = company.code;
-
-      const info = document.createElement('div');
-      info.className = 'company-info';
-
-      const top = document.createElement('div');
-      top.className = 'company-top';
-      const nameEl = document.createElement('span');
-      nameEl.className = 'company-name';
-      nameEl.textContent = company.name;
-      top.appendChild(nameEl);
-
-      const tag = document.createElement('div');
-      tag.className = 'company-tag';
-      tag.textContent = company.tagline;
-
-      const botsWrap = document.createElement('div');
-      botsWrap.className = 'bot-pills';
-
-      // Live ban-frequency stat tag when data exists!
-      const stat = entityStats[company.id];
-      if (stat && stat.count > 0) {
-        const statPill = document.createElement('span');
-        statPill.className = 'bot-pill bot-pill-stat';
-        statPill.textContent =
-          stat.rank <= 3
-            ? `#${stat.rank} · ${stat.percent}% ban (${stat.count}×)`
-            : `${stat.percent}% ban (${stat.count}×)`;
-        botsWrap.appendChild(statPill);
-      }
-
-      if (company.isPromoted) {
-        const promoPill = document.createElement('span');
-        promoPill.className = 'bot-pill bot-pill-promoted';
-        promoPill.textContent = 'COMMUNITY PROMOTED';
-        botsWrap.appendChild(promoPill);
-      }
-
-      for (const bot of company.trainingBots.slice(0, 2)) {
-        const pill = document.createElement('span');
-        pill.className = 'bot-pill';
-        pill.textContent = bot;
-        botsWrap.appendChild(pill);
-      }
-      if (company.triggersGithubCarveout) {
-        const warnPill = document.createElement('span');
-        warnPill.className = 'bot-pill bot-pill-warn';
-        warnPill.textContent = 'GitHub ToS note';
-        botsWrap.appendChild(warnPill);
-      } else if (company.trainingBots.length === 0 && !company.isPromoted) {
-        const pill = document.createElement('span');
-        pill.className = 'bot-pill';
-        pill.textContent = 'Legal clause';
-        botsWrap.appendChild(pill);
-      }
-
-      info.append(top, tag, botsWrap);
-
-      const stamp = document.createElement('span');
-      stamp.className = 'excluded-stamp';
-      stamp.setAttribute('aria-hidden', 'true');
-      stamp.textContent = 'SUBTRACTED';
-
-      label.append(input, tile, info, stamp);
-      grid.appendChild(label);
+    const sub = document.createElement('span');
+    sub.className = 'tile-sub';
+    if (company.trainingBots.length > 0) {
+      sub.textContent = company.trainingBots[0];
+    } else if (company.isPromoted) {
+      sub.textContent = 'Community';
+    } else {
+      sub.textContent = company.products[0] || company.id;
     }
 
-    section.appendChild(grid);
-    el.companyGroups.appendChild(section);
-  }
+    meta.append(name, sub);
+    label.append(input, key, meta);
 
-  if (renderedTotal === 0) {
-    const empty = document.createElement('div');
-    empty.className = 'empty-search';
-    empty.textContent = `No entity matched "${state.searchQuery}". Subtract it as a custom company below!`;
-    el.companyGroups.appendChild(empty);
+    if (stat && stat.count > 0) {
+      const pct = document.createElement('span');
+      pct.className = 'tile-pct';
+      pct.textContent = `${stat.percent}%`;
+      const heat = document.createElement('span');
+      heat.className = 'tile-heat';
+      heat.style.width = `${Math.min(100, stat.percent)}%`;
+      label.append(pct, heat);
+    }
+
+    el.tileGrid.appendChild(label);
   }
 }
 
@@ -599,11 +444,10 @@ function renderCustomChips() {
   state.customEntities.forEach((entry, index) => {
     const chip = document.createElement('span');
     chip.className = 'custom-chip';
-    const label = entry.bots.length
-      ? `${entry.name} (${entry.bots.join(', ')})`
-      : entry.name;
     const text = document.createElement('span');
-    text.textContent = label;
+    text.textContent = entry.bots.length
+      ? `${entry.name} · ${entry.bots.join(', ')}`
+      : entry.name;
 
     const removeBtn = document.createElement('button');
     removeBtn.type = 'button';
@@ -617,11 +461,28 @@ function renderCustomChips() {
     chip.append(text, removeBtn);
     el.customChips.appendChild(chip);
   });
-
-  el.customPromoteBar.hidden = state.customEntities.length === 0;
+  el.customRow.hidden = state.customEntities.length === 0;
 }
 
-// ---------- Render Live Output & Subtraction Dossier ----------
+// ---------- Live Highlighted LICENSE Renderer ----------
+
+function renderHighlightedLicense(text, excluded, spdx) {
+  let html = escapeHtml(text);
+  const terms = new Set([spdx]);
+  for (const e of excluded) {
+    for (const legal of e.legalEntities || []) {
+      if (legal.length >= 3) terms.add(legal);
+    }
+  }
+  const sorted = [...terms].sort((a, b) => b.length - a.length);
+  for (const term of sorted) {
+    const esc = escapeHtml(term).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    html = html.replace(new RegExp(esc, 'g'), `<span class="hl-ban">$&</span>`);
+  }
+  return html;
+}
+
+// ---------- Render Visual Outputs ----------
 
 function renderOutputs() {
   const config = currentConfig();
@@ -631,42 +492,22 @@ function renderOutputs() {
   const botsCount = countBlockedBots(config);
   const shareUrl = buildShareUrl(config);
 
-  // Hero wordmark updates live!
-  if (!compact.code) {
-    el.heroCode.textContent = '∅';
-    el.heroCode.classList.add('pure');
-  } else {
-    el.heroCode.textContent = compact.code;
-    el.heroCode.classList.remove('pure');
-  }
+  const isPure = !compact.code;
 
-  // Unambiguous visual subtraction equation
-  if (!compact.code) {
-    el.liveEquation.innerHTML =
-      '<span class="eq-base">MIT</span><span class="eq-op eq-op-ok">PURE</span><span class="eq-removed eq-removed-ok">∅</span>';
-    el.liveLegend.textContent = 'Nothing subtracted — standard OSI-approved MIT License.';
-  } else {
-    const opWord = config.scope === 'ai-only' ? 'NO AI' : 'MINUS';
-    el.liveEquation.innerHTML = `<span class="eq-base">MIT</span><span class="eq-op">${opWord}</span><span class="eq-removed">${escapeHtml(compact.code)}</span>`;
-    el.liveLegend.textContent = compact.blocLabel
-      ? `${compact.blocLabel}: ${compact.legend.map((x) => `${x.code}·${x.name}`).join(' · ')}`
-      : compact.legend.map((x) => `${x.code}·${x.name}`).join(' · ');
-  }
+  el.fOp.textContent = isPure ? '✓' : '−';
+  el.fOp.classList.toggle('pure', isPure);
+  el.fCode.textContent = isPure ? 'Pure MIT' : compact.code;
+  el.fCode.classList.toggle('pure', isPure);
+  el.fSpdx.textContent = spdx;
 
-  el.liveSpdx.textContent = spdx;
-  el.liveCount.textContent = String(excluded.length);
-  el.liveBots.textContent = String(botsCount);
-  el.liveScope.textContent = config.scope === 'ai-only' ? 'NOAI' : 'Full Ban';
+  el.metaCount.textContent = `${excluded.length} banned`;
+  el.metaBots.textContent = `${botsCount} bots`;
 
-  if (excluded.length === 0) {
-    el.osiPill.textContent = 'OSI OPEN SOURCE';
-    el.osiPill.className = 'status-pill status-pill-osi';
-  } else {
-    el.osiPill.textContent = 'SOURCE-AVAILABLE';
-    el.osiPill.className = 'status-pill status-pill-excluded';
-  }
+  el.osiTag.textContent = isPure ? 'OSI Open Source' : 'Source-Available';
+  el.osiTag.classList.toggle('osi-ok', isPure);
 
-  el.microsoftWarning.hidden = !state.selectedIds.has('microsoft');
+  // Subtle amber tint on GitHub ToS pill when Microsoft is selected
+  el.ghToggleLabel.classList.toggle('warn-active', state.selectedIds.has('microsoft'));
 
   const licenseText = generateLicense(config, state.communityEntities);
   const robotsText = generateRobotsTxt(config, state.communityEntities);
@@ -685,59 +526,105 @@ function renderOutputs() {
   el.badgeHtml.textContent = badge.html;
 
   if (isBadgeTab) {
-    el.btnCopy.textContent = 'Copy Markdown';
+    el.btnCopy.textContent = 'Copy MD';
     el.btnDownload.hidden = true;
-    el.outputStats.textContent = 'Explicit "MIT minus" Shields.io badge • Links back to your exact config';
-  } else {
+  } else if (state.activeTab === 'robots') {
+    el.btnCopy.textContent = 'Copy';
     el.btnDownload.hidden = false;
-    let activeText = licenseText;
-    if (state.activeTab === 'robots') {
-      activeText = robotsText;
-      el.btnCopy.textContent = 'Copy robots.txt';
-      el.btnDownload.textContent = 'Download robots.txt';
-    } else if (state.activeTab === 'cli') {
-      activeText = [
-        '# Run directly with Node 18+ (no global install needed):',
-        cliText,
-        '',
-        '# Also write a matching robots.txt in the same command:',
-        `${cliText} --robots`,
-        '',
-        '# List all supported company codes, famous blocs, and presets:',
-        'npx github:CTanNH/mit-minus --list'
-      ].join('\n');
-      el.btnCopy.textContent = 'Copy Command';
-      el.btnDownload.hidden = true;
+    el.outputCode.textContent = robotsText;
+  } else if (state.activeTab === 'cli') {
+    el.btnCopy.textContent = 'Copy';
+    el.btnDownload.hidden = true;
+    el.outputCode.textContent = `${cliText}\n\n# Also write robots.txt:\n${cliText} --robots`;
+  } else {
+    el.btnCopy.textContent = 'Copy';
+    el.btnDownload.hidden = false;
+    if (excluded.length > 0) {
+      el.outputCode.innerHTML = renderHighlightedLicense(licenseText, excluded, spdx);
     } else {
-      el.btnCopy.textContent = 'Copy LICENSE';
-      el.btnDownload.textContent = 'Download LICENSE';
+      el.outputCode.textContent = licenseText;
     }
-
-    el.outputCode.textContent = activeText;
-    const words = activeText.trim().split(/\s+/).filter(Boolean).length;
-    const lines = activeText.split('\n').length;
-    el.outputStats.textContent = `${words} words • ${lines} lines`;
   }
 
   const spoken = buildSpokenName(config, state.communityEntities);
-  const xText =
-    excluded.length === 0
-      ? 'Tried MIT-MINUS and came back to pure MIT:'
-      : `Just minted my custom ${buildEquation(config, state.communityEntities)} (${spoken}) license + AI crawler robots.txt:`;
+  const xText = isPure
+    ? 'MIT License (0 companies subtracted):'
+    : `${buildEquation(config, state.communityEntities)} (${spoken}):`;
   el.shareXLink.href = `https://x.com/intent/tweet?text=${encodeURIComponent(xText)}&url=${encodeURIComponent(shareUrl)}`;
 
   syncUrl(config);
 }
 
+// ---------- Render Compact Visual Ban Stats Bar ----------
+
+function renderStatsBar() {
+  const stats = state.stats;
+  const { map } = getRegistry();
+  const statsSection = el.statsVisual.closest('.stats-bar');
+
+  if (!stats || stats.totalSamples === 0) {
+    statsSection.classList.add('stats-compact');
+    el.statsCountLabel.textContent = '0 votes — be the first';
+    el.topStatsPill.textContent = 'Tally my ban';
+    el.statsVisual.innerHTML = '';
+    el.statsRisingRow.hidden = true;
+    return;
+  }
+
+  statsSection.classList.remove('stats-compact');
+
+  el.statsCountLabel.textContent = `${stats.totalSamples} recorded`;
+  el.topStatsPill.textContent = `${stats.totalSamples} bans tallied`;
+  el.statsThreshold.textContent = String(stats.promotionThreshold || 3);
+
+  el.statsVisual.innerHTML = '';
+  const ranked = Object.entries(stats.entities || {})
+    .sort((a, b) => a[1].rank - b[1].rank)
+    .slice(0, 6);
+
+  for (const [id, info] of ranked) {
+    const entity = map.get(id);
+    if (!entity) continue;
+    const item = document.createElement('div');
+    item.className = 'stat-bar-item';
+    item.innerHTML = `
+      <div class="stat-bar-top">
+        <span class="stat-bar-name">[${escapeHtml(entity.code)}] ${escapeHtml(entity.shortName || entity.name)}</span>
+        <span class="stat-bar-pct">${info.percent}%</span>
+      </div>
+      <div class="stat-track"><div class="stat-fill" style="width:${Math.min(100, info.percent)}%"></div></div>
+    `;
+    el.statsVisual.appendChild(item);
+  }
+
+  const rising = stats.trendingCustom || [];
+  el.statsRisingRow.hidden = rising.length === 0;
+  el.statsRising.innerHTML = '';
+  for (const item of rising.slice(0, 6)) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'rising-pill';
+    btn.textContent = `${item.name} ${item.count}/${item.threshold} +`;
+    btn.addEventListener('click', () => {
+      if (!state.customEntities.some((c) => c.name.toLowerCase() === item.name.toLowerCase())) {
+        state.customEntities.push({ name: item.name, bots: item.bots || [] });
+        renderAll();
+      }
+      openChoiceSubmission();
+    });
+    el.statsRising.appendChild(btn);
+  }
+}
+
 function renderAll() {
-  renderStatsStrip();
-  renderCompanyGroups();
+  renderTiles();
   renderCustomChips();
   updatePresetHighlight();
   renderOutputs();
+  renderStatsBar();
 }
 
-// ---------- Shareable 1200x630 Stamp Card Canvas ----------
+// ---------- 1200x630 Share Card Canvas ----------
 
 function drawStampCard() {
   const canvas = el.stampCanvas;
@@ -748,139 +635,103 @@ function drawStampCard() {
   const spdx = buildSpdxId(config, state.communityEntities);
   const botsCount = countBlockedBots(config);
 
-  ctx.fillStyle = '#F3EFE6';
+  ctx.fillStyle = '#F6F4EF';
   ctx.fillRect(0, 0, 1200, 630);
-
-  ctx.strokeStyle = '#141311';
-  ctx.lineWidth = 4;
+  ctx.strokeStyle = '#111110';
+  ctx.lineWidth = 3;
   ctx.strokeRect(32, 32, 1136, 566);
-  ctx.lineWidth = 1;
-  ctx.strokeRect(42, 42, 1116, 546);
 
-  ctx.fillStyle = '#5A544C';
-  ctx.font = '600 17px "IBM Plex Mono", monospace';
-  ctx.fillText(
-    excluded.length === 0
-      ? 'MIT-MINUS  •  PURE OSI OPEN SOURCE'
-      : `MIT SET-DIFFERENCE  •  ${config.scope === 'ai-only' ? 'AI TRAINING BAN (NOAI)' : 'FULL ENTITY BAN (NO)'}`,
-    76,
-    92
-  );
-
-  ctx.strokeStyle = '#141311';
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.moveTo(76, 112);
-  ctx.lineTo(1124, 112);
-  ctx.stroke();
-
-  // Unambiguous MIT [MINUS] ~~CGMO~~
-  ctx.fillStyle = '#141311';
-  ctx.font = '400 128px "Instrument Serif", Georgia, serif';
-  ctx.fillText('MIT', 72, 240);
+  ctx.fillStyle = '#111110';
+  ctx.font = '400 132px "Instrument Serif", Georgia, serif';
+  ctx.fillText('MIT', 76, 215);
   const mitW = ctx.measureText('MIT').width;
 
   const opText = excluded.length === 0 ? 'PURE' : config.scope === 'ai-only' ? 'NO AI' : 'MINUS';
-  ctx.font = '700 26px "IBM Plex Mono", monospace';
-  const opW = ctx.measureText(opText).width + 34;
-  ctx.fillStyle = excluded.length === 0 ? '#1F6B43' : '#CE2424';
-  ctx.fillRect(72 + mitW + 22, 178, opW, 48);
-  ctx.fillStyle = '#FAF7F0';
-  ctx.fillText(opText, 72 + mitW + 39, 211);
+  ctx.font = '700 24px "IBM Plex Mono", monospace';
+  const opW = ctx.measureText(opText).width + 32;
+  ctx.fillStyle = excluded.length === 0 ? '#168049' : '#E0202B';
+  ctx.fillRect(76 + mitW + 24, 152, opW, 46);
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillText(opText, 76 + mitW + 40, 183);
 
   if (compact.code) {
-    const codeX = 72 + mitW + 22 + opW + 24;
-    ctx.fillStyle = '#CE2424';
+    const codeX = 76 + mitW + 24 + opW + 24;
+    ctx.fillStyle = '#E0202B';
     ctx.font = '700 84px "IBM Plex Mono", monospace';
-    ctx.fillText(compact.code, codeX, 234);
+    ctx.fillText(compact.code, codeX, 208);
     const codeW = Math.min(ctx.measureText(compact.code).width, 1100 - codeX);
-    // Bold ink strikethrough across the subtracted code
-    ctx.strokeStyle = '#141311';
+    ctx.strokeStyle = '#111110';
     ctx.lineWidth = 6;
     ctx.beginPath();
-    ctx.moveTo(codeX - 6, 206);
-    ctx.lineTo(codeX + codeW + 6, 206);
+    ctx.moveTo(codeX - 6, 180);
+    ctx.lineTo(codeX + codeW + 6, 180);
     ctx.stroke();
   }
 
-  ctx.fillStyle = '#141311';
-  ctx.font = 'italic 36px "Instrument Serif", Georgia, serif';
-  ctx.fillText(
-    excluded.length === 0
-      ? 'Nothing subtracted — pure OSI MIT License.'
-      : compact.blocLabel
-        ? `The MIT License, minus ${compact.blocLabel}.`
-        : 'The MIT License, minus the companies below.',
-    76,
-    296
-  );
-
-  // Subtracted entity tiles
-  if (excluded.length > 0) {
-    let x = 76;
-    let y = 342;
-    const maxW = 1048;
-    const shown = excluded.slice(0, 10);
-    ctx.font = '700 19px "IBM Plex Mono", monospace';
-
-    for (const item of shown) {
-      const text = `${item.shortName || item.name}`;
-      const tileW = Math.max(32, ctx.measureText(item.code).width + 16);
-      const boxW = tileW + ctx.measureText(text).width + 34;
-      if (x + boxW > 76 + maxW) {
-        x = 76;
-        y += 56;
-        if (y > 460) break;
-      }
-      ctx.fillStyle = 'rgba(206, 36, 36, 0.08)';
-      ctx.fillRect(x, y, boxW, 44);
-      ctx.strokeStyle = '#CE2424';
-      ctx.lineWidth = 2;
-      ctx.strokeRect(x, y, boxW, 44);
-
-      ctx.fillStyle = '#CE2424';
-      ctx.fillRect(x, y, tileW, 44);
-      ctx.fillStyle = '#FAF7F0';
-      ctx.textAlign = 'center';
-      ctx.fillText(item.code, x + tileW / 2, y + 29);
-
-      ctx.textAlign = 'left';
-      ctx.fillStyle = '#141311';
-      ctx.fillText(text, x + tileW + 14, y + 29);
-
-      x += boxW + 12;
+  let x = 76;
+  let y = 290;
+  ctx.font = '700 20px "IBM Plex Mono", monospace';
+  for (const item of excluded.slice(0, 10)) {
+    const text = item.shortName || item.name;
+    const tileW = Math.max(36, ctx.measureText(item.code).width + 18);
+    const boxW = tileW + ctx.measureText(text).width + 34;
+    if (x + boxW > 1120) {
+      x = 76;
+      y += 58;
+      if (y > 460) break;
     }
-    if (excluded.length > shown.length) {
-      ctx.fillStyle = '#5A544C';
-      ctx.fillText(`+${excluded.length - shown.length} more`, x + 6, y + 29);
-    }
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(x, y, boxW, 46);
+    ctx.strokeStyle = '#E0202B';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(x, y, boxW, 46);
+
+    ctx.fillStyle = '#E0202B';
+    ctx.fillRect(x, y, tileW, 46);
+    ctx.fillStyle = '#FFFFFF';
+    ctx.textAlign = 'center';
+    ctx.fillText(item.code, x + tileW / 2, y + 30);
+
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#111110';
+    ctx.fillText(text, x + tileW + 14, y + 30);
+    x += boxW + 12;
   }
 
-  // Footer
-  ctx.textAlign = 'left';
-  ctx.strokeStyle = '#141311';
+  ctx.strokeStyle = 'rgba(17,17,16,0.18)';
   ctx.lineWidth = 1.5;
   ctx.beginPath();
   ctx.moveTo(76, 524);
   ctx.lineTo(1124, 524);
   ctx.stroke();
 
-  ctx.fillStyle = '#141311';
+  ctx.fillStyle = '#111110';
   ctx.font = '700 19px "IBM Plex Mono", monospace';
-  ctx.fillText(`ctannh.github.io/mit-minus  •  ${botsCount} bots blocked`, 76, 562);
+  ctx.fillText(`ctannh.github.io/mit-minus  •  ${botsCount} bots`, 76, 562);
 
-  ctx.fillStyle = '#CE2424';
+  ctx.fillStyle = '#E0202B';
   ctx.textAlign = 'right';
-  ctx.font = '700 18px "IBM Plex Mono", monospace';
   ctx.fillText(spdx, 1124, 562);
   ctx.textAlign = 'left';
 }
 
-// ---------- Event Bindings ----------
+// ---------- Events ----------
+
+el.fSpdx.addEventListener('click', () => {
+  copyText(el.fSpdx.textContent, 'Copied SPDX ID');
+});
+
+for (const tab of el.catTabs) {
+  tab.addEventListener('click', () => {
+    state.activeCat = tab.dataset.cat;
+    for (const t of el.catTabs) t.classList.toggle('active', t === tab);
+    renderTiles();
+  });
+}
 
 el.companySearch.addEventListener('input', (e) => {
   state.searchQuery = e.target.value;
-  renderCompanyGroups();
+  renderTiles();
 });
 
 el.customForm.addEventListener('submit', (e) => {
@@ -891,18 +742,14 @@ el.customForm.addEventListener('submit', (e) => {
     .split(',')
     .map((b) => b.trim())
     .filter(Boolean);
-  const exists = state.customEntities.some(
-    (c) => c.name.toLowerCase() === name.toLowerCase()
-  );
-  if (exists) {
-    showToast(`${name} is already subtracted`);
+  if (state.customEntities.some((c) => c.name.toLowerCase() === name.toLowerCase())) {
+    showToast('Already added');
     return;
   }
   state.customEntities.push({ name, bots });
   el.customName.value = '';
   el.customBots.value = '';
   renderAll();
-  showToast(`Subtracted ${name} — click Vote to help auto-promote it!`);
 });
 
 el.inputHolder.value = state.holder;
@@ -927,9 +774,9 @@ for (const btn of el.scopeButtons) {
   btn.addEventListener('click', () => {
     state.scope = btn.dataset.scope;
     for (const other of el.scopeButtons) {
-      const isActive = other.dataset.scope === state.scope;
-      other.classList.toggle('active', isActive);
-      other.setAttribute('aria-pressed', String(isActive));
+      const active = other.dataset.scope === state.scope;
+      other.classList.toggle('active', active);
+      other.setAttribute('aria-pressed', String(active));
     }
     renderOutputs();
   });
@@ -966,11 +813,11 @@ for (const tab of el.tabButtons) {
 el.btnCopy.addEventListener('click', () => {
   const cfg = currentConfig();
   if (state.activeTab === 'badge') {
-    copyText(generateBadge(cfg, state.communityEntities).markdown, 'Copied badge Markdown');
+    copyText(generateBadge(cfg, state.communityEntities).markdown, 'Copied badge');
   } else if (state.activeTab === 'robots') {
     copyText(generateRobotsTxt(cfg, state.communityEntities), 'Copied robots.txt');
   } else if (state.activeTab === 'cli') {
-    copyText(generateCliCommand(cfg, state.communityEntities), 'Copied CLI command');
+    copyText(generateCliCommand(cfg, state.communityEntities), 'Copied CLI');
   } else {
     copyText(generateLicense(cfg, state.communityEntities), 'Copied LICENSE');
   }
@@ -986,20 +833,16 @@ el.btnDownload.addEventListener('click', () => {
 });
 
 el.btnCopyLink.addEventListener('click', () => {
-  copyText(buildShareUrl(currentConfig()), 'Copied shareable link');
+  copyText(buildShareUrl(currentConfig()), 'Copied link');
 });
 
+el.btnRecordTop.addEventListener('click', openChoiceSubmission);
 el.btnRecordChoice.addEventListener('click', openChoiceSubmission);
-el.btnFooterRecord.addEventListener('click', openChoiceSubmission);
+el.btnFootVote.addEventListener('click', openChoiceSubmission);
 el.btnSubmitCustom.addEventListener('click', openChoiceSubmission);
 
-el.btnCopyMd.addEventListener('click', () => {
-  copyText(el.badgeMd.textContent, 'Copied Markdown badge');
-});
-
-el.btnCopyHtml.addEventListener('click', () => {
-  copyText(el.badgeHtml.textContent, 'Copied HTML badge');
-});
+el.btnCopyMd.addEventListener('click', () => copyText(el.badgeMd.textContent, 'Copied MD'));
+el.btnCopyHtml.addEventListener('click', () => copyText(el.badgeHtml.textContent, 'Copied HTML'));
 
 el.btnStampCard.addEventListener('click', () => {
   drawStampCard();
@@ -1017,37 +860,31 @@ el.btnDownloadPng.addEventListener('click', () => {
   link.download = compact.code ? `mit-no-${compact.code.toLowerCase()}.png` : 'mit-license.png';
   link.href = el.stampCanvas.toDataURL('image/png');
   link.click();
-  showToast('Downloaded Stamp PNG');
+  showToast('Saved PNG');
 });
 
 el.btnCopyPng.addEventListener('click', async () => {
   try {
-    const blob = await new Promise((resolve) =>
-      el.stampCanvas.toBlob(resolve, 'image/png')
-    );
+    const blob = await new Promise((resolve) => el.stampCanvas.toBlob(resolve, 'image/png'));
     await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
-    showToast('Stamp Card PNG copied to clipboard');
+    showToast('Copied PNG');
   } catch {
-    showToast('Clipboard image copy not supported here — use Download PNG');
+    showToast('Use Download PNG');
   }
 });
 
-// Theme toggle
 const savedTheme = localStorage.getItem('mit-minus-theme');
 if (savedTheme === 'dark') {
   document.documentElement.setAttribute('data-theme', 'dark');
-  el.themeLabel.textContent = 'Archival Paper';
 }
 
 el.themeToggle.addEventListener('click', () => {
   const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
   if (isDark) {
     document.documentElement.removeAttribute('data-theme');
-    el.themeLabel.textContent = 'Dossier Dark';
     localStorage.setItem('mit-minus-theme', 'light');
   } else {
     document.documentElement.setAttribute('data-theme', 'dark');
-    el.themeLabel.textContent = 'Archival Paper';
     localStorage.setItem('mit-minus-theme', 'dark');
   }
 });
@@ -1056,4 +893,4 @@ el.themeToggle.addEventListener('click', () => {
 
 renderPresets();
 renderAll();
-loadTelemetryAndPromoted();
+loadTelemetry();

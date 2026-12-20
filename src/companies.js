@@ -132,6 +132,18 @@ export const COMPANIES = [
     tagline: 'Hangzhou DeepSeek AI Research • DeepSeekBot'
   },
   {
+    id: 'alibaba',
+    code: 'Q',
+    name: 'Alibaba / Qwen',
+    shortName: 'Qwen / Alibaba',
+    category: 'frontier',
+    legalEntities: ['Alibaba Group Holding Limited', 'Alibaba Cloud Computing Ltd.'],
+    products: ['Qwen', 'Alibaba Cloud'],
+    trainingBots: ['AlibabaBot'],
+    searchBots: [],
+    tagline: 'Alibaba Cloud • Qwen models'
+  },
+  {
     id: 'perplexity',
     code: 'P',
     name: 'Perplexity',

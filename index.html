@@ -3,384 +3,229 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>MIT \ CGMO (MIT-MINUS) — The MIT License, minus the companies you check off</title>
-  <meta name="description" content="Subtract any companies from the MIT License with checkboxes (MIT \ CGMO, MIT \ GAFAM, MIT \ C). Generates a compact LicenseRef-MIT-NO-* LICENSE, matching AI-crawler robots.txt, README badge, and live community ban stats." />
-  <meta property="og:title" content="MIT \ CGMO — The MIT License, minus the companies you check off" />
-  <meta property="og:description" content="Pick the companies you want subtracted via checkboxes. Generates compact MIT minus CGMO / GAFAM licenses, matching AI crawler robots.txt, live ban statistics, and auto-promoted community bans." />
+  <title>MIT \ CGMO — Subtract companies from MIT</title>
+  <meta name="description" content="Click companies to subtract them from the MIT License. Instant MIT \ CGMO / GAFAM LICENSE, AI robots.txt, badge, and live ban stats." />
+  <meta property="og:title" content="MIT \ CGMO — Subtract companies from MIT" />
+  <meta property="og:description" content="Click companies to subtract them from MIT. Compact LicenseRef-MIT-NO-* licenses, AI robots.txt, and live ban stats." />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://ctannh.github.io/mit-minus/" />
   <meta property="og:image" content="https://ctannh.github.io/mit-minus/assets/og-card.png" />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="MIT \ CGMO — The MIT License, minus the companies you check off" />
-  <meta name="twitter:description" content="Checkbox-powered MIT subtraction license (CGMO, GAFAM, MAG7, custom) + AI crawler robots.txt + live ban stats." />
   <meta name="twitter:image" content="https://ctannh.github.io/mit-minus/assets/og-card.png" />
   <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg" />
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;0,700;1,400&family=IBM+Plex+Sans:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
-  <div class="paper-grain" aria-hidden="true"></div>
+  <header class="topbar">
+    <div class="shell topbar-inner">
+      <a class="brand" href="./">
+        <span class="brand-mit">MIT</span><span class="brand-slash">\</span><span class="brand-word">minus</span>
+      </a>
 
-  <header class="folio-bar">
-    <div class="container folio-inner">
-      <div class="folio-meta">
-        <span>MIT SET-DIFFERENCE BUILDER</span>
-        <span class="dot" aria-hidden="true">•</span>
-        <span>SOURCE-AVAILABLE</span>
-        <span class="dot hide-sm" aria-hidden="true">•</span>
-        <span class="hide-sm">NOT OSI OPEN SOURCE</span>
-      </div>
-      <div class="folio-actions">
-        <button id="theme-toggle" class="btn-folio" type="button" aria-label="Toggle dark redaction mode">
-          <span class="theme-icon" aria-hidden="true">◐</span>
-          <span id="theme-label">Dossier Dark</span>
+      <div class="topbar-right">
+        <button id="btn-record-top" class="pill-btn pill-btn-vote" type="button" title="Record your ban list to live community stats">
+          <span class="live-dot" aria-hidden="true"></span>
+          <span id="top-stats-pill">Tally my ban</span>
         </button>
-        <a class="btn-folio btn-folio-star" href="https://github.com/CTanNH/mit-minus" target="_blank" rel="noopener noreferrer">
+        <button id="theme-toggle" class="icon-btn" type="button" title="Toggle dark mode" aria-label="Toggle dark mode">◐</button>
+        <a class="pill-btn pill-btn-gh" href="https://github.com/CTanNH/mit-minus" target="_blank" rel="noopener noreferrer">
           <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
             <path d="M8 .25a.75.75 0 0 1 .673.418l1.882 3.815 4.21.612a.75.75 0 0 1 .416 1.279l-3.046 2.97.719 4.192a.751.751 0 0 1-1.088.791L8 12.347l-3.766 1.98a.75.75 0 0 1-1.088-.79l.72-4.194L.818 6.374a.75.75 0 0 1 .416-1.28l4.21-.611L7.327.668A.75.75 0 0 1 8 .25Z"/>
           </svg>
-          <span>Star on GitHub</span>
+          <span>Star</span>
         </a>
       </div>
     </div>
   </header>
 
-  <main class="container">
-    <section class="hero" aria-label="MIT subtraction overview">
-      <div class="hero-copy">
-        <div class="hero-title-row">
-          <h1 class="brand-mark">
-            MIT<span class="minus-operator" aria-label="minus">−</span><span id="hero-code" class="hero-subtracted">CGMO</span>
-          </h1>
-          <span class="version-stamp">SET DIFFERENCE</span>
-        </div>
-        <p class="hero-tagline">The MIT License, <em>minus the companies you check off.</em></p>
-        <p class="hero-sub">
-          Each company has a single-letter tile — check <strong>C</strong>laude, <strong>G</strong>oogle,
-          <strong>M</strong>icrosoft, and <strong>O</strong>penAI to mint <code>MIT \ CGMO</code>, or pick a famous bloc like
-          <code>GAFAM</code> or <code>MAG7</code>. Generates a compact <code>LICENSE</code>, matching AI-crawler
-          <code>robots.txt</code>, README badge, and live community ban stats.
-        </p>
+  <main class="shell">
+    <!-- Interactive Visual Formula Stage -->
+    <section class="stage" aria-live="polite">
+      <div class="formula-line">
+        <span class="f-mit">MIT</span>
+        <span id="f-op" class="f-op" title="Set subtraction">−</span>
+        <span id="f-code" class="f-code">CGMO</span>
+        <span id="f-spdx" class="f-spdx" title="Click to copy SPDX ID">LicenseRef-MIT-NO-CGMO</span>
       </div>
 
-      <aside class="dossier-card" aria-live="polite">
-        <div class="dossier-card-header">
-          <span class="dossier-label">LIVE SUBTRACTION</span>
-          <span id="osi-pill" class="status-pill status-pill-excluded">SOURCE-AVAILABLE</span>
-        </div>
-        <div id="live-equation" class="live-equation">
-          <span class="eq-base">MIT</span>
-          <span class="eq-op">MINUS</span>
-          <span class="eq-removed">CGMO</span>
-        </div>
-        <div id="live-legend" class="live-legend">C·Anthropic · G·Google · M·Microsoft · O·OpenAI</div>
-        <div class="dossier-metrics">
-          <div class="metric">
-            <span class="metric-key">SPDX IDENTIFIER</span>
-            <code id="live-spdx" class="metric-val">LicenseRef-MIT-NO-CGMO</code>
-          </div>
-          <div class="metric-row">
-            <div class="metric">
-              <span class="metric-key">SUBTRACTED</span>
-              <span id="live-count" class="metric-num">4</span>
-            </div>
-            <div class="metric">
-              <span class="metric-key">BOTS BLOCKED</span>
-              <span id="live-bots" class="metric-num">6</span>
-            </div>
-            <div class="metric">
-              <span class="metric-key">SCOPE</span>
-              <span id="live-scope" class="metric-scope">Full Ban</span>
-            </div>
-          </div>
-        </div>
-      </aside>
-    </section>
-
-    <section class="presets-bar" aria-label="Quick presets and famous blocs">
-      <span class="presets-label">PRESETS:</span>
-      <div id="presets-container" class="presets-list"></div>
-    </section>
-
-    <!-- Live Community Ban Index & Auto-Promote Queue -->
-    <section class="stats-strip" aria-label="Community ban statistics and auto-promotion queue">
-      <div class="stats-strip-head">
-        <div class="stats-title-group">
-          <span class="live-dot" aria-hidden="true"></span>
-          <h2 class="stats-heading">Community Ban Index</h2>
-          <span id="stats-summary-meta" class="stats-meta">Loading live telemetry…</span>
-        </div>
-        <div class="stats-actions">
-          <button id="btn-record-choice" class="btn-stats-submit" type="button">
-            Record My Choice to Stats ↗
-          </button>
-        </div>
-      </div>
-
-      <div id="stats-body" class="stats-grid">
-        <div class="stats-col">
-          <span class="micro-label">MOST BANNED ENTITIES</span>
-          <div id="stats-leaderboard" class="leaderboard-list"></div>
-        </div>
-        <div class="stats-col">
-          <span class="micro-label">POPULAR FORMULAS</span>
-          <div id="stats-combos" class="combo-chips"></div>
-        </div>
-        <div class="stats-col">
-          <span class="micro-label">RISING CUSTOM BANS (AUTO-PROMOTED AT <span id="stats-threshold">3</span> VOTES)</span>
-          <div id="stats-rising" class="rising-list"></div>
+      <div class="stage-bar">
+        <div id="presets-container" class="preset-strip" role="group" aria-label="Presets"></div>
+        <div class="stage-stats-mini">
+          <span id="meta-count">4 banned</span>
+          <span class="sep">·</span>
+          <span id="meta-bots">6 bots</span>
         </div>
       </div>
     </section>
 
-    <div class="workspace">
-      <!-- LEFT: Selector & Options -->
-      <section class="selector-pane" aria-label="Exclusion selector">
-        <div class="pane-header">
-          <div>
-            <h2 class="section-heading">1. Subtract Entities</h2>
-            <p class="section-desc">Click any card to subtract its letter tile from MIT and block its documented crawlers.</p>
+    <!-- Core Two-Column Workbench (Above the Fold) -->
+    <div class="workbench">
+      <!-- LEFT: Visual Keycap Grid + Compact Controls -->
+      <section class="board" aria-label="Select companies to subtract">
+        <div class="board-toolbar">
+          <div class="filter-tabs" role="tablist" aria-label="Category filter">
+            <button type="button" class="cat-tab active" data-cat="all">All</button>
+            <button type="button" class="cat-tab" data-cat="frontier">AI Labs</button>
+            <button type="button" class="cat-tab" data-cat="bigtech">Big Tech</button>
+            <button type="button" class="cat-tab" data-cat="classics">Classics</button>
+            <button type="button" class="cat-tab" data-cat="community" id="tab-community" hidden>Community</button>
           </div>
-          <div class="search-wrap">
-            <input
-              id="company-search"
-              type="search"
-              placeholder="Filter companies, codes, bots…"
-              autocomplete="off"
-              aria-label="Filter companies, letter codes, or crawlers"
-            />
-          </div>
+          <input
+            id="company-search"
+            class="search-input"
+            type="search"
+            placeholder="Search…"
+            autocomplete="off"
+            aria-label="Filter companies"
+          />
         </div>
 
-        <div id="microsoft-warning" class="caveat-banner" hidden>
-          <strong>GitHub Hosting Notice:</strong> GitHub is a Microsoft subsidiary. Public repositories hosted on GitHub remain subject to GitHub's Terms of Service for hosting and display regardless of your <code>LICENSE</code> file. Keep the <em>Platform Hosting Carve-Out</em> checked below so your license doesn't contradict your own host.
+        <div id="tile-grid" class="tile-grid"></div>
+
+        <!-- Inline Custom Entity Bar -->
+        <form id="custom-form" class="custom-bar">
+          <input
+            id="custom-name"
+            type="text"
+            placeholder="+ Subtract any other company…"
+            maxlength="64"
+            required
+          />
+          <input
+            id="custom-bots"
+            type="text"
+            placeholder="Bot token (optional)"
+            maxlength="120"
+          />
+          <button type="submit" class="btn-add">Add</button>
+        </form>
+        <div id="custom-row" class="custom-row" hidden>
+          <div id="custom-chips" class="custom-chips"></div>
+          <button id="btn-submit-custom" class="promote-link" type="button">Vote to promote (3 votes) ↗</button>
         </div>
 
-        <div id="company-groups" class="company-groups"></div>
-
-        <!-- Custom Entity Adder -->
-        <div class="panel-box custom-entity-box">
-          <div class="panel-box-head">
-            <h3 class="subsection-heading">Subtract Any Custom Company</h3>
-            <span class="micro-hint">Added by 3+ GitHub users? Auto-promoted into the official list!</span>
-          </div>
-          <form id="custom-form" class="custom-form">
-            <input
-              id="custom-name"
-              type="text"
-              placeholder="Company or legal entity (e.g. Adobe Inc.)"
-              maxlength="64"
-              required
-            />
-            <input
-              id="custom-bots"
-              type="text"
-              placeholder="Optional bots (e.g. AdobeBot)"
-              maxlength="120"
-            />
-            <button type="submit" class="btn-secondary">− Subtract</button>
-          </form>
-          <div id="custom-chips" class="custom-chips" aria-live="polite"></div>
-          <div id="custom-promote-bar" class="custom-promote-bar" hidden>
-            <span>Want your custom company promoted to an official checkbox?</span>
-            <button id="btn-submit-custom" class="btn-mini btn-mini-accent" type="button">
-              Vote to Auto-Promote via GitHub ↗
-            </button>
-          </div>
-        </div>
-
-        <!-- Clauses & Metadata -->
-        <div class="panel-box clauses-box">
-          <h2 class="section-heading">2. Configure Clauses &amp; Metadata</h2>
-
-          <div class="field-grid">
-            <label class="field">
-              <span class="field-label">Copyright Holder</span>
-              <input id="input-holder" type="text" placeholder="Your Name or Organization" maxlength="100" />
-            </label>
-            <label class="field field-year">
-              <span class="field-label">Year</span>
-              <input id="input-year" type="text" placeholder="2026" maxlength="12" />
-            </label>
+        <!-- Ultra-Compact Options Row -->
+        <div class="controls-strip">
+          <div class="scope-switch" role="radiogroup" aria-label="Exclusion scope">
+            <button type="button" class="scope-pill active" data-scope="full" aria-pressed="true">Full Ban</button>
+            <button type="button" class="scope-pill" data-scope="ai-only" aria-pressed="false">AI Training Only</button>
           </div>
 
-          <div class="scope-group">
-            <span class="field-label">Subtraction Scope</span>
-            <div class="segmented" role="radiogroup" aria-label="Subtraction scope">
-              <button type="button" class="seg-btn active" data-scope="full" aria-pressed="true">
-                <strong>Full Entity Ban (NO)</strong>
-                <span>MITNC style — bars all use, copying, and AI training by subtracted entities</span>
-              </button>
-              <button type="button" class="seg-btn" data-scope="ai-only" aria-pressed="false">
-                <strong>AI Training &amp; Scraping Only (NOAI)</strong>
-                <span>Allows human engineers to use your code; bans ML training, eval &amp; scraping</span>
-              </button>
-            </div>
+          <div class="meta-inputs">
+            <input id="input-holder" type="text" placeholder="Your Name" maxlength="100" aria-label="Copyright holder" />
+            <input id="input-year" type="text" placeholder="2026" maxlength="12" aria-label="Year" />
           </div>
 
-          <div class="toggles-list">
-            <label class="toggle-row">
+          <div class="clause-pills">
+            <label class="chip-toggle" title="Article 4(3) of EU Directive 2019/790 TDM opt-out">
               <input id="opt-tdm" type="checkbox" checked />
-              <span>
-                <strong>EU Text &amp; Data Mining (TDM) Opt-Out</strong>
-                <small>Adds explicit reservation of rights under Article 4(3) of EU Directive 2019/790.</small>
-              </span>
+              <span>EU TDM</span>
             </label>
-            <label class="toggle-row">
+            <label class="chip-toggle" id="gh-toggle-label" title="Preserves GitHub ToS hosting rights when Microsoft is banned">
               <input id="opt-github" type="checkbox" />
-              <span>
-                <strong>GitHub / Platform Hosting Carve-Out</strong>
-                <small>Auto-enabled when Microsoft is selected so hosting &amp; rendering on GitHub remains valid.</small>
-              </span>
+              <span>GitHub ToS</span>
             </label>
-            <label class="toggle-row">
+            <label class="chip-toggle" title="Also block AI search/citation bots (OAI-SearchBot, Claude-SearchBot, etc.)">
               <input id="opt-search-bots" type="checkbox" />
-              <span>
-                <strong>Also disallow AI Search &amp; Retrieval bots in robots.txt</strong>
-                <small>Blocks OAI-SearchBot, Claude-SearchBot, Perplexity-User, etc. (off by default to keep citation traffic).</small>
-              </span>
+              <span>Block Search Bots</span>
             </label>
           </div>
         </div>
       </section>
 
-      <!-- RIGHT: Sticky Live Output Workbench -->
-      <aside class="output-pane" aria-label="Generated outputs">
-        <div class="output-shell">
-          <div class="output-tabs" role="tablist" aria-label="Output format">
-            <button class="tab-btn active" role="tab" aria-selected="true" data-tab="license">LICENSE</button>
-            <button class="tab-btn" role="tab" aria-selected="false" data-tab="robots">robots.txt</button>
-            <button class="tab-btn" role="tab" aria-selected="false" data-tab="badge">README Badge</button>
-            <button class="tab-btn" role="tab" aria-selected="false" data-tab="cli">CLI</button>
-          </div>
-
-          <div class="output-toolbar">
-            <div class="toolbar-primary">
-              <button id="btn-copy" class="btn-primary" type="button">Copy LICENSE</button>
-              <button id="btn-download" class="btn-secondary" type="button">Download</button>
+      <!-- RIGHT: Live Document Preview -->
+      <aside class="preview" aria-label="Generated output">
+        <div class="preview-card">
+          <div class="preview-head">
+            <div class="output-tabs" role="tablist">
+              <button class="tab-btn active" role="tab" aria-selected="true" data-tab="license">LICENSE</button>
+              <button class="tab-btn" role="tab" aria-selected="false" data-tab="robots">robots.txt</button>
+              <button class="tab-btn" role="tab" aria-selected="false" data-tab="badge">Badge</button>
+              <button class="tab-btn" role="tab" aria-selected="false" data-tab="cli">CLI</button>
             </div>
-            <div class="toolbar-share">
-              <button id="btn-copy-link" class="btn-ghost" type="button" title="Copy permalink with your exact checkboxes">Copy Link</button>
-              <button id="btn-stamp-card" class="btn-ghost" type="button" title="Generate a 1200x630 shareable PNG card">Stamp PNG</button>
+            <div class="preview-actions">
+              <button id="btn-copy" class="btn-copy" type="button">Copy</button>
+              <button id="btn-download" class="icon-act" type="button" title="Download file" aria-label="Download file">↓</button>
+              <button id="btn-copy-link" class="icon-act" type="button" title="Copy shareable URL" aria-label="Copy shareable URL">⌘</button>
+              <button id="btn-stamp-card" class="icon-act" type="button" title="Export 1200×630 PNG card" aria-label="Export PNG card">▣</button>
             </div>
           </div>
 
-          <div id="tab-panel-text" class="output-body">
-            <pre id="output-code" class="code-viewer" tabindex="0"></pre>
+          <div id="tab-panel-text" class="preview-body">
+            <pre id="output-code" class="code-view" tabindex="0"></pre>
           </div>
 
-          <div id="tab-panel-badge" class="output-body badge-panel" hidden>
-            <div class="badge-preview-box">
-              <span class="micro-label">LIVE BADGE PREVIEW</span>
+          <div id="tab-panel-badge" class="preview-body badge-view" hidden>
+            <div class="badge-stage">
               <a id="badge-preview-link" href="#" target="_blank" rel="noopener noreferrer">
-                <img id="badge-preview-img" src="" alt="MIT-MINUS Badge Preview" />
+                <img id="badge-preview-img" src="" alt="MIT-MINUS Badge" />
               </a>
-              <p class="badge-note">Uses explicit "MIT minus" / "MIT no-AI" wording so nobody mistakes a hyphen for endorsement.</p>
             </div>
-
-            <div class="snippet-block">
-              <div class="snippet-head">
-                <span class="micro-label">MARKDOWN</span>
-                <button id="btn-copy-md" class="btn-mini" type="button">Copy</button>
-              </div>
-              <pre id="badge-md" class="code-mini"></pre>
+            <div class="copy-row">
+              <span class="copy-label">MD</span>
+              <code id="badge-md" class="copy-code"></code>
+              <button id="btn-copy-md" class="btn-xs" type="button">Copy</button>
             </div>
-
-            <div class="snippet-block">
-              <div class="snippet-head">
-                <span class="micro-label">HTML</span>
-                <button id="btn-copy-html" class="btn-mini" type="button">Copy</button>
-              </div>
-              <pre id="badge-html" class="code-mini"></pre>
+            <div class="copy-row">
+              <span class="copy-label">HTML</span>
+              <code id="badge-html" class="copy-code"></code>
+              <button id="btn-copy-html" class="btn-xs" type="button">Copy</button>
             </div>
           </div>
 
-          <div class="output-footer">
-            <span id="output-stats">0 words • 0 lines</span>
-            <div class="footer-right-actions">
-              <button id="btn-footer-record" class="share-link-btn" type="button">Tally My Choice</button>
-              <span aria-hidden="true">•</span>
-              <a id="share-x-link" class="share-link" href="#" target="_blank" rel="noopener noreferrer">Post on X ↗</a>
+          <div class="preview-foot">
+            <span id="osi-tag" class="osi-dot">Source-Available</span>
+            <div class="foot-actions">
+              <button id="btn-foot-vote" class="foot-link" type="button">Submit to Stats</button>
+              <a id="share-x-link" class="foot-link" href="#" target="_blank" rel="noopener noreferrer">Post on X ↗</a>
             </div>
           </div>
         </div>
       </aside>
     </div>
 
-    <!-- Honest Legal & FAQ Broadsheet -->
-    <section class="faq-section" aria-label="Legal transparency and FAQ">
-      <div class="faq-header">
-        <h2 class="section-heading">Before You Ship This — The Honest Fine Print</h2>
-        <p class="section-desc">How naming, auto-promoted community bans, and real-world legal boundaries work.</p>
+    <!-- Visual Community Ban Stats (Clean, Data-First Strip Below Workbench) -->
+    <section class="stats-bar" aria-label="Community ban statistics">
+      <div class="stats-head">
+        <div class="stats-left">
+          <span class="stats-title">Most Banned</span>
+          <span id="stats-count-label" class="stats-sub">0 votes</span>
+        </div>
+        <button id="btn-record-choice" class="btn-vote-sm" type="button">+ Record mine</button>
       </div>
-      <div class="faq-grid">
-        <article class="faq-card">
-          <h3>Why <code>MIT \ CGMO</code> &amp; <code>LicenseRef-MIT-NO-CGMO</code>?</h3>
-          <p>
-            A bare hyphen like <code>MIT-CGMO</code> can be misread as "MIT for CGMO." Visually we use set subtraction
-            (<code>MIT \ CGMO</code> with a crimson <strong>MINUS</strong> operator and strikethrough), and in plain-text
-            SPDX headers and badges we use explicit <code>MIT-NO-CGMO</code> / <code>MIT minus</code> so exclusion is
-            unmistakable everywhere.
-          </p>
-        </article>
-        <article class="faq-card">
-          <h3>How Live Stats &amp; Auto-Promotion Work</h3>
-          <p>
-            A GitHub Actions program (<code>scripts/aggregate-stats.mjs</code>) tallies deduplicated choices (1 vote per
-            GitHub account) and scans public GitHub <code>LICENSE</code> files using <code>LicenseRef-MIT-NO-*</code>
-            every 6 hours. Any custom entity banned by 3+ unique users is automatically normalized and promoted into
-            <code>data/community-entities.json</code> as a permanent checkbox.
-          </p>
-        </article>
-        <article class="faq-card">
-          <h3>Not OSI Open Source • Not Legal Advice</h3>
-          <p>
-            Excluding named companies violates Sections 5 &amp; 6 of the Open Source Definition. GitHub labels generated
-            licenses as <em>"Other"</em>, and AI training fair-use litigation remains unsettled. This is a community
-            protest &amp; EU Directive 2019/790 Art. 4(3) TDM opt-out toolkit, not attorney-drafted counsel.
-          </p>
-        </article>
-        <article class="faq-card">
-          <h3>Inspired by MITNC • Tool Licensed Pure MIT</h3>
-          <p>
-            Inspired by <a href="https://github.com/the-shop/mitnc" target="_blank" rel="noopener noreferrer">the-shop/mitnc</a> (Dec 2026).
-            The MIT-MINUS generator, CLI, and stats aggregator themselves are licensed under the standard OSI
-            <strong>MIT License</strong>—fork freely, self-host, or deploy the optional Cloudflare Worker in <code>worker/</code>.
-          </p>
-        </article>
+
+      <div id="stats-visual" class="stats-visual"></div>
+      <div id="stats-rising-row" class="rising-row-wrap" hidden>
+        <span class="rising-label">Auto-add at <span id="stats-threshold">3</span> votes:</span>
+        <div id="stats-rising" class="rising-pills"></div>
       </div>
     </section>
   </main>
 
-  <footer class="site-footer">
-    <div class="container footer-inner">
-      <span>MIT \ (MIT-MINUS) • Zero trackers • Auto-tallied via GitHub Actions</span>
+  <footer class="footer">
+    <div class="shell footer-inner">
+      <span>Not OSI Open Source · Not legal advice · Inspired by <a href="https://github.com/the-shop/mitnc" target="_blank" rel="noopener noreferrer">MITNC</a> · Tool is pure MIT</span>
       <div class="footer-links">
         <a href="https://github.com/CTanNH/mit-minus" target="_blank" rel="noopener noreferrer">GitHub</a>
-        <a href="https://github.com/CTanNH/mit-minus/blob/main/data/stats.json" target="_blank" rel="noopener noreferrer">Raw stats.json</a>
-        <a href="https://github.com/CTanNH/mit-minus/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT License</a>
+        <a href="https://github.com/CTanNH/mit-minus/blob/main/data/stats.json" target="_blank" rel="noopener noreferrer">stats.json</a>
       </div>
     </div>
   </footer>
 
-  <!-- Stamp Card PNG Modal -->
-  <dialog id="card-modal" class="card-modal" aria-label="Shareable Stamp Card Preview">
+  <!-- PNG Stamp Card Modal -->
+  <dialog id="card-modal" class="modal" aria-label="Stamp Card PNG">
     <div class="modal-head">
-      <div>
-        <h3 class="subsection-heading">Shareable Stamp Card (1200×630)</h3>
-        <span class="micro-hint">Drop this straight onto X, Bluesky, Reddit, or Discord</span>
-      </div>
-      <button id="modal-close" class="btn-ghost" type="button" aria-label="Close modal">✕</button>
+      <span class="modal-title">Share Card</span>
+      <button id="modal-close" class="icon-act" type="button" aria-label="Close">✕</button>
     </div>
-    <div class="modal-canvas-wrap">
-      <canvas id="stamp-canvas" width="1200" height="630"></canvas>
-    </div>
-    <div class="modal-actions">
-      <button id="btn-download-png" class="btn-primary" type="button">Download PNG</button>
-      <button id="btn-copy-png" class="btn-secondary" type="button">Copy Image</button>
+    <canvas id="stamp-canvas" width="1200" height="630"></canvas>
+    <div class="modal-foot">
+      <button id="btn-copy-png" class="pill-btn" type="button">Copy PNG</button>
+      <button id="btn-download-png" class="btn-copy" type="button">Download PNG</button>
     </div>
   </dialog>
 
