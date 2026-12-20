@@ -1,13 +1,14 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-20T17:05:48.203Z",
+  "updatedAt": "2026-12-20T21:21:49.918Z",
   "promotionThreshold": 3,
   "totalVoters": 0,
   "totalRepoAdoptions": 0,
   "totalSamples": 0,
   "scopeSplit": {
     "full": 0,
-    "aiOnly": 0
+    "aiOnly": 0,
+    "noAiGlobal": 0
   },
   "entities": {},
   "topCombos": [],
