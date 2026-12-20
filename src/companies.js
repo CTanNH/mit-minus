@@ -45,7 +45,8 @@ export const COMPANIES = [
   // Row 1: Top 3 Frontier AI
   {
     id: 'anthropic',
-    code: 'A',
+    code: 'An',
+    valuationB: 62,
     name: 'Anthropic (Claude)',
     shortName: 'Anthropic',
     subtitle: 'Claude',
@@ -57,7 +58,8 @@ export const COMPANIES = [
   },
   {
     id: 'openai',
-    code: 'O',
+    code: 'Oa',
+    valuationB: 300,
     name: 'OpenAI',
     shortName: 'OpenAI',
     subtitle: 'ChatGPT · GPT',
@@ -76,6 +78,7 @@ export const COMPANIES = [
   {
     id: 'google',
     code: 'G',
+    valuationB: 2300,
     name: 'Google / DeepMind',
     shortName: 'Google',
     subtitle: 'DeepMind · Gemini',
@@ -91,7 +94,8 @@ export const COMPANIES = [
   // Row 2: Big Tech AI & Frontier
   {
     id: 'microsoft',
-    code: 'M',
+    code: 'Ms',
+    valuationB: 3100,
     name: 'Microsoft',
     shortName: 'Microsoft',
     subtitle: 'Copilot · Azure',
@@ -106,7 +110,8 @@ export const COMPANIES = [
   },
   {
     id: 'meta',
-    code: 'M',
+    code: 'Me',
+    valuationB: 1600,
     name: 'Meta (Facebook)',
     shortName: 'Meta',
     subtitle: 'Llama · Meta AI',
@@ -119,6 +124,7 @@ export const COMPANIES = [
   {
     id: 'xai',
     code: 'X',
+    valuationB: 80,
     name: 'xAI / SpaceXSI',
     shortName: 'xAI',
     subtitle: 'Grok · SpaceXSI',
@@ -138,7 +144,8 @@ export const COMPANIES = [
   // Row 3: Hyperscalers & Hardware
   {
     id: 'apple',
-    code: 'A',
+    code: 'Ap',
+    valuationB: 3500,
     name: 'Apple',
     shortName: 'Apple',
     subtitle: 'Apple Intelligence',
@@ -151,7 +158,8 @@ export const COMPANIES = [
   },
   {
     id: 'amazon',
-    code: 'A',
+    code: 'Am',
+    valuationB: 2200,
     name: 'Amazon / AWS',
     shortName: 'Amazon',
     subtitle: 'AWS · Bedrock',
@@ -164,6 +172,7 @@ export const COMPANIES = [
   {
     id: 'nvidia',
     code: 'N',
+    valuationB: 3200,
     name: 'NVIDIA',
     shortName: 'NVIDIA',
     subtitle: 'CUDA · Nemotron',
@@ -179,6 +188,7 @@ export const COMPANIES = [
   {
     id: 'deepseek',
     code: 'D',
+    valuationB: 10,
     name: 'DeepSeek',
     shortName: 'DeepSeek',
     subtitle: 'DeepSeek-R1',
@@ -192,7 +202,8 @@ export const COMPANIES = [
   },
   {
     id: 'alibaba',
-    code: 'A',
+    code: 'Al',
+    valuationB: 260,
     name: 'Alibaba / Qwen',
     shortName: 'Qwen / Alibaba',
     subtitle: 'Qwen · Cloud',
@@ -206,7 +217,8 @@ export const COMPANIES = [
   },
   {
     id: 'mistral',
-    code: 'M',
+    code: 'Mi',
+    valuationB: 6,
     name: 'Mistral AI',
     shortName: 'Mistral',
     subtitle: 'Codestral · Le Chat',
@@ -221,6 +233,7 @@ export const COMPANIES = [
   {
     id: 'bytedance',
     code: 'B',
+    valuationB: 300,
     name: 'ByteDance',
     shortName: 'ByteDance',
     subtitle: 'Doubao · Seed',
@@ -232,7 +245,8 @@ export const COMPANIES = [
   },
   {
     id: 'perplexity',
-    code: 'P',
+    code: 'Px',
+    valuationB: 9,
     name: 'Perplexity',
     shortName: 'Perplexity',
     subtitle: 'AI Search · Comet',
@@ -244,7 +258,8 @@ export const COMPANIES = [
   },
   {
     id: 'cohere',
-    code: 'C',
+    code: 'Co',
+    valuationB: 6,
     name: 'Cohere',
     shortName: 'Cohere',
     subtitle: 'Command · Embed',
@@ -258,7 +273,8 @@ export const COMPANIES = [
   // Row 6: Classic Dev Nemeses & Open Web Corpus
   {
     id: 'oracle',
-    code: 'O',
+    code: 'Or',
+    valuationB: 460,
     name: 'Oracle',
     shortName: 'Oracle',
     subtitle: 'Cloud · Java',
@@ -271,7 +287,8 @@ export const COMPANIES = [
   },
   {
     id: 'palantir',
-    code: 'P',
+    code: 'Pl',
+    valuationB: 200,
     name: 'Palantir',
     shortName: 'Palantir',
     subtitle: 'Foundry · AIP',
@@ -284,7 +301,8 @@ export const COMPANIES = [
   },
   {
     id: 'commoncrawl',
-    code: 'C',
+    code: 'Cc',
+    valuationB: 0,
     name: 'Common Crawl',
     shortName: 'Common Crawl',
     subtitle: 'Web Archive',
@@ -299,31 +317,13 @@ export const COMPANIES = [
 export const NAMED_BLOCS = [
   {
     code: 'GAFAM',
-    label: 'Big Five Tech (GAFAM / MAMAA)',
+    label: 'Big Five Tech (GAFAM)',
     ids: ['google', 'apple', 'meta', 'amazon', 'microsoft']
   },
   {
     code: 'MAG7',
     label: 'Magnificent 7',
     ids: ['apple', 'amazon', 'google', 'meta', 'microsoft', 'nvidia', 'xai']
-  },
-  {
-    code: 'BIGAI',
-    label: 'Major AI Labs + Common Crawl',
-    ids: [
-      'anthropic',
-      'openai',
-      'google',
-      'meta',
-      'xai',
-      'mistral',
-      'deepseek',
-      'alibaba',
-      'perplexity',
-      'cohere',
-      'bytedance',
-      'commoncrawl'
-    ]
   }
 ];
 
@@ -337,7 +337,7 @@ export function buildRegistry(communityEntities = []) {
     if (!item || !item.id || !item.name || map.has(item.id)) continue;
     const entry = {
       id: String(item.id).toLowerCase(),
-      code: String(item.code || item.id.slice(0, 2)).toUpperCase(),
+      code: String(item.code || item.id[0].toUpperCase() + (item.id[1] || '').toLowerCase()).trim(),
       name: String(item.name),
       shortName: String(item.shortName || item.name),
       subtitle: item.subtitle || 'Community promoted',
@@ -364,13 +364,13 @@ export const PRESETS = [
   {
     id: 'mitnc',
     label: 'MITNC',
-    description: 'Anthropic only → MIT minus A',
+    description: 'Anthropic only → MIT minus An',
     ids: ['anthropic']
   },
   {
     id: 'agmo',
-    label: 'AGMO',
-    description: 'Anthropic, Google, Microsoft, OpenAI → MIT minus A-G-M-O',
+    label: 'Big 4 AI',
+    description: 'Anthropic, Google, Microsoft, OpenAI → MIT minus AnGMsOa',
     ids: ['anthropic', 'google', 'microsoft', 'openai']
   },
   {
@@ -386,35 +386,10 @@ export const PRESETS = [
     ids: ['apple', 'amazon', 'google', 'meta', 'microsoft', 'nvidia', 'xai']
   },
   {
-    id: 'bigai',
-    label: 'All AI',
-    description: 'All 11 AI labs + Common Crawl → MIT minus BIGAI',
-    ids: [
-      'anthropic',
-      'openai',
-      'google',
-      'meta',
-      'xai',
-      'mistral',
-      'deepseek',
-      'alibaba',
-      'perplexity',
-      'cohere',
-      'bytedance',
-      'commoncrawl'
-    ]
-  },
-  {
     id: 'oracle',
     label: 'Oracle',
-    description: 'Just Oracle → MIT minus O',
+    description: 'Just Oracle → MIT minus Or',
     ids: ['oracle']
-  },
-  {
-    id: 'all',
-    label: 'All',
-    description: 'Subtract every listed entity → MIT minus ALL',
-    ids: COMPANIES.map((c) => c.id)
   },
   {
     id: 'none',

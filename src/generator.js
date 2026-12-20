@@ -82,43 +82,91 @@ export function normalizeConfig(raw = {}, communityEntities = []) {
 }
 
 export function resolveExcluded(config, communityEntities = []) {
-  const { map } = buildRegistry(communityEntities);
+  const { list, map } = buildRegistry(communityEntities);
   const builtin = config.selectedIds.map((id) => map.get(id)).filter(Boolean);
+  const usedSymbols = new Set(list.map((c) => String(c.code || '').toLowerCase()));
 
-  const custom = config.customEntities.map((entry, idx) => ({
-    id: `custom-${idx + 1}`,
-    code: firstInitial(entry.name),
-    name: entry.name,
-    shortName: entry.name,
-    subtitle: 'Custom',
-    category: 'custom',
-    legalEntities: [entry.name],
-    products: [],
-    trainingBots: entry.bots,
-    searchBots: [],
-    isCustom: true
-  }));
+  const custom = config.customEntities.map((entry, idx) => {
+    const symbol = makeElementSymbol(entry.name, usedSymbols);
+    usedSymbols.add(symbol.toLowerCase());
+    return {
+      id: `custom-${idx + 1}`,
+      code: symbol,
+      valuationB: 0,
+      name: entry.name,
+      shortName: entry.name,
+      subtitle: 'Custom',
+      category: 'custom',
+      legalEntities: [entry.name],
+      products: [],
+      trainingBots: entry.bots,
+      searchBots: [],
+      isCustom: true
+    };
+  });
 
   return [...builtin, ...custom];
 }
 
-function firstInitial(name) {
-  const m = String(name || '')
-    .toUpperCase()
-    .match(/[A-Z0-9]/);
-  return m ? m[0] : 'X';
+/**
+ * Generate a chemical-element-style 2-character CamelCase symbol (e.g. "Adobe" -> "Ad",
+ * "Salesforce" -> "Sf", "Databricks" -> "Db") that never collides case-insensitively
+ * with any existing symbol.
+ */
+export function makeElementSymbol(name, usedLower = new Set()) {
+  const used = new Set([...usedLower].map((s) => String(s).toLowerCase()));
+  const cleaned = String(name || '')
+    .replace(/\b(inc\.?|incorporated|llc|ltd\.?|corp\.?|corporation|pbc|co\.?|company|group|holdings?|systems?|technologies)\b/gi, ' ')
+    .replace(/[^A-Za-z0-9\s]/g, ' ')
+    .trim();
+  const words = cleaned.split(/\s+/).filter(Boolean);
+  const letters = words.join('').replace(/[^A-Za-z]/g, '');
+
+  const candidates = [];
+  if (letters.length >= 2) {
+    candidates.push(letters[0].toUpperCase() + letters[1].toLowerCase());
+  }
+  if (words.length >= 2 && words[0][0] && words[1][0]) {
+    candidates.push(words[0][0].toUpperCase() + words[1][0].toLowerCase());
+  }
+  for (let i = 2; i < letters.length; i++) {
+    candidates.push(letters[0].toUpperCase() + letters[i].toLowerCase());
+  }
+  const first = (letters[0] || 'X').toUpperCase();
+  for (const ch of 'abcdefghijklmnopqrstuvwxyz') {
+    candidates.push(first + ch);
+  }
+  for (const c of candidates) {
+    const lo = c.toLowerCase();
+    // Avoid colliding with any existing 1-letter symbol prefix too
+    if (!used.has(lo) && !used.has(lo[0])) return c;
+  }
+  for (const c of candidates) {
+    if (!used.has(c.toLowerCase())) return c;
+  }
+  return `${first}x`;
+}
+
+export const makeUniqueTicker = makeElementSymbol;
+
+export function sumValuationB(excluded = []) {
+  return excluded.reduce((acc, item) => acc + (Number(item?.valuationB) || 0), 0);
+}
+
+export function formatValuationShort(billions) {
+  const b = Number(billions) || 0;
+  if (b <= 0) return '';
+  if (b >= 1000) return `−$${(b / 1000).toFixed(1)}T`;
+  return `−$${Math.round(b)}B`;
 }
 
 /**
- * Compress excluded entities by true first initial using algebraic run-length
- * notation (e.g. 2A + G + 2M + 2O => "2AG2M2O", Claude+Google+Microsoft+OpenAI
- * => "CGMO"), while still recognizing famous exact blocs (GAFAM, MAG7, ALL).
- *
- * Returns `tokens` (e.g. [{ text: '2A', ids: ['apple', 'amazon'] }, ...])
- * so the UI can hover-highlight every matching brand tile at once!
+ * Periodic-table style 1–2 char element notation (An, Oa, G, Ms, Ap, Am, Al, N, D, X...).
+ * - Compact (<=2 chars per company, zero hyphens needed: "AnGMsOa" instead of "ANTH-GOOG-MSFT-OAI")
+ * - Prefix-free & collision-free: Anthropic ("An") != Amazon ("Am") != Apple ("Ap") != Alibaba ("Al")
+ * - Never invents a misleading "ALL" alias.
  */
 export function buildCompactCode(config, communityEntities = []) {
-  const { list } = buildRegistry(communityEntities);
   const excluded = resolveExcluded(config, communityEntities);
 
   if (excluded.length === 0) {
@@ -132,58 +180,44 @@ export function buildCompactCode(config, communityEntities = []) {
   if (custom.length === 0) {
     const selectedSorted = [...config.selectedIds].sort().join(',');
 
-    if (builtin.length === list.length) {
-      return {
-        code: 'ALL',
-        spdxCode: 'ALL',
-        shortAlias: `${baseInfo.label} minus ALL`,
-        blocLabel: 'All Listed Entities',
-        tokens: [{ text: 'ALL', ids: builtin.map((e) => e.id) }],
-        legend: builtin.map((e) => ({ code: e.code, name: e.shortName || e.name }))
-      };
-    }
-
     for (const bloc of NAMED_BLOCS) {
       if ([...bloc.ids].sort().join(',') === selectedSorted) {
+        const sortedMembers = [...builtin].sort((a, b) => a.code.localeCompare(b.code));
         return {
           code: bloc.code,
           spdxCode: bloc.code,
           shortAlias: `${baseInfo.label} minus ${bloc.code}`,
           blocLabel: bloc.label,
-          tokens: [{ text: bloc.code, ids: builtin.map((e) => e.id) }],
-          legend: builtin.map((e) => ({ code: e.code, name: e.shortName || e.name }))
+          tokens: [
+            {
+              text: bloc.code,
+              label: bloc.label,
+              names: sortedMembers.map((e) => e.shortName || e.name),
+              tickers: sortedMembers.map((e) => e.code),
+              ids: sortedMembers.map((e) => e.id)
+            }
+          ],
+          legend: sortedMembers.map((e) => ({ code: e.code, name: e.shortName || e.name }))
         };
       }
     }
   }
 
-  // Group ALL excluded entities (built-in + community + custom) by true initial
-  const groups = new Map();
-  for (const e of excluded) {
-    const letter = firstInitial(e.code || e.name);
-    if (!groups.has(letter)) groups.set(letter, []);
-    groups.get(letter).push(e);
-  }
+  const sorted = [...excluded].sort((a, b) => a.code.localeCompare(b.code));
+  const tokens = sorted.map((e) => ({
+    text: e.code,
+    letter: e.code,
+    count: 1,
+    names: [e.shortName || e.name],
+    legal: e.legalEntities?.[0] || e.name,
+    ids: e.isCustom ? [] : [e.id],
+    isCustom: Boolean(e.isCustom)
+  }));
 
-  const sortedLetters = [...groups.keys()].sort();
-  const tokens = sortedLetters.map((letter) => {
-    const items = groups.get(letter);
-    const text = items.length > 1 ? `${items.length}${letter}` : letter;
-    return {
-      text,
-      letter,
-      count: items.length,
-      ids: items.filter((x) => !x.isCustom).map((x) => x.id)
-    };
-  });
-
-  const code = tokens.map((t) => t.text).join('-');
-  const spdxCode = code.replace(/[^A-Za-z0-9.-]+/g, '').toUpperCase();
+  // CamelCase concatenation needs zero hyphens (e.g. "AnGMsOa", "AlAmAnAp", "BDGNX")
+  const code = tokens.map((t) => t.text).join('');
+  const spdxCode = code.replace(/[^A-Za-z0-9.-]+/g, '');
   const shortAlias = `${baseInfo.label} minus ${code}`;
-
-  const orderedLegend = sortedLetters.flatMap((letter) =>
-    groups.get(letter).map((e) => ({ code: letter, name: e.shortName || e.name }))
-  );
 
   return {
     code,
@@ -191,7 +225,7 @@ export function buildCompactCode(config, communityEntities = []) {
     shortAlias,
     blocLabel: null,
     tokens,
-    legend: orderedLegend
+    legend: sorted.map((e) => ({ code: e.code, name: e.shortName || e.name }))
   };
 }
 

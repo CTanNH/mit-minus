@@ -3,10 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>MIT minus — Exclude any company from MIT / Apache-2.0 / BSD-3</title>
-  <meta name="description" content="Press tactile keys to subtract any company from MIT, Apache-2.0, or BSD-3. Generates MIT minus A-G-M-O / GAFAM LICENSE, package setup, CLAUDE.md guard, and live stats." />
+  <title>MIT minus — Exclude any company from MIT, Apache-2.0, or BSD-3</title>
+  <meta name="description" content="Permissive MIT, Apache-2.0, or BSD-3 license for everyone except the companies you pick. Compact 1–2 char chemical-element notation (MIT minus AnGMsOa), SPDX, package setup, and live stats." />
   <meta property="og:title" content="MIT minus — MITNC for any company" />
-  <meta property="og:description" content="Free for everyone, minus the companies you punch out. Tactile license builder for MIT, Apache-2.0, and BSD-3." />
+  <meta property="og:description" content="Free for everyone except the companies you select. Generates LICENSE, SPDX, package.json/Cargo.toml/pyproject.toml, and CLAUDE.md guard." />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://ctannh.github.io/mit-minus/" />
   <meta property="og:image" content="https://ctannh.github.io/mit-minus/assets/og-card.png" />
@@ -16,159 +16,186 @@
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./styles.css" />
 </head>
-<body>
-  <div id="ambient-glow" class="ambient-glow pure" aria-hidden="true"></div>
-  <div class="desk-grid" aria-hidden="true"></div>
-
+<body class="is-pure">
   <header class="nav">
     <div class="wrap nav-inner">
-      <a class="logo" href="./">
-        <span class="logo-dot" aria-hidden="true"></span>
-        <span class="logo-text">mit-minus</span>
-      </a>
+      <div class="nav-brand">
+        <a class="logo" href="./">
+          <span class="logo-mark" aria-hidden="true">−</span>
+          <span class="logo-name">mit-minus</span>
+        </a>
+        <span class="nav-sep" aria-hidden="true">/</span>
+        <span class="nav-desc">MITNC for any company</span>
+      </div>
 
       <div class="nav-actions">
-        <button id="btn-record-top" class="nav-pill" type="button" title="Submit your choice to live community stats">
-          <span class="pulse-dot" aria-hidden="true"></span>
+        <button id="btn-record-top" class="nav-btn" type="button" title="Submit your choice to community ban rankings">
           <span id="top-stats-label">Record choice</span>
         </button>
-        <a class="nav-pill nav-pill-gh" href="https://github.com/CTanNH/mit-minus" target="_blank" rel="noopener noreferrer">
+        <a class="nav-btn nav-btn-gh" href="https://github.com/CTanNH/mit-minus" target="_blank" rel="noopener noreferrer">
           <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
             <path d="M8 .25a.75.75 0 0 1 .673.418l1.882 3.815 4.21.612a.75.75 0 0 1 .416 1.279l-3.046 2.97.719 4.192a.751.751 0 0 1-1.088.791L8 12.347l-3.766 1.98a.75.75 0 0 1-1.088-.79l.72-4.194L.818 6.374a.75.75 0 0 1 .416-1.28l4.21-.611L7.327.668A.75.75 0 0 1 8 .25Z"/>
           </svg>
-          <span>Star on GitHub</span>
+          <span>GitHub</span>
         </a>
       </div>
     </div>
   </header>
 
   <main class="wrap">
-    <!-- Billboard Hero Equation (Unmistakable even in a 300px comment screenshot!) -->
+    <!-- Crystal-Clear Live License Summary Header -->
     <section class="hero" aria-live="polite">
-      <div class="hero-eq-row">
-        <h1 class="eq-display">
+      <div class="hero-main">
+        <h1 class="eq-row">
           <span id="hero-base" class="eq-base">MIT</span>
-          <span id="hero-minus" class="eq-minus pure">PURE</span>
+          <span id="hero-minus" class="eq-op pure">Pure</span>
           <span id="hero-terms" class="eq-terms pure"></span>
         </h1>
-        <button id="spdx-pill" class="spdx-pill" type="button" title="Click to copy SPDX identifier">
-          <span id="spdx-text">SPDX: MIT</span>
-        </button>
+        <p id="hero-summary" class="hero-summary">Standard OSI MIT License — free for everyone. Select any company below to exclude it.</p>
       </div>
 
-      <div id="hero-subrow" class="hero-subrow"></div>
+      <button id="spdx-pill" class="spdx-box" type="button" title="Click to copy SPDX identifier">
+        <span class="spdx-k">SPDX</span>
+        <span id="spdx-text" class="spdx-v">MIT</span>
+        <svg class="spdx-ic" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/>
+          <path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/>
+        </svg>
+      </button>
     </section>
 
-    <!-- Tactile Hardware Deck (Left) + Illuminated Stamped Ivory Contract (Right) -->
-    <div class="desk">
-      <!-- LEFT: Machined Aluminum Keycap Deck -->
-      <section class="deck" aria-label="Select companies to subtract">
-        <div class="deck-top">
+    <!-- Balanced Two-Column Tool Workspace -->
+    <div class="workspace">
+      <!-- LEFT: Company Picker & Core Controls -->
+      <section class="card picker-card" aria-label="Select companies to exclude">
+        <div class="picker-top">
           <div id="presets-container" class="presets" role="group" aria-label="Presets"></div>
-          <input id="company-search" class="deck-search" type="search" placeholder="Filter…" autocomplete="off" aria-label="Filter companies" />
+          <div class="search-wrap">
+            <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
+              <circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3 3"/>
+            </svg>
+            <input id="company-search" class="search-input" type="search" placeholder="Filter…" autocomplete="off" aria-label="Filter companies" />
+          </div>
         </div>
 
-        <div id="brand-grid" class="keypad"></div>
+        <div id="brand-grid" class="company-grid"></div>
 
-        <form id="custom-form" class="custom-slot">
-          <span class="custom-minus" aria-hidden="true">−</span>
-          <input id="custom-input" type="text" placeholder="Subtract any other company… (e.g. Adobe | AdobeBot)" maxlength="120" />
-          <button type="submit" class="custom-btn">Exclude</button>
+        <form id="custom-form" class="custom-bar">
+          <input id="custom-input" type="text" placeholder="Exclude any other company… (e.g. Adobe | AdobeBot)" maxlength="120" />
+          <button type="submit" class="custom-submit">Add</button>
         </form>
 
-        <div class="deck-footer">
-          <div class="deck-row">
-            <div class="ctrl-group">
-              <span class="ctrl-k">BASE</span>
-              <div class="seg" role="radiogroup" aria-label="Base license">
-                <button type="button" class="seg-opt active" data-base="mit">MIT</button>
-                <button type="button" class="seg-opt" data-base="apache-2.0">Apache-2.0</button>
-                <button type="button" class="seg-opt" data-base="bsd-3">BSD-3</button>
-              </div>
-            </div>
-            <div class="ctrl-group">
-              <span class="ctrl-k">DRAFT</span>
-              <div class="seg" role="radiogroup" aria-label="Legal verbosity">
-                <button type="button" class="seg-opt active" data-mode="concise">Concise</button>
-                <button type="button" class="seg-opt" data-mode="hardened">Hardened</button>
-              </div>
+        <div class="picker-foot">
+          <div class="pf-group">
+            <span class="pf-lbl">Base</span>
+            <div class="seg" role="radiogroup" aria-label="Base license">
+              <button type="button" class="seg-btn active" data-base="mit">MIT</button>
+              <button type="button" class="seg-btn" data-base="apache-2.0">Apache-2.0</button>
+              <button type="button" class="seg-btn" data-base="bsd-3">BSD-3</button>
             </div>
           </div>
 
-          <div class="deck-row">
-            <div class="ctrl-group">
-              <span class="ctrl-k">SCOPE</span>
-              <div class="seg" role="radiogroup" aria-label="Exclusion scope">
-                <button type="button" class="seg-opt active" data-scope="full">Full Ban</button>
-                <button type="button" class="seg-opt" data-scope="ai-only">AI Training Only</button>
-              </div>
+          <div class="pf-group">
+            <span class="pf-lbl">Scope</span>
+            <div class="seg" role="radiogroup" aria-label="Exclusion scope">
+              <button type="button" class="seg-btn active" data-scope="full">Full Ban</button>
+              <button type="button" class="seg-btn" data-scope="ai-only">AI Only</button>
             </div>
-            <div class="ctrl-group ctrl-switches">
-              <button id="tog-strict" class="led-btn" type="button" aria-pressed="false" title="Disallow processing via excluded AI tools like Claude Code">
-                <span class="led" aria-hidden="true"></span>No AI Tools
-              </button>
-              <button id="tog-tdm" class="led-btn on-green" type="button" aria-pressed="true" title="EU DSM Art. 4(3) TDM opt-out">
-                <span class="led" aria-hidden="true"></span>TDM
-              </button>
-              <button id="tog-gh" class="led-btn" type="button" aria-pressed="false" title="GitHub ToS hosting carve-out (auto-on for Microsoft)">
-                <span class="led" aria-hidden="true"></span>GitHub ToS
-              </button>
+          </div>
+
+          <div class="more-wrap">
+            <button id="btn-more" class="more-btn" type="button" aria-expanded="false" aria-controls="more-popover">
+              <span>Options</span>
+              <span id="more-dot" class="more-dot" hidden></span>
+              <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="m4 6 4 4 4-4"/>
+              </svg>
+            </button>
+
+            <div id="more-popover" class="popover" hidden>
+              <div class="pop-sec">
+                <span class="pop-lbl">Legal draft</span>
+                <div class="seg seg-full" role="radiogroup" aria-label="Legal verbosity">
+                  <button type="button" class="seg-btn active" data-mode="concise">Concise (1-page)</button>
+                  <button type="button" class="seg-btn" data-mode="hardened">Hardened (Global TDM)</button>
+                </div>
+              </div>
+
+              <div class="pop-sec">
+                <span class="pop-lbl">Clauses</span>
+                <label class="pop-row">
+                  <input id="chk-strict" type="checkbox" />
+                  <span class="pop-text"><strong>Block AI tools</strong><small>Disallow processing via excluded models/agents</small></span>
+                </label>
+                <label class="pop-row">
+                  <input id="chk-tdm" type="checkbox" checked />
+                  <span class="pop-text"><strong>TDM opt-out</strong><small>EU DSM Art. 4(3) machine-readable reservation</small></span>
+                </label>
+                <label class="pop-row">
+                  <input id="chk-gh" type="checkbox" />
+                  <span class="pop-text"><strong>GitHub hosting carve-out</strong><small>Auto-enabled when Microsoft is excluded</small></span>
+                </label>
+              </div>
+
+              <div class="pop-sec pop-sec-sep">
+                <label class="pop-row">
+                  <input id="chk-cap" type="checkbox" />
+                  <span class="pop-text"><strong>Corner market cap</strong><small>Show combined valuation figure quietly in corner</small></span>
+                </label>
+              </div>
             </div>
           </div>
         </div>
       </section>
 
-      <!-- RIGHT: Luminous Warm-Ivory Stamped Legal Contract Sheet -->
-      <aside class="paper-col" aria-label="Live license document">
-        <div class="paper-sheet">
-          <div class="paper-chrome">
-            <div class="paper-tabs" role="tablist">
-              <button class="p-tab active" role="tab" aria-selected="true" data-tab="license">LICENSE</button>
-              <button class="p-tab" role="tab" aria-selected="false" data-tab="setup">Setup</button>
-              <button class="p-tab" role="tab" aria-selected="false" data-tab="badge">Badge</button>
-              <button class="p-tab" role="tab" aria-selected="false" data-tab="robots">robots.txt</button>
+      <!-- RIGHT: Crisp Live Document Output -->
+      <aside class="doc-col" aria-label="Generated license output">
+        <div class="card doc-card">
+          <div class="doc-chrome">
+            <div class="doc-tabs" role="tablist">
+              <button class="d-tab active" role="tab" aria-selected="true" data-tab="license">LICENSE</button>
+              <button class="d-tab" role="tab" aria-selected="false" data-tab="setup">Setup</button>
+              <button class="d-tab" role="tab" aria-selected="false" data-tab="badge">Badge</button>
+              <button class="d-tab" role="tab" aria-selected="false" data-tab="robots">robots.txt</button>
             </div>
 
-            <div class="paper-acts">
-              <button id="btn-copy" class="p-act-primary" type="button">Copy</button>
-              <button id="btn-download" class="p-act" type="button" title="Download file">
-                <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2.5v7.5m0 0-3-3m3 3 3-3M2.5 13h11"/></svg>
+            <div class="doc-acts">
+              <button id="btn-copy" class="act-primary" type="button">Copy</button>
+              <button id="btn-download" class="act-btn" type="button" title="Download file">
+                <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2.5v7.5m0 0-3-3m3 3 3-3M2.5 13h11"/></svg>
                 <span>Save</span>
               </button>
-              <button id="btn-copy-link" class="p-act" type="button" title="Copy permalink">
-                <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.7 9.3a3 3 0 0 0 4.2 0l2-2a3 3 0 0 0-4.2-4.2L7.5 4.2"/><path d="M9.3 6.7a3 3 0 0 0-4.2 0l-2 2a3 3 0 0 0 4.2 4.2l1.2-1.1"/></svg>
+              <button id="btn-copy-link" class="act-btn" type="button" title="Copy shareable URL">
+                <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.7 9.3a3 3 0 0 0 4.2 0l2-2a3 3 0 0 0-4.2-4.2L7.5 4.2"/><path d="M9.3 6.7a3 3 0 0 0-4.2 0l-2 2a3 3 0 0 0 4.2 4.2l1.2-1.1"/></svg>
                 <span>Link</span>
               </button>
-              <button id="btn-stamp-card" class="p-act" type="button" title="Export 1200×630 PNG card">
-                <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="12" height="10" rx="1.8"/><circle cx="5.8" cy="6.5" r="1.1"/><path d="m14 10.5-3.2-3.2L5.5 13"/></svg>
+              <button id="btn-stamp-card" class="act-btn" type="button" title="Export 1200×630 PNG card">
+                <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="12" height="10" rx="1.8"/><circle cx="5.8" cy="6.5" r="1.1"/><path d="m14 10.5-3.2-3.2L5.5 13"/></svg>
                 <span>Card</span>
               </button>
             </div>
           </div>
 
-          <div id="inline-meta" class="paper-meta">
-            <span class="pm-c">©</span>
-            <input id="input-year" class="pm-year" type="text" value="2026" maxlength="10" aria-label="Year" />
-            <input id="input-holder" class="pm-holder" type="text" placeholder="Your Name or @github" maxlength="100" aria-label="Copyright holder" />
-            <button id="tog-search-bots" class="p-mini-tog" type="button" aria-pressed="false" hidden>+ Search bots</button>
-          </div>
-
-          <div id="panel-code" class="paper-body">
-            <!-- Dynamic Physical Rubber Stamp Seal (slams onto the ivory contract!) -->
-            <div id="rubber-stamp" class="rubber-stamp stamp-osi" aria-hidden="true">
-              <div class="stamp-ring">
-                <span id="stamp-top" class="stamp-top">OSI APPROVED</span>
-                <span id="stamp-mid" class="stamp-mid">PURE MIT</span>
-                <span id="stamp-bot" class="stamp-bot">OPEN SOURCE</span>
-              </div>
+          <div id="inline-meta" class="doc-meta">
+            <div class="dm-inputs">
+              <span class="dm-c">©</span>
+              <input id="input-year" class="dm-year" type="text" value="2026" maxlength="10" aria-label="Year" />
+              <input id="input-holder" class="dm-holder" type="text" placeholder="Your Name or @github" maxlength="100" aria-label="Copyright holder" />
             </div>
-            <pre id="output-code" class="paper-code" tabindex="0"></pre>
+            <div class="dm-right">
+              <button id="tog-search-bots" class="mini-tog" type="button" aria-pressed="false" hidden>+ Search bots</button>
+              <span id="osi-indicator" class="status-badge pure">OSI Open Source</span>
+            </div>
           </div>
 
-          <div id="panel-badge" class="paper-body badge-view" hidden>
+          <div id="panel-code" class="doc-body">
+            <pre id="output-code" class="doc-code" tabindex="0"></pre>
+          </div>
+
+          <div id="panel-badge" class="doc-body badge-view" hidden>
             <div class="gh-card">
               <div class="gh-card-top">
                 <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" opacity="0.55"><path d="M2 2.5A2.5 2.5 0 0 1 4.5 0h8.75a.75.75 0 0 1 .75.75v12.5a.75.75 0 0 1-.75.75h-2.5a.75.75 0 0 1 0-1.5h1.75v-2h-8a1 1 0 0 0-.714 1.7.75.75 0 1 1-1.072 1.05A2.495 2.495 0 0 1 2 11.5Zm10.5-1h-8a1 1 0 0 0-1 1v6.708A2.486 2.486 0 0 1 4.5 9h8Z"/></svg>
@@ -192,11 +219,13 @@
             </div>
           </div>
 
-          <div class="paper-foot">
-            <span id="osi-indicator" class="osi-status pure">OSI Open Source</span>
-            <div class="paper-foot-r">
-              <button id="btn-foot-vote" class="pf-link" type="button">Tally choice</button>
-              <a id="share-x-link" class="pf-link" href="#" target="_blank" rel="noopener noreferrer">Share ↗</a>
+          <div class="doc-foot">
+            <div class="df-left">
+              <span id="cap-corner" class="cap-corner" hidden></span>
+            </div>
+            <div class="df-right">
+              <button id="btn-foot-vote" class="df-link" type="button">Tally choice</button>
+              <a id="share-x-link" class="df-link" href="#" target="_blank" rel="noopener noreferrer">Share ↗</a>
             </div>
           </div>
         </div>
@@ -204,18 +233,18 @@
     </div>
 
     <!-- Community Ban Rankings (Hidden when 0 votes) -->
-    <section id="stats-strip" class="pulse-strip" aria-label="Live community ban rankings" hidden>
-      <div class="pulse-head">
-        <div class="pulse-l">
-          <span class="pulse-title">Most Excluded</span>
-          <span id="stats-meta" class="pulse-meta"></span>
+    <section id="stats-strip" class="card stats-strip" aria-label="Live community ban rankings" hidden>
+      <div class="stats-head">
+        <div class="stats-l">
+          <span class="stats-title">Most Excluded</span>
+          <span id="stats-meta" class="stats-meta"></span>
         </div>
-        <div class="pulse-r">
+        <div class="stats-r">
           <div id="stats-rising-inline" class="rising-inline"></div>
-          <button id="btn-record-bottom" class="pulse-vote-btn" type="button">+ Record mine</button>
+          <button id="btn-record-bottom" class="act-btn" type="button">+ Record mine</button>
         </div>
       </div>
-      <div id="stats-bars" class="pulse-bars"></div>
+      <div id="stats-bars" class="stats-bars"></div>
     </section>
   </main>
 
@@ -234,15 +263,16 @@
   <dialog id="card-modal" class="modal" aria-label="Share Card">
     <div class="modal-head">
       <span class="modal-t">Share Card (1200×630)</span>
-      <button id="modal-close" class="p-act" type="button" aria-label="Close">✕</button>
+      <button id="modal-close" class="act-btn" type="button" aria-label="Close">✕</button>
     </div>
     <canvas id="stamp-canvas" width="1200" height="630"></canvas>
     <div class="modal-foot">
-      <button id="btn-copy-png" class="nav-pill" type="button">Copy PNG</button>
-      <button id="btn-download-png" class="p-act-primary" type="button">Download PNG</button>
+      <button id="btn-copy-png" class="act-btn" type="button">Copy PNG</button>
+      <button id="btn-download-png" class="act-primary" type="button">Download PNG</button>
     </div>
   </dialog>
 
+  <div id="hover-tooltip" class="hover-tooltip" hidden></div>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
   <script type="module" src="./app.js"></script>

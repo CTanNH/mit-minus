@@ -25,7 +25,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildRegistry, COMPANIES } from '../src/companies.js';
-import { buildCompactCode, normalizeConfig } from '../src/generator.js';
+import { buildCompactCode, makeElementSymbol, normalizeConfig } from '../src/generator.js';
 
 export const DEFAULT_PROMOTION_THRESHOLD = 3;
 
@@ -112,14 +112,10 @@ export function parseChoicePayload(body) {
 }
 
 /**
- * Assign the true first uppercase initial for a newly promoted entity so it
- * compresses seamlessly with algebraic counts (e.g. Adobe + Apple => 2A).
+ * Assign a collision-free 2-char chemical-element symbol for a newly promoted entity.
  */
-export function assignPromotedCode(name) {
-  const m = String(name || '')
-    .toUpperCase()
-    .match(/[A-Z0-9]/);
-  return m ? m[0] : 'X';
+export function assignPromotedCode(name, usedCodes = new Set()) {
+  return makeElementSymbol(name, usedCodes);
 }
 
 /**
@@ -356,7 +352,8 @@ export function decodeSpdxToIds(snippet, communityEntities = []) {
   if (!match) return null;
   const verb = match[1].toUpperCase();
   const scope = verb === 'NOAI' ? 'ai-only' : 'full';
-  const rawCode = match[2].toUpperCase();
+  const rawCodePreserve = match[2];
+  const rawCode = rawCodePreserve.toUpperCase();
 
   const { list } = buildRegistry(communityEntities);
 
@@ -376,7 +373,6 @@ export function decodeSpdxToIds(snippet, communityEntities = []) {
     if (ids.length > 0) return { scope, ban: [...new Set(ids)] };
   }
 
-  if (rawCode === 'ALL') return { scope, ban: list.map((e) => e.id) };
   if (rawCode === 'GAFAM') {
     return { scope, ban: ['google', 'apple', 'meta', 'amazon', 'microsoft'] };
   }
@@ -386,43 +382,19 @@ export function decodeSpdxToIds(snippet, communityEntities = []) {
       ban: ['apple', 'amazon', 'google', 'meta', 'microsoft', 'nvidia', 'xai']
     };
   }
-  if (rawCode === 'BIGAI') {
-    return {
-      scope,
-      ban: [
-        'anthropic',
-        'openai',
-        'google',
-        'meta',
-        'xai',
-        'mistral',
-        'deepseek',
-        'alibaba',
-        'perplexity',
-        'cohere',
-        'bytedance',
-        'commoncrawl'
-      ]
-    };
+
+  // Exact CamelCase element-symbol parser (e.g. "AnGMsOa" -> ["An","G","Ms","Oa"])
+  const bySymbol = new Map();
+  for (const e of list) {
+    bySymbol.set(String(e.code || '').toLowerCase(), e.id);
+  }
+  const tokens = rawCodePreserve.match(/[A-Z][a-z]*/g) || [];
+  const exactIds = tokens.map((t) => bySymbol.get(t.toLowerCase())).filter(Boolean);
+  if (exactIds.length > 0) {
+    return { scope, ban: [...new Set(exactIds)] };
   }
 
-  // Fallback: map unambiguous single-letter initials (e.g. A-G-M-O or 3A-2O)
-  const byLetter = new Map();
-  for (const e of list) {
-    if (!byLetter.has(e.code)) byLetter.set(e.code, []);
-    byLetter.get(e.code).push(e.id);
-  }
-  const ids = [];
-  const tokenRe = /(\d*)([A-Z])/g;
-  let m;
-  while ((m = tokenRe.exec(rawCode.replace(/-/g, ''))) !== null) {
-    const count = m[1] ? Number(m[1]) : 1;
-    const candidates = byLetter.get(m[2]) || [];
-    for (let i = 0; i < Math.min(count, candidates.length); i++) {
-      ids.push(candidates[i]);
-    }
-  }
-  return ids.length > 0 ? { scope, ban: [...new Set(ids)] } : null;
+  return null;
 }
 
 // ---------- GitHub API Fetchers ----------
