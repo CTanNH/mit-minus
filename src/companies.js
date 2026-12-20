@@ -42,10 +42,15 @@ export const CATEGORIES = [
 ];
 
 export const COMPANIES = [
-  // Row 1: Top 3 Frontier AI
+  // Periodic Table layout (8 cols × 3 rows = 18 elements + open center valley!)
+  // Col 1: A-group (A, Ap, Am) | Col 2: O/Al (O, Or, Al) | Col 3: D, B | Col 4-5: P, Pl
+  // Col 6: C-group (C, Cc) | Col 7: G, N, X | Col 8: M-group (M, Me, Mi)
   {
     id: 'anthropic',
-    code: 'An',
+    code: 'A',
+    atomic: 1,
+    gridCol: 1,
+    gridRow: 1,
     valuationB: 62,
     name: 'Anthropic (Claude)',
     shortName: 'Anthropic',
@@ -58,7 +63,10 @@ export const COMPANIES = [
   },
   {
     id: 'openai',
-    code: 'Oa',
+    code: 'O',
+    atomic: 2,
+    gridCol: 2,
+    gridRow: 1,
     valuationB: 300,
     name: 'OpenAI',
     shortName: 'OpenAI',
@@ -78,6 +86,9 @@ export const COMPANIES = [
   {
     id: 'google',
     code: 'G',
+    atomic: 3,
+    gridCol: 7,
+    gridRow: 1,
     valuationB: 2300,
     name: 'Google / DeepMind',
     shortName: 'Google',
@@ -90,11 +101,12 @@ export const COMPANIES = [
     botNote:
       'Blocks Google-Extended & GoogleOther while leaving standard Googlebot untouched so web search indexing is preserved.'
   },
-
-  // Row 2: Big Tech AI & Frontier
   {
     id: 'microsoft',
-    code: 'Ms',
+    code: 'M',
+    atomic: 4,
+    gridCol: 8,
+    gridRow: 1,
     valuationB: 3100,
     name: 'Microsoft',
     shortName: 'Microsoft',
@@ -108,9 +120,99 @@ export const COMPANIES = [
     botNote:
       'Microsoft does not publish an AI-only robots.txt token separate from Bingbot. Manage GitHub Copilot exposure via repository settings.'
   },
+
+  // Period 2 (cols 1, 2, 3 | valley cols 4-5 | cols 6, 7, 8)
+  {
+    id: 'apple',
+    code: 'Ap',
+    atomic: 5,
+    gridCol: 1,
+    gridRow: 2,
+    valuationB: 3500,
+    name: 'Apple',
+    shortName: 'Apple',
+    subtitle: 'Apple Intelligence',
+    category: 'bigtech',
+    legalEntities: ['Apple Inc.'],
+    products: ['Apple Intelligence', 'Apple Foundation Models'],
+    trainingBots: ['Applebot-Extended'],
+    searchBots: [],
+    botNote: 'Blocks Applebot-Extended AI training while preserving Applebot search.'
+  },
+  {
+    id: 'oracle',
+    code: 'Or',
+    atomic: 6,
+    gridCol: 2,
+    gridRow: 2,
+    valuationB: 460,
+    name: 'Oracle',
+    shortName: 'Oracle',
+    subtitle: 'Cloud · Java',
+    category: 'classics',
+    legalEntities: ['Oracle Corporation'],
+    products: ['Oracle Cloud', 'OCI Generative AI'],
+    trainingBots: [],
+    searchBots: [],
+    botNote: 'Oracle does not publish a public AI crawler User-Agent token.'
+  },
+  {
+    id: 'deepseek',
+    code: 'D',
+    atomic: 7,
+    gridCol: 3,
+    gridRow: 2,
+    valuationB: 10,
+    name: 'DeepSeek',
+    shortName: 'DeepSeek',
+    subtitle: 'DeepSeek-R1',
+    category: 'frontier',
+    legalEntities: [
+      'Hangzhou DeepSeek Artificial Intelligence Basic Technology Research Co., Ltd.'
+    ],
+    products: ['DeepSeek', 'DeepSeek-R1', 'DeepSeek-Coder'],
+    trainingBots: ['DeepSeekBot'],
+    searchBots: []
+  },
+  {
+    id: 'cohere',
+    code: 'C',
+    atomic: 8,
+    gridCol: 6,
+    gridRow: 2,
+    valuationB: 6,
+    name: 'Cohere',
+    shortName: 'Cohere',
+    subtitle: 'Command · Embed',
+    category: 'frontier',
+    legalEntities: ['Cohere Inc.'],
+    products: ['Command', 'Embed', 'Rerank'],
+    trainingBots: ['cohere-ai', 'cohere-training-data-crawler'],
+    searchBots: []
+  },
+  {
+    id: 'nvidia',
+    code: 'N',
+    atomic: 9,
+    gridCol: 7,
+    gridRow: 2,
+    valuationB: 3200,
+    name: 'NVIDIA',
+    shortName: 'NVIDIA',
+    subtitle: 'CUDA · Nemotron',
+    category: 'bigtech',
+    legalEntities: ['NVIDIA Corporation'],
+    products: ['Nemotron', 'NVIDIA NIM', 'NeMo'],
+    trainingBots: [],
+    searchBots: [],
+    botNote: 'NVIDIA does not publish a public web-training User-Agent token.'
+  },
   {
     id: 'meta',
     code: 'Me',
+    atomic: 10,
+    gridCol: 8,
+    gridRow: 2,
     valuationB: 1600,
     name: 'Meta (Facebook)',
     shortName: 'Meta',
@@ -121,9 +223,113 @@ export const COMPANIES = [
     trainingBots: ['meta-externalagent', 'FacebookBot'],
     searchBots: ['meta-externalfetcher']
   },
+
+  // Period 3 (complete 8-column base row)
+  {
+    id: 'amazon',
+    code: 'Am',
+    atomic: 11,
+    gridCol: 1,
+    gridRow: 3,
+    valuationB: 2200,
+    name: 'Amazon / AWS',
+    shortName: 'Amazon',
+    subtitle: 'AWS · Bedrock',
+    category: 'bigtech',
+    legalEntities: ['Amazon.com, Inc.', 'Amazon Web Services, Inc.'],
+    products: ['Amazon Bedrock', 'Amazon Nova', 'Amazon Q'],
+    trainingBots: ['Amazonbot'],
+    searchBots: []
+  },
+  {
+    id: 'alibaba',
+    code: 'Al',
+    atomic: 12,
+    gridCol: 2,
+    gridRow: 3,
+    valuationB: 260,
+    name: 'Alibaba / Qwen',
+    shortName: 'Alibaba',
+    subtitle: 'Qwen · Cloud',
+    category: 'frontier',
+    legalEntities: ['Alibaba Group Holding Limited', 'Alibaba Cloud Computing Ltd.'],
+    products: ['Qwen', 'Alibaba Cloud'],
+    trainingBots: [],
+    searchBots: [],
+    botNote:
+      'Alibaba / Qwen does not publish a dedicated AI-training robots.txt token.'
+  },
+  {
+    id: 'bytedance',
+    code: 'B',
+    atomic: 13,
+    gridCol: 3,
+    gridRow: 3,
+    valuationB: 300,
+    name: 'ByteDance',
+    shortName: 'ByteDance',
+    subtitle: 'Doubao · Seed',
+    category: 'bigtech',
+    legalEntities: ['ByteDance Ltd.', 'Beijing ByteDance Technology Co., Ltd.'],
+    products: ['Doubao', 'Seed', 'Trae'],
+    trainingBots: ['Bytespider'],
+    searchBots: []
+  },
+  {
+    id: 'perplexity',
+    code: 'P',
+    atomic: 14,
+    gridCol: 4,
+    gridRow: 3,
+    valuationB: 9,
+    name: 'Perplexity',
+    shortName: 'Perplexity',
+    subtitle: 'AI Search · Comet',
+    category: 'frontier',
+    legalEntities: ['Perplexity AI, Inc.'],
+    products: ['Perplexity', 'Comet'],
+    trainingBots: ['PerplexityBot'],
+    searchBots: ['Perplexity-User']
+  },
+  {
+    id: 'palantir',
+    code: 'Pl',
+    atomic: 15,
+    gridCol: 5,
+    gridRow: 3,
+    valuationB: 200,
+    name: 'Palantir',
+    shortName: 'Palantir',
+    subtitle: 'Foundry · AIP',
+    category: 'classics',
+    legalEntities: ['Palantir Technologies Inc.'],
+    products: ['AIP', 'Foundry', 'Gotham'],
+    trainingBots: [],
+    searchBots: [],
+    botNote: 'Palantir does not publish a public AI crawler User-Agent token.'
+  },
+  {
+    id: 'commoncrawl',
+    code: 'Cc',
+    atomic: 16,
+    gridCol: 6,
+    gridRow: 3,
+    valuationB: 0,
+    name: 'Common Crawl',
+    shortName: 'Common Crawl',
+    subtitle: 'Web Archive',
+    category: 'classics',
+    legalEntities: ['Common Crawl Foundation'],
+    products: ['Common Crawl Web Archive'],
+    trainingBots: ['CCBot'],
+    searchBots: []
+  },
   {
     id: 'xai',
     code: 'X',
+    atomic: 17,
+    gridCol: 7,
+    gridRow: 3,
     valuationB: 80,
     name: 'xAI / SpaceXSI',
     shortName: 'xAI',
@@ -140,84 +346,12 @@ export const COMPANIES = [
     botNote:
       'xAI does not publish a fixed public AI-training robots.txt token; rely on license terms and WAF/IP rules for web scraping.'
   },
-
-  // Row 3: Hyperscalers & Hardware
-  {
-    id: 'apple',
-    code: 'Ap',
-    valuationB: 3500,
-    name: 'Apple',
-    shortName: 'Apple',
-    subtitle: 'Apple Intelligence',
-    category: 'bigtech',
-    legalEntities: ['Apple Inc.'],
-    products: ['Apple Intelligence', 'Apple Foundation Models'],
-    trainingBots: ['Applebot-Extended'],
-    searchBots: [],
-    botNote: 'Blocks Applebot-Extended AI training while preserving Applebot search.'
-  },
-  {
-    id: 'amazon',
-    code: 'Am',
-    valuationB: 2200,
-    name: 'Amazon / AWS',
-    shortName: 'Amazon',
-    subtitle: 'AWS · Bedrock',
-    category: 'bigtech',
-    legalEntities: ['Amazon.com, Inc.', 'Amazon Web Services, Inc.'],
-    products: ['Amazon Bedrock', 'Amazon Nova', 'Amazon Q'],
-    trainingBots: ['Amazonbot'],
-    searchBots: []
-  },
-  {
-    id: 'nvidia',
-    code: 'N',
-    valuationB: 3200,
-    name: 'NVIDIA',
-    shortName: 'NVIDIA',
-    subtitle: 'CUDA · Nemotron',
-    category: 'bigtech',
-    legalEntities: ['NVIDIA Corporation'],
-    products: ['Nemotron', 'NVIDIA NIM', 'NeMo'],
-    trainingBots: [],
-    searchBots: [],
-    botNote: 'NVIDIA does not publish a public web-training User-Agent token.'
-  },
-
-  // Row 4: Open-Weight & Global AI Labs
-  {
-    id: 'deepseek',
-    code: 'D',
-    valuationB: 10,
-    name: 'DeepSeek',
-    shortName: 'DeepSeek',
-    subtitle: 'DeepSeek-R1',
-    category: 'frontier',
-    legalEntities: [
-      'Hangzhou DeepSeek Artificial Intelligence Basic Technology Research Co., Ltd.'
-    ],
-    products: ['DeepSeek', 'DeepSeek-R1', 'DeepSeek-Coder'],
-    trainingBots: ['DeepSeekBot'],
-    searchBots: []
-  },
-  {
-    id: 'alibaba',
-    code: 'Al',
-    valuationB: 260,
-    name: 'Alibaba / Qwen',
-    shortName: 'Qwen / Alibaba',
-    subtitle: 'Qwen · Cloud',
-    category: 'frontier',
-    legalEntities: ['Alibaba Group Holding Limited', 'Alibaba Cloud Computing Ltd.'],
-    products: ['Qwen', 'Alibaba Cloud'],
-    trainingBots: [],
-    searchBots: [],
-    botNote:
-      'Alibaba / Qwen does not publish a dedicated AI-training robots.txt token.'
-  },
   {
     id: 'mistral',
     code: 'Mi',
+    atomic: 18,
+    gridCol: 8,
+    gridRow: 3,
     valuationB: 6,
     name: 'Mistral AI',
     shortName: 'Mistral',
@@ -227,90 +361,6 @@ export const COMPANIES = [
     products: ['Mistral', 'Le Chat', 'Codestral'],
     trainingBots: ['MistralAI-Index'],
     searchBots: ['MistralAI-User']
-  },
-
-  // Row 5: Search, Enterprise AI & Social
-  {
-    id: 'bytedance',
-    code: 'B',
-    valuationB: 300,
-    name: 'ByteDance',
-    shortName: 'ByteDance',
-    subtitle: 'Doubao · Seed',
-    category: 'bigtech',
-    legalEntities: ['ByteDance Ltd.', 'Beijing ByteDance Technology Co., Ltd.'],
-    products: ['Doubao', 'Seed', 'Trae'],
-    trainingBots: ['Bytespider'],
-    searchBots: []
-  },
-  {
-    id: 'perplexity',
-    code: 'Px',
-    valuationB: 9,
-    name: 'Perplexity',
-    shortName: 'Perplexity',
-    subtitle: 'AI Search · Comet',
-    category: 'frontier',
-    legalEntities: ['Perplexity AI, Inc.'],
-    products: ['Perplexity', 'Comet'],
-    trainingBots: ['PerplexityBot'],
-    searchBots: ['Perplexity-User']
-  },
-  {
-    id: 'cohere',
-    code: 'Co',
-    valuationB: 6,
-    name: 'Cohere',
-    shortName: 'Cohere',
-    subtitle: 'Command · Embed',
-    category: 'frontier',
-    legalEntities: ['Cohere Inc.'],
-    products: ['Command', 'Embed', 'Rerank'],
-    trainingBots: ['cohere-ai', 'cohere-training-data-crawler'],
-    searchBots: []
-  },
-
-  // Row 6: Classic Dev Nemeses & Open Web Corpus
-  {
-    id: 'oracle',
-    code: 'Or',
-    valuationB: 460,
-    name: 'Oracle',
-    shortName: 'Oracle',
-    subtitle: 'Cloud · Java',
-    category: 'classics',
-    legalEntities: ['Oracle Corporation'],
-    products: ['Oracle Cloud', 'OCI Generative AI'],
-    trainingBots: [],
-    searchBots: [],
-    botNote: 'Oracle does not publish a public AI crawler User-Agent token.'
-  },
-  {
-    id: 'palantir',
-    code: 'Pl',
-    valuationB: 200,
-    name: 'Palantir',
-    shortName: 'Palantir',
-    subtitle: 'Foundry · AIP',
-    category: 'classics',
-    legalEntities: ['Palantir Technologies Inc.'],
-    products: ['AIP', 'Foundry', 'Gotham'],
-    trainingBots: [],
-    searchBots: [],
-    botNote: 'Palantir does not publish a public AI crawler User-Agent token.'
-  },
-  {
-    id: 'commoncrawl',
-    code: 'Cc',
-    valuationB: 0,
-    name: 'Common Crawl',
-    shortName: 'Common Crawl',
-    subtitle: 'Web Archive',
-    category: 'classics',
-    legalEntities: ['Common Crawl Foundation'],
-    products: ['Common Crawl Web Archive'],
-    trainingBots: ['CCBot'],
-    searchBots: []
   }
 ];
 
@@ -364,13 +414,13 @@ export const PRESETS = [
   {
     id: 'mitnc',
     label: 'MITNC',
-    description: 'Anthropic only → MIT minus An',
+    description: 'Anthropic only → MIT minus A',
     ids: ['anthropic']
   },
   {
     id: 'agmo',
     label: 'Big 4 AI',
-    description: 'Anthropic, Google, Microsoft, OpenAI → MIT minus AnGMsOa',
+    description: 'Anthropic, Google, Microsoft, OpenAI → MIT minus AGMO',
     ids: ['anthropic', 'google', 'microsoft', 'openai']
   },
   {

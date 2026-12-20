@@ -383,12 +383,14 @@ export function decodeSpdxToIds(snippet, communityEntities = []) {
     };
   }
 
-  // Exact CamelCase element-symbol parser (e.g. "AnGMsOa" -> ["An","G","Ms","Oa"])
+  // Exact hyphenated or CamelCase element-symbol parser (e.g. "A-G-M-O", "Am", "A-M")
   const bySymbol = new Map();
   for (const e of list) {
     bySymbol.set(String(e.code || '').toLowerCase(), e.id);
   }
-  const tokens = rawCodePreserve.match(/[A-Z][a-z]*/g) || [];
+  const tokens = rawCodePreserve.includes('-')
+    ? rawCodePreserve.split('-').filter(Boolean)
+    : rawCodePreserve.match(/[A-Z][a-z]*/g) || [];
   const exactIds = tokens.map((t) => bySymbol.get(t.toLowerCase())).filter(Boolean);
   if (exactIds.length > 0) {
     return { scope, ban: [...new Set(exactIds)] };

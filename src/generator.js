@@ -137,11 +137,6 @@ export function makeElementSymbol(name, usedLower = new Set()) {
     candidates.push(first + ch);
   }
   for (const c of candidates) {
-    const lo = c.toLowerCase();
-    // Avoid colliding with any existing 1-letter symbol prefix too
-    if (!used.has(lo) && !used.has(lo[0])) return c;
-  }
-  for (const c of candidates) {
     if (!used.has(c.toLowerCase())) return c;
   }
   return `${first}x`;
@@ -214,9 +209,14 @@ export function buildCompactCode(config, communityEntities = []) {
     isCustom: Boolean(e.isCustom)
   }));
 
-  // CamelCase concatenation needs zero hyphens (e.g. "AnGMsOa", "AlAmAnAp", "BDGNX")
+  // Display formula concatenates cleanly like real chemistry ("AGMO", "AAm", "OOr", "MMeMi")
+  // while SPDX separates symbols with hyphens ("A-G-M-O", "A-Am", "Am") so even
+  // case-insensitive SPDX comparison never confuses A-M (Anthropic+Microsoft) with Am (Amazon)!
   const code = tokens.map((t) => t.text).join('');
-  const spdxCode = code.replace(/[^A-Za-z0-9.-]+/g, '');
+  const spdxCode = tokens
+    .map((t) => t.text.replace(/[^A-Za-z0-9.]+/g, ''))
+    .filter(Boolean)
+    .join('-');
   const shortAlias = `${baseInfo.label} minus ${code}`;
 
   return {

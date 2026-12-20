@@ -47,7 +47,6 @@ const state = {
   blockSearchBots: Boolean(parsed.blockSearchBots),
   showCap: rawParams.get('cap') === '1', // Opt-in only, OFF by default
   activeTab: 'license',
-  searchQuery: '',
   communityEntities: [],
   stats: null
 };
@@ -55,17 +54,19 @@ const state = {
 // ---------- Elements ----------
 
 const el = {
+  ptable: document.getElementById('ptable'),
+  customRow: document.getElementById('custom-row'),
   btnRecordTop: document.getElementById('btn-record-top'),
   topStatsLabel: document.getElementById('top-stats-label'),
   heroBase: document.getElementById('hero-base'),
   heroMinus: document.getElementById('hero-minus'),
   heroTerms: document.getElementById('hero-terms'),
   heroSummary: document.getElementById('hero-summary'),
+  btnCopyHero: document.getElementById('btn-copy-hero'),
+  btnDownloadHero: document.getElementById('btn-download-hero'),
   spdxPill: document.getElementById('spdx-pill'),
   spdxText: document.getElementById('spdx-text'),
   presetsContainer: document.getElementById('presets-container'),
-  companySearch: document.getElementById('company-search'),
-  brandGrid: document.getElementById('brand-grid'),
   customForm: document.getElementById('custom-form'),
   customInput: document.getElementById('custom-input'),
   baseButtons: document.querySelectorAll('[data-base]'),
@@ -78,6 +79,7 @@ const el = {
   chkTdm: document.getElementById('chk-tdm'),
   chkGh: document.getElementById('chk-gh'),
   chkCap: document.getElementById('chk-cap'),
+  hoverReadout: document.getElementById('hover-readout'),
   togSearchBots: document.getElementById('tog-search-bots'),
   tabs: document.querySelectorAll('.d-tab'),
   btnCopy: document.getElementById('btn-copy'),
@@ -219,15 +221,15 @@ function syncUrl(config) {
 }
 
 function getBrandVisual(id) {
-  return BRAND_VISUALS[id] || { color: '#475467', svg: FALLBACK_SVG };
+  return BRAND_VISUALS[id] || { color: '#52504a', svg: FALLBACK_SVG };
 }
 
 function formatHumanNames(names) {
   if (names.length === 0) return '';
   if (names.length === 1) return names[0];
   if (names.length === 2) return `${names[0]} and ${names[1]}`;
-  if (names.length <= 5) return `${names.slice(0, -1).join(', ')}, and ${names[names.length - 1]}`;
-  return `${names.slice(0, 4).join(', ')}, and ${names.length - 4} others`;
+  if (names.length <= 4) return `${names.slice(0, -1).join(', ')}, and ${names[names.length - 1]}`;
+  return `${names.slice(0, 3).join(', ')}, and ${names.length - 3} others`;
 }
 
 // ---------- Bi-Directional Hover Spotlight + Tooltip ----------
@@ -237,7 +239,10 @@ function showTooltip(anchor, title, subtitle) {
   el.hoverTooltip.hidden = false;
   const rect = anchor.getBoundingClientRect();
   const tip = el.hoverTooltip.getBoundingClientRect();
-  const left = Math.max(12, Math.min(window.innerWidth - tip.width - 12, rect.left + rect.width / 2 - tip.width / 2));
+  const left = Math.max(
+    12,
+    Math.min(window.innerWidth - tip.width - 12, rect.left + rect.width / 2 - tip.width / 2)
+  );
   el.hoverTooltip.style.left = `${left}px`;
   el.hoverTooltip.style.top = `${rect.bottom + 8}px`;
 }
@@ -249,8 +254,8 @@ function hideTooltip() {
 function setSpotlight(companyIds = []) {
   const activeSet = new Set(companyIds);
   const on = activeSet.size > 0;
-  el.brandGrid.classList.toggle('has-spotlight', on);
-  for (const tile of el.brandGrid.querySelectorAll('[data-company-id]')) {
+  el.ptable.classList.toggle('has-spotlight', on);
+  for (const tile of el.ptable.querySelectorAll('.el-cell[data-company-id]')) {
     tile.classList.toggle('is-spotlight', activeSet.has(tile.dataset.companyId));
   }
   for (const chip of el.heroTerms.querySelectorAll('[data-token-ids]')) {
@@ -362,7 +367,111 @@ function updatePresetHighlight() {
   }
 }
 
-// ---------- Focused Hero Equation (1–2 Char Element Symbols) ----------
+// ---------- Periodic Table Element Renderer ----------
+
+function renderPeriodicTable(excluded) {
+  const { list } = getRegistry();
+  const entityStats = state.stats?.entities || {};
+
+  // Remove previous element tiles while keeping the 2 valley slots intact
+  for (const old of el.ptable.querySelectorAll('.el-cell')) {
+    old.remove();
+  }
+
+  const builtin = list.slice(0, 18);
+  const extraCommunity = list.slice(18);
+
+  builtin.forEach((company, idx) => {
+    const banned = state.selectedIds.has(company.id);
+    const stat = entityStats[company.id];
+    const vis = getBrandVisual(company.id);
+
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `el-cell${banned ? ' banned' : ''}`;
+    btn.dataset.companyId = company.id;
+    btn.setAttribute('aria-pressed', String(banned));
+    if (company.gridCol) btn.style.gridColumn = String(company.gridCol);
+    if (company.gridRow) btn.style.gridRow = String(company.gridRow);
+
+    const num = String(company.atomic || idx + 1).padStart(2, '0');
+    btn.innerHTML = `
+      <span class="el-top">
+        <span class="el-num">${banned ? `−${num}` : num}</span>
+        <span class="el-glyph">${vis.svg}</span>
+      </span>
+      <span class="el-sym">${escapeHtml(company.code)}</span>
+      <span class="el-name">${escapeHtml(company.shortName || company.name)}</span>
+      ${stat && stat.count > 0 ? `<span class="el-stat">${stat.percent}%</span>` : ''}
+    `;
+
+    btn.addEventListener('click', () => {
+      if (state.selectedIds.has(company.id)) state.selectedIds.delete(company.id);
+      else state.selectedIds.add(company.id);
+      if (company.id === 'microsoft' && !state.githubCarveoutTouched) {
+        state.githubCarveout = state.selectedIds.has('microsoft');
+      }
+      setSpotlight([]);
+      hideTooltip();
+      renderAll();
+    });
+
+    btn.addEventListener('mouseenter', () => {
+      el.hoverReadout.textContent = `${company.code} · ${company.legalEntities[0]}`;
+      if (state.selectedIds.has(company.id)) {
+        setSpotlight([company.id]);
+      }
+    });
+    btn.addEventListener('mouseleave', () => {
+      el.hoverReadout.textContent = '';
+      setSpotlight([]);
+    });
+
+    el.ptable.appendChild(btn);
+  });
+
+  // Render Lanthanide-style custom / community promoted row when present
+  const customItems = excluded.filter((e) => e.isCustom);
+  const showCustomRow = customItems.length > 0 || extraCommunity.length > 0;
+  el.customRow.hidden = !showCustomRow;
+  el.customRow.innerHTML = '';
+
+  for (const c of extraCommunity) {
+    const banned = state.selectedIds.has(c.id);
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'custom-el-tag';
+    if (!banned) {
+      btn.style.background = '#fff';
+      btn.style.color = '#141413';
+      btn.style.borderColor = 'rgba(20,20,19,0.2)';
+    }
+    btn.innerHTML = `<strong>${escapeHtml(c.code)}</strong><span>${escapeHtml(c.shortName)}</span>`;
+    btn.addEventListener('click', () => {
+      if (state.selectedIds.has(c.id)) state.selectedIds.delete(c.id);
+      else state.selectedIds.add(c.id);
+      renderAll();
+    });
+    el.customRow.appendChild(btn);
+  }
+
+  for (const item of customItems) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'custom-el-tag';
+    btn.title = `Remove ${item.name}`;
+    btn.innerHTML = `<strong>${escapeHtml(item.code)}</strong><span>${escapeHtml(item.name)}</span><span>×</span>`;
+    btn.addEventListener('click', () => {
+      state.customEntities = state.customEntities.filter(
+        (c) => c.name.toLowerCase() !== item.name.toLowerCase()
+      );
+      renderAll();
+    });
+    el.customRow.appendChild(btn);
+  }
+}
+
+// ---------- Valley Formula Renderer ----------
 
 function renderHero(config, excluded, compact, spdx) {
   const baseInfo = BASE_LICENSE_MAP.get(config.base) || BASE_LICENSE_MAP.get('mit');
@@ -373,7 +482,7 @@ function renderHero(config, excluded, compact, spdx) {
 
   el.heroMinus.classList.toggle('pure', isPure);
   el.heroMinus.textContent = isPure
-    ? 'Pure'
+    ? 'pure'
     : config.scope === 'ai-only'
       ? 'no-AI'
       : 'minus';
@@ -382,19 +491,16 @@ function renderHero(config, excluded, compact, spdx) {
   el.heroTerms.innerHTML = '';
 
   if (isPure) {
-    el.heroSummary.textContent = `Standard OSI ${baseInfo.label} License — free for everyone. Select any company below to exclude it.`;
+    el.heroSummary.textContent = `Free for everyone. Click any element to subtract it from ${baseInfo.label}.`;
   } else {
     const names = compact.legend.map((x) => x.name);
-    const actionPhrase =
-      config.scope === 'ai-only'
-        ? 'No AI training or scraping for'
-        : 'Free for everyone except';
-    el.heroSummary.innerHTML = `${actionPhrase} <strong>${escapeHtml(formatHumanNames(names))}</strong>.`;
+    const lead = config.scope === 'ai-only' ? 'No AI training for' : 'Free for everyone except';
+    el.heroSummary.innerHTML = `${lead} <strong>${escapeHtml(formatHumanNames(names))}</strong>.`;
 
     for (const tok of compact.tokens || []) {
       const chip = document.createElement('button');
       chip.type = 'button';
-      chip.className = 'el-chip';
+      chip.className = 'eq-el';
       chip.dataset.tokenIds = (tok.ids || []).join(',');
       chip.textContent = tok.text;
 
@@ -438,95 +544,7 @@ function renderHero(config, excluded, compact, spdx) {
   el.spdxPill.dataset.spdx = spdx;
 }
 
-// ---------- Company Picker Grid ----------
-
-function renderGrid() {
-  const { list } = getRegistry();
-  const q = state.searchQuery.trim().toLowerCase();
-  const entityStats = state.stats?.entities || {};
-
-  const filtered = list.filter((c) => {
-    if (!q) return true;
-    const hay = [c.name, c.shortName, c.subtitle, c.id, c.code, ...c.legalEntities]
-      .join(' ')
-      .toLowerCase();
-    return hay.includes(q);
-  });
-
-  el.brandGrid.innerHTML = '';
-  if (filtered.length === 0) {
-    const empty = document.createElement('div');
-    empty.className = 'ci-empty';
-    empty.textContent = `No match for "${state.searchQuery}" — add it below to exclude it.`;
-    el.brandGrid.appendChild(empty);
-    return;
-  }
-
-  for (const company of filtered) {
-    const banned = state.selectedIds.has(company.id);
-    const stat = entityStats[company.id];
-    const vis = getBrandVisual(company.id);
-
-    const label = document.createElement('label');
-    label.className = `company-item${banned ? ' banned' : ''}`;
-    label.dataset.companyId = company.id;
-    label.title = company.legalEntities.join(', ');
-
-    const input = document.createElement('input');
-    input.type = 'checkbox';
-    input.checked = banned;
-    input.addEventListener('change', () => {
-      if (input.checked) state.selectedIds.add(company.id);
-      else state.selectedIds.delete(company.id);
-      if (company.id === 'microsoft' && !state.githubCarveoutTouched) {
-        state.githubCarveout = input.checked;
-      }
-      setSpotlight([]);
-      hideTooltip();
-      renderAll();
-    });
-
-    const icon = document.createElement('span');
-    icon.className = 'ci-icon';
-    icon.innerHTML = vis.svg;
-
-    const text = document.createElement('span');
-    text.className = 'ci-text';
-    const name = document.createElement('span');
-    name.className = 'ci-name';
-    name.textContent = company.shortName || company.name;
-    const sub = document.createElement('span');
-    sub.className = 'ci-sub';
-    sub.textContent = company.subtitle || company.products[0] || '';
-    text.append(name, sub);
-
-    const sym = document.createElement('span');
-    sym.className = 'ci-sym';
-    sym.textContent = company.code;
-
-    label.append(input, icon, text, sym);
-
-    if (stat && stat.count > 0) {
-      const pct = document.createElement('span');
-      pct.className = 'ci-pct';
-      pct.textContent = `${stat.percent}%`;
-      label.appendChild(pct);
-    }
-
-    label.addEventListener('mouseenter', () => {
-      if (state.selectedIds.has(company.id)) {
-        setSpotlight([company.id]);
-      }
-    });
-    label.addEventListener('mouseleave', () => {
-      setSpotlight([]);
-    });
-
-    el.brandGrid.appendChild(label);
-  }
-}
-
-// ---------- Controls & Options Popover ----------
+// ---------- Controls & Document Output ----------
 
 function renderControls() {
   for (const b of el.baseButtons) b.classList.toggle('active', b.dataset.base === state.base);
@@ -538,18 +556,16 @@ function renderControls() {
   el.chkGh.checked = state.githubCarveout;
   el.chkCap.checked = state.showCap;
 
-  const hasNonDefaultOption =
+  const hasNonDefault =
     state.legalMode === 'hardened' ||
     state.strictTools ||
     !state.includeTdm ||
     state.showCap;
-  el.moreDot.hidden = !hasNonDefaultOption;
+  el.moreDot.hidden = !hasNonDefault;
 
   el.togSearchBots.classList.toggle('on', state.blockSearchBots);
   el.togSearchBots.setAttribute('aria-pressed', String(state.blockSearchBots));
 }
-
-// ---------- Document Output ----------
 
 function renderHighlightedLicense(text, excluded, spdx) {
   let html = escapeHtml(text);
@@ -587,6 +603,7 @@ function renderOutputs() {
   const shareUrl = buildShareUrl(config);
   const isPure = excluded.length === 0;
 
+  renderPeriodicTable(excluded);
   renderHero(config, excluded, compact, spdx);
   renderControls();
 
@@ -635,10 +652,10 @@ function renderOutputs() {
 
   el.osiIndicator.textContent = isPure
     ? 'OSI Open Source'
-    : `Source-Available · ${excluded.length} excluded`;
+    : `Source-Available · ${excluded.length}`;
   el.osiIndicator.classList.toggle('pure', isPure);
 
-  // Whisper-quiet opt-in corner valuation (OFF by default, zero prose sentence)
+  // Quiet opt-in corner valuation (OFF by default, zero explanatory text)
   const capVal = state.showCap ? formatValuationShort(sumValuationB(excluded)) : '';
   el.capCorner.textContent = capVal;
   el.capCorner.hidden = !capVal;
@@ -706,13 +723,12 @@ function renderStatsStrip() {
 }
 
 function renderAll() {
-  renderGrid();
   updatePresetHighlight();
   renderOutputs();
   renderStatsStrip();
 }
 
-// ---------- Share Card Canvas ----------
+// ---------- Share Card Canvas (Periodic Table Style!) ----------
 
 function drawStampCard() {
   const canvas = el.stampCanvas;
@@ -724,108 +740,70 @@ function drawStampCard() {
   const spdx = buildSpdxId(config, state.communityEntities);
   const isPure = excluded.length === 0;
 
-  ctx.fillStyle = '#F6F7F9';
+  ctx.fillStyle = '#F3F1EB';
   ctx.fillRect(0, 0, 1200, 630);
 
-  // Main white card
-  ctx.fillStyle = '#FFFFFF';
-  ctx.strokeStyle = '#E4E7EC';
+  ctx.strokeStyle = 'rgba(20, 20, 19, 0.14)';
   ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.roundRect(48, 48, 1104, 534, 20);
-  ctx.fill();
-  ctx.stroke();
+  ctx.strokeRect(36, 36, 1128, 558);
 
-  // Top label
-  ctx.fillStyle = isPure ? '#101828' : '#D92D20';
-  ctx.beginPath();
-  ctx.roundRect(92, 92, 28, 28, 7);
-  ctx.fill();
-  ctx.fillStyle = '#FFFFFF';
-  ctx.font = '700 20px "JetBrains Mono", monospace';
-  ctx.fillText('−', 100, 113);
+  // Header
+  ctx.fillStyle = '#838078';
+  ctx.font = '600 16px "JetBrains Mono", monospace';
+  ctx.fillText('MIT-MINUS  ·  PERIODIC TABLE OF LICENSE EXCLUSIONS', 76, 86);
 
-  ctx.fillStyle = '#101828';
-  ctx.font = '800 22px "Plus Jakarta Sans", sans-serif';
-  ctx.fillText('mit-minus', 132, 114);
-  ctx.fillStyle = '#667085';
-  ctx.font = '500 18px "Plus Jakarta Sans", sans-serif';
-  ctx.fillText('/ MITNC for any company', 252, 114);
+  // Main Formula
+  ctx.fillStyle = '#141413';
+  ctx.font = '400 112px "Instrument Serif", Georgia, serif';
+  ctx.fillText(baseInfo.label, 76, 224);
 
-  // Headline
-  ctx.fillStyle = '#101828';
-  ctx.font = '800 92px "Plus Jakarta Sans", sans-serif';
-  ctx.fillText(baseInfo.label, 92, 248);
-
-  const opText = isPure ? 'Pure' : config.scope === 'ai-only' ? 'no-AI' : 'minus';
+  const op = isPure ? 'pure' : config.scope === 'ai-only' ? 'no-AI' : 'minus';
   ctx.font = '700 28px "JetBrains Mono", monospace';
-  const opW = ctx.measureText(opText).width + 38;
-  const baseW = ctx.measureText(baseInfo.label).width;
-  const opX = Math.min(480, 92 + Math.round(baseW * 3.1));
-  ctx.fillStyle = isPure ? '#ECFDF3' : '#D92D20';
-  ctx.beginPath();
-  ctx.roundRect(opX, 192, opW, 54, 10);
-  ctx.fill();
-  ctx.fillStyle = isPure ? '#067647' : '#FFFFFF';
-  ctx.fillText(opText, opX + 19, 229);
+  const opW = ctx.measureText(op).width + 38;
+  ctx.fillStyle = isPure ? '#147A42' : '#D9291C';
+  ctx.fillRect(280, 166, opW, 50);
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillText(op, 299, 200);
 
   if (compact.code) {
-    ctx.fillStyle = '#B42318';
-    ctx.font = '700 58px "JetBrains Mono", monospace';
-    ctx.fillText(compact.code, 92, 336);
+    ctx.fillStyle = '#D9291C';
+    ctx.font = '700 72px "Space Grotesk", sans-serif';
+    ctx.fillText(compact.code, 280 + opW + 24, 218);
   }
 
-  // Human summary
-  ctx.fillStyle = '#475467';
-  ctx.font = '500 24px "Plus Jakarta Sans", sans-serif';
-  const sum = isPure
-    ? `Standard OSI ${baseInfo.label} License — free for everyone.`
-    : `Free for everyone except ${formatHumanNames(compact.legend.map((x) => x.name))}.`;
-  ctx.fillText(sum.slice(0, 74), 92, 398);
-
-  // Element pills
-  let x = 92;
-  let y = 434;
-  ctx.font = '700 17px "JetBrains Mono", monospace';
+  // Element squares row
+  let x = 76;
+  const y = 278;
   for (const item of compact.legend.slice(0, 7)) {
-    const label = `${item.code} · ${item.name}`;
-    const w = ctx.measureText(label).width + 26;
-    if (x + w > 1100) break;
-    ctx.fillStyle = '#FEF3F2';
-    ctx.strokeStyle = '#FECDCA';
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.roundRect(x, y, w, 38, 8);
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = '#B42318';
-    ctx.fillText(label, x + 13, y + 25);
-    x += w + 10;
+    ctx.fillStyle = '#D9291C';
+    ctx.fillRect(x, y, 138, 138);
+    ctx.fillStyle = 'rgba(255,255,255,0.75)';
+    ctx.font = '600 14px "JetBrains Mono", monospace';
+    ctx.fillText('−', x + 14, y + 26);
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = '700 48px "Space Grotesk", sans-serif';
+    ctx.fillText(item.code, x + 14, y + 84);
+    ctx.font = '600 15px "Space Grotesk", sans-serif';
+    ctx.fillText(item.name.slice(0, 14), x + 14, y + 118);
+    x += 150;
   }
 
-  // Footer
-  ctx.strokeStyle = '#E4E7EC';
-  ctx.lineWidth = 1.5;
+  ctx.strokeStyle = 'rgba(20, 20, 19, 0.14)';
   ctx.beginPath();
-  ctx.moveTo(92, 514);
-  ctx.lineTo(1108, 514);
+  ctx.moveTo(76, 502);
+  ctx.lineTo(1124, 502);
   ctx.stroke();
 
-  ctx.fillStyle = '#475467';
-  ctx.font = '600 18px "JetBrains Mono", monospace';
-  ctx.fillText('ctannh.github.io/mit-minus', 92, 550);
-  ctx.fillStyle = '#101828';
+  ctx.fillStyle = '#52504A';
+  ctx.font = '600 19px "JetBrains Mono", monospace';
+  ctx.fillText('ctannh.github.io/mit-minus', 76, 548);
+  ctx.fillStyle = '#141413';
   ctx.textAlign = 'right';
-  ctx.fillText(spdx, 1108, 550);
+  ctx.fillText(spdx, 1124, 548);
   ctx.textAlign = 'left';
 }
 
 // ---------- Event Listeners ----------
-
-el.companySearch.addEventListener('input', () => {
-  state.searchQuery = el.companySearch.value;
-  renderGrid();
-});
 
 el.customForm.addEventListener('submit', (e) => {
   e.preventDefault();
@@ -844,8 +822,6 @@ el.customForm.addEventListener('submit', (e) => {
     state.customEntities.push({ name, bots });
   }
   el.customInput.value = '';
-  el.companySearch.value = '';
-  state.searchQuery = '';
   renderAll();
   showToast(`Excluded ${name}`);
 });
@@ -871,7 +847,6 @@ for (const btn of el.scopeButtons) {
   });
 }
 
-// Options popover toggle & outside click close
 function setPopover(open) {
   el.morePopover.hidden = !open;
   el.btnMore.setAttribute('aria-expanded', String(open));
@@ -898,18 +873,15 @@ el.chkStrict.addEventListener('change', () => {
   state.strictTools = el.chkStrict.checked;
   renderOutputs();
 });
-
 el.chkTdm.addEventListener('change', () => {
   state.includeTdm = el.chkTdm.checked;
   renderOutputs();
 });
-
 el.chkGh.addEventListener('change', () => {
   state.githubCarveoutTouched = true;
   state.githubCarveout = el.chkGh.checked;
   renderOutputs();
 });
-
 el.chkCap.addEventListener('change', () => {
   state.showCap = el.chkCap.checked;
   renderOutputs();
@@ -939,6 +911,14 @@ el.spdxPill.addEventListener('click', () => {
   copyText(el.spdxPill.dataset.spdx || 'MIT', 'Copied SPDX ID');
 });
 
+el.btnCopyHero.addEventListener('click', () => {
+  copyText(generateLicense(currentConfig(), state.communityEntities), 'Copied LICENSE');
+});
+
+el.btnDownloadHero.addEventListener('click', () => {
+  downloadFile('LICENSE', generateLicense(currentConfig(), state.communityEntities));
+});
+
 el.btnCopy.addEventListener('click', () => {
   const cfg = currentConfig();
   if (state.activeTab === 'badge') {
@@ -962,8 +942,7 @@ el.btnDownload.addEventListener('click', () => {
 });
 
 el.btnCopyLink.addEventListener('click', () => {
-  const url = buildShareUrl(currentConfig());
-  copyText(url, 'Copied permalink');
+  copyText(buildShareUrl(currentConfig()), 'Copied permalink');
 });
 
 el.btnCopyMd.addEventListener('click', () => copyText(el.badgeMd.textContent, 'Copied Markdown'));

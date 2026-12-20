@@ -3,10 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>MIT minus — Exclude any company from MIT, Apache-2.0, or BSD-3</title>
-  <meta name="description" content="Permissive MIT, Apache-2.0, or BSD-3 license for everyone except the companies you pick. Compact 1–2 char chemical-element notation (MIT minus AnGMsOa), SPDX, package setup, and live stats." />
+  <title>MIT minus — The Periodic Table of Excluded Companies</title>
+  <meta name="description" content="Exclude any company from MIT, Apache-2.0, or BSD-3 using Periodic Table element symbols (MIT minus AGMO, A, Am, Ap, GAFAM). Generates LICENSE, SPDX, package setup, and robots.txt." />
   <meta property="og:title" content="MIT minus — MITNC for any company" />
-  <meta property="og:description" content="Free for everyone except the companies you select. Generates LICENSE, SPDX, package.json/Cargo.toml/pyproject.toml, and CLAUDE.md guard." />
+  <meta property="og:description" content="Periodic Table of license exclusions. Free for everyone except the elements you subtract." />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://ctannh.github.io/mit-minus/" />
   <meta property="og:image" content="https://ctannh.github.io/mit-minus/assets/og-card.png" />
@@ -16,27 +16,32 @@
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body class="is-pure">
-  <header class="nav">
-    <div class="wrap nav-inner">
-      <div class="nav-brand">
-        <a class="logo" href="./">
-          <span class="logo-mark" aria-hidden="true">−</span>
-          <span class="logo-name">mit-minus</span>
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <div class="tb-left">
+        <a class="brand" href="./">
+          <span class="brand-mark" aria-hidden="true">−</span>
+          <span>mit-minus</span>
         </a>
-        <span class="nav-sep" aria-hidden="true">/</span>
-        <span class="nav-desc">MITNC for any company</span>
+        <span class="tb-caption">PERIODIC TABLE OF LICENSE EXCLUSIONS</span>
       </div>
 
-      <div class="nav-actions">
-        <button id="btn-record-top" class="nav-btn" type="button" title="Submit your choice to community ban rankings">
+      <div class="tb-center" role="radiogroup" aria-label="Base license">
+        <button type="button" class="base-link active" data-base="mit">MIT</button>
+        <button type="button" class="base-link" data-base="apache-2.0">Apache-2.0</button>
+        <button type="button" class="base-link" data-base="bsd-3">BSD-3</button>
+      </div>
+
+      <div class="tb-right">
+        <button id="btn-record-top" class="tb-link" type="button" title="Submit your choice to live community stats">
           <span id="top-stats-label">Record choice</span>
         </button>
-        <a class="nav-btn nav-btn-gh" href="https://github.com/CTanNH/mit-minus" target="_blank" rel="noopener noreferrer">
-          <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+        <a class="tb-gh" href="https://github.com/CTanNH/mit-minus" target="_blank" rel="noopener noreferrer">
+          <svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
             <path d="M8 .25a.75.75 0 0 1 .673.418l1.882 3.815 4.21.612a.75.75 0 0 1 .416 1.279l-3.046 2.97.719 4.192a.751.751 0 0 1-1.088.791L8 12.347l-3.766 1.98a.75.75 0 0 1-1.088-.79l.72-4.194L.818 6.374a.75.75 0 0 1 .416-1.28l4.21-.611L7.327.668A.75.75 0 0 1 8 .25Z"/>
           </svg>
           <span>GitHub</span>
@@ -46,81 +51,64 @@
   </header>
 
   <main class="wrap">
-    <!-- Crystal-Clear Live License Summary Header -->
-    <section class="hero" aria-live="polite">
-      <div class="hero-main">
-        <h1 class="eq-row">
-          <span id="hero-base" class="eq-base">MIT</span>
-          <span id="hero-minus" class="eq-op pure">Pure</span>
-          <span id="hero-terms" class="eq-terms pure"></span>
-        </h1>
-        <p id="hero-summary" class="hero-summary">Standard OSI MIT License — free for everyone. Select any company below to exclude it.</p>
-      </div>
-
-      <button id="spdx-pill" class="spdx-box" type="button" title="Click to copy SPDX identifier">
-        <span class="spdx-k">SPDX</span>
-        <span id="spdx-text" class="spdx-v">MIT</span>
-        <svg class="spdx-ic" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/>
-          <path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/>
-        </svg>
-      </button>
-    </section>
-
-    <!-- Balanced Two-Column Tool Workspace -->
-    <div class="workspace">
-      <!-- LEFT: Company Picker & Core Controls -->
-      <section class="card picker-card" aria-label="Select companies to exclude">
-        <div class="picker-top">
-          <div id="presets-container" class="presets" role="group" aria-label="Presets"></div>
-          <div class="search-wrap">
-            <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
-              <circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3 3"/>
-            </svg>
-            <input id="company-search" class="search-input" type="search" placeholder="Filter…" autocomplete="off" aria-label="Filter companies" />
-          </div>
+    <!-- CENTERPIECE: 8-Column × 3-Row Periodic Table of Excluded Entities -->
+    <section class="ptable-section" aria-label="Periodic table of companies">
+      <div id="ptable" class="ptable">
+        <!-- Row 1 Valley (Cols 3–6): Live License Formula & Plain-English Sentence -->
+        <div class="valley-top" aria-live="polite">
+          <h1 class="eq-line">
+            <span id="hero-base" class="eq-base">MIT</span>
+            <span id="hero-minus" class="eq-op pure">pure</span>
+            <span id="hero-terms" class="eq-terms pure"></span>
+          </h1>
+          <p id="hero-summary" class="eq-summary">Free for everyone. Click any element to exclude it.</p>
         </div>
 
-        <div id="brand-grid" class="company-grid"></div>
-
-        <form id="custom-form" class="custom-bar">
-          <input id="custom-input" type="text" placeholder="Exclude any other company… (e.g. Adobe | AdobeBot)" maxlength="120" />
-          <button type="submit" class="custom-submit">Add</button>
-        </form>
-
-        <div class="picker-foot">
-          <div class="pf-group">
-            <span class="pf-lbl">Base</span>
-            <div class="seg" role="radiogroup" aria-label="Base license">
-              <button type="button" class="seg-btn active" data-base="mit">MIT</button>
-              <button type="button" class="seg-btn" data-base="apache-2.0">Apache-2.0</button>
-              <button type="button" class="seg-btn" data-base="bsd-3">BSD-3</button>
-            </div>
+        <!-- Row 2 Valley (Cols 4–5): 1-Click Primary Actions & SPDX -->
+        <div class="valley-actions">
+          <div class="va-btns">
+            <button id="btn-copy-hero" class="va-primary" type="button">Copy LICENSE</button>
+            <button id="btn-download-hero" class="va-secondary" type="button" title="Download LICENSE file">Save</button>
           </div>
+          <button id="spdx-pill" class="va-spdx" type="button" title="Click to copy SPDX identifier">
+            <span id="spdx-text">SPDX: MIT</span>
+          </button>
+        </div>
 
-          <div class="pf-group">
-            <span class="pf-lbl">Scope</span>
-            <div class="seg" role="radiogroup" aria-label="Exclusion scope">
-              <button type="button" class="seg-btn active" data-scope="full">Full Ban</button>
-              <button type="button" class="seg-btn" data-scope="ai-only">AI Only</button>
-            </div>
+        <!-- 18 Periodic Table Element Tiles rendered here at exact (gridCol, gridRow) -->
+      </div>
+
+      <!-- Lanthanide-style Custom Elements Strip (appears only when custom companies are added) -->
+      <div id="custom-row" class="custom-elements" hidden></div>
+
+      <!-- Clean Single-Line Architectural Control Rail -->
+      <div class="rail">
+        <div class="rail-left">
+          <div id="presets-container" class="presets" role="group" aria-label="Presets"></div>
+          <form id="custom-form" class="custom-inline">
+            <input id="custom-input" type="text" placeholder="+ Custom company…" maxlength="100" aria-label="Add custom company" />
+            <button type="submit" aria-label="Add custom company">Add</button>
+          </form>
+        </div>
+
+        <div class="rail-right">
+          <div class="scope-seg" role="radiogroup" aria-label="Exclusion scope">
+            <button type="button" class="sc-btn active" data-scope="full">Full Ban</button>
+            <button type="button" class="sc-btn" data-scope="ai-only">AI Only</button>
           </div>
 
           <div class="more-wrap">
-            <button id="btn-more" class="more-btn" type="button" aria-expanded="false" aria-controls="more-popover">
+            <button id="btn-more" class="rail-btn" type="button" aria-expanded="false" aria-controls="more-popover">
               <span>Options</span>
               <span id="more-dot" class="more-dot" hidden></span>
-              <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="m4 6 4 4 4-4"/>
-              </svg>
             </button>
 
             <div id="more-popover" class="popover" hidden>
               <div class="pop-sec">
                 <span class="pop-lbl">Legal draft</span>
-                <div class="seg seg-full" role="radiogroup" aria-label="Legal verbosity">
-                  <button type="button" class="seg-btn active" data-mode="concise">Concise (1-page)</button>
-                  <button type="button" class="seg-btn" data-mode="hardened">Hardened (Global TDM)</button>
+                <div class="pop-seg" role="radiogroup" aria-label="Legal verbosity">
+                  <button type="button" class="ps-btn active" data-mode="concise">Concise</button>
+                  <button type="button" class="ps-btn" data-mode="hardened">Hardened</button>
                 </div>
               </div>
 
@@ -128,112 +116,96 @@
                 <span class="pop-lbl">Clauses</span>
                 <label class="pop-row">
                   <input id="chk-strict" type="checkbox" />
-                  <span class="pop-text"><strong>Block AI tools</strong><small>Disallow processing via excluded models/agents</small></span>
+                  <span><strong>Block AI tools</strong><small>Disallow processing via excluded agents</small></span>
                 </label>
                 <label class="pop-row">
                   <input id="chk-tdm" type="checkbox" checked />
-                  <span class="pop-text"><strong>TDM opt-out</strong><small>EU DSM Art. 4(3) machine-readable reservation</small></span>
+                  <span><strong>TDM opt-out</strong><small>EU DSM Art. 4(3) reservation</small></span>
                 </label>
                 <label class="pop-row">
                   <input id="chk-gh" type="checkbox" />
-                  <span class="pop-text"><strong>GitHub hosting carve-out</strong><small>Auto-enabled when Microsoft is excluded</small></span>
+                  <span><strong>GitHub hosting carve-out</strong><small>Auto-on when Microsoft (M) is selected</small></span>
                 </label>
               </div>
 
-              <div class="pop-sec pop-sec-sep">
+              <div class="pop-sec pop-sep">
                 <label class="pop-row">
                   <input id="chk-cap" type="checkbox" />
-                  <span class="pop-text"><strong>Corner market cap</strong><small>Show combined valuation figure quietly in corner</small></span>
+                  <span><strong>Corner valuation</strong><small>Show quiet combined figure in footer corner</small></span>
                 </label>
               </div>
             </div>
           </div>
+
+          <span id="hover-readout" class="hover-readout"></span>
         </div>
-      </section>
+      </div>
+    </section>
 
-      <!-- RIGHT: Crisp Live Document Output -->
-      <aside class="doc-col" aria-label="Generated license output">
-        <div class="card doc-card">
-          <div class="doc-chrome">
-            <div class="doc-tabs" role="tablist">
-              <button class="d-tab active" role="tab" aria-selected="true" data-tab="license">LICENSE</button>
-              <button class="d-tab" role="tab" aria-selected="false" data-tab="setup">Setup</button>
-              <button class="d-tab" role="tab" aria-selected="false" data-tab="badge">Badge</button>
-              <button class="d-tab" role="tab" aria-selected="false" data-tab="robots">robots.txt</button>
-            </div>
-
-            <div class="doc-acts">
-              <button id="btn-copy" class="act-primary" type="button">Copy</button>
-              <button id="btn-download" class="act-btn" type="button" title="Download file">
-                <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2.5v7.5m0 0-3-3m3 3 3-3M2.5 13h11"/></svg>
-                <span>Save</span>
-              </button>
-              <button id="btn-copy-link" class="act-btn" type="button" title="Copy shareable URL">
-                <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.7 9.3a3 3 0 0 0 4.2 0l2-2a3 3 0 0 0-4.2-4.2L7.5 4.2"/><path d="M9.3 6.7a3 3 0 0 0-4.2 0l-2 2a3 3 0 0 0 4.2 4.2l1.2-1.1"/></svg>
-                <span>Link</span>
-              </button>
-              <button id="btn-stamp-card" class="act-btn" type="button" title="Export 1200×630 PNG card">
-                <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="12" height="10" rx="1.8"/><circle cx="5.8" cy="6.5" r="1.1"/><path d="m14 10.5-3.2-3.2L5.5 13"/></svg>
-                <span>Card</span>
-              </button>
-            </div>
-          </div>
-
-          <div id="inline-meta" class="doc-meta">
-            <div class="dm-inputs">
-              <span class="dm-c">©</span>
-              <input id="input-year" class="dm-year" type="text" value="2026" maxlength="10" aria-label="Year" />
-              <input id="input-holder" class="dm-holder" type="text" placeholder="Your Name or @github" maxlength="100" aria-label="Copyright holder" />
-            </div>
-            <div class="dm-right">
-              <button id="tog-search-bots" class="mini-tog" type="button" aria-pressed="false" hidden>+ Search bots</button>
-              <span id="osi-indicator" class="status-badge pure">OSI Open Source</span>
-            </div>
-          </div>
-
-          <div id="panel-code" class="doc-body">
-            <pre id="output-code" class="doc-code" tabindex="0"></pre>
-          </div>
-
-          <div id="panel-badge" class="doc-body badge-view" hidden>
-            <div class="gh-card">
-              <div class="gh-card-top">
-                <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" opacity="0.55"><path d="M2 2.5A2.5 2.5 0 0 1 4.5 0h8.75a.75.75 0 0 1 .75.75v12.5a.75.75 0 0 1-.75.75h-2.5a.75.75 0 0 1 0-1.5h1.75v-2h-8a1 1 0 0 0-.714 1.7.75.75 0 1 1-1.072 1.05A2.495 2.495 0 0 1 2 11.5Zm10.5-1h-8a1 1 0 0 0-1 1v6.708A2.486 2.486 0 0 1 4.5 9h8Z"/></svg>
-                <span id="gh-mock-owner">you</span><span>/</span><strong>your-repo</strong>
-                <span class="gh-vis">Public</span>
-              </div>
-              <a id="badge-preview-link" href="#" target="_blank" rel="noopener noreferrer">
-                <img id="badge-preview-img" src="" alt="License Badge" />
-              </a>
-            </div>
-
-            <div class="snip">
-              <span class="snip-k">MD</span>
-              <code id="badge-md" class="snip-v"></code>
-              <button id="btn-copy-md" class="snip-btn" type="button">Copy</button>
-            </div>
-            <div class="snip">
-              <span class="snip-k">HTML</span>
-              <code id="badge-html" class="snip-v"></code>
-              <button id="btn-copy-html" class="snip-btn" type="button">Copy</button>
-            </div>
-          </div>
-
-          <div class="doc-foot">
-            <div class="df-left">
-              <span id="cap-corner" class="cap-corner" hidden></span>
-            </div>
-            <div class="df-right">
-              <button id="btn-foot-vote" class="df-link" type="button">Tally choice</button>
-              <a id="share-x-link" class="df-link" href="#" target="_blank" rel="noopener noreferrer">Share ↗</a>
-            </div>
-          </div>
+    <!-- Full-Width Crisp Document Sheet Directly Below -->
+    <section id="document-section" class="doc-sheet" aria-label="Generated license document">
+      <div class="doc-head">
+        <div class="doc-tabs" role="tablist">
+          <button class="d-tab active" role="tab" aria-selected="true" data-tab="license">LICENSE</button>
+          <button class="d-tab" role="tab" aria-selected="false" data-tab="setup">Setup</button>
+          <button class="d-tab" role="tab" aria-selected="false" data-tab="badge">Badge</button>
+          <button class="d-tab" role="tab" aria-selected="false" data-tab="robots">robots.txt</button>
         </div>
-      </aside>
-    </div>
+
+        <div id="inline-meta" class="doc-meta-inline">
+          <span class="dm-c">©</span>
+          <input id="input-year" class="dm-year" type="text" value="2026" maxlength="10" aria-label="Year" />
+          <input id="input-holder" class="dm-holder" type="text" placeholder="Your Name or @github" maxlength="100" aria-label="Copyright holder" />
+          <button id="tog-search-bots" class="mini-tog" type="button" aria-pressed="false" hidden>+ Search bots</button>
+        </div>
+
+        <div class="doc-acts">
+          <span id="osi-indicator" class="osi-pill pure">OSI Open Source</span>
+          <button id="btn-copy" class="d-act d-act-dark" type="button">Copy</button>
+          <button id="btn-download" class="d-act" type="button">Save</button>
+          <button id="btn-copy-link" class="d-act" type="button">Link</button>
+          <button id="btn-stamp-card" class="d-act" type="button">Card</button>
+        </div>
+      </div>
+
+      <div id="panel-code" class="doc-body">
+        <pre id="output-code" class="doc-code" tabindex="0"></pre>
+      </div>
+
+      <div id="panel-badge" class="doc-body badge-view" hidden>
+        <div class="gh-card">
+          <div class="gh-card-top">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" opacity="0.55"><path d="M2 2.5A2.5 2.5 0 0 1 4.5 0h8.75a.75.75 0 0 1 .75.75v12.5a.75.75 0 0 1-.75.75h-2.5a.75.75 0 0 1 0-1.5h1.75v-2h-8a1 1 0 0 0-.714 1.7.75.75 0 1 1-1.072 1.05A2.495 2.495 0 0 1 2 11.5Zm10.5-1h-8a1 1 0 0 0-1 1v6.708A2.486 2.486 0 0 1 4.5 9h8Z"/></svg>
+            <span id="gh-mock-owner">you</span><span>/</span><strong>your-repo</strong>
+            <span class="gh-vis">Public</span>
+          </div>
+          <a id="badge-preview-link" href="#" target="_blank" rel="noopener noreferrer">
+            <img id="badge-preview-img" src="" alt="License Badge" />
+          </a>
+        </div>
+        <div class="snip">
+          <span class="snip-k">MD</span>
+          <code id="badge-md" class="snip-v"></code>
+          <button id="btn-copy-md" class="snip-btn" type="button">Copy</button>
+        </div>
+        <div class="snip">
+          <span class="snip-k">HTML</span>
+          <code id="badge-html" class="snip-v"></code>
+          <button id="btn-copy-html" class="snip-btn" type="button">Copy</button>
+        </div>
+      </div>
+
+      <div class="doc-foot">
+        <span id="cap-corner" class="cap-corner" hidden></span>
+        <div class="df-right">
+          <button id="btn-foot-vote" class="df-link" type="button">Tally choice</button>
+          <a id="share-x-link" class="df-link" href="#" target="_blank" rel="noopener noreferrer">Share ↗</a>
+        </div>
+      </div>
+    </section>
 
     <!-- Community Ban Rankings (Hidden when 0 votes) -->
-    <section id="stats-strip" class="card stats-strip" aria-label="Live community ban rankings" hidden>
+    <section id="stats-strip" class="stats-strip" aria-label="Live community ban rankings" hidden>
       <div class="stats-head">
         <div class="stats-l">
           <span class="stats-title">Most Excluded</span>
@@ -241,7 +213,7 @@
         </div>
         <div class="stats-r">
           <div id="stats-rising-inline" class="rising-inline"></div>
-          <button id="btn-record-bottom" class="act-btn" type="button">+ Record mine</button>
+          <button id="btn-record-bottom" class="d-act" type="button">+ Record mine</button>
         </div>
       </div>
       <div id="stats-bars" class="stats-bars"></div>
@@ -263,12 +235,12 @@
   <dialog id="card-modal" class="modal" aria-label="Share Card">
     <div class="modal-head">
       <span class="modal-t">Share Card (1200×630)</span>
-      <button id="modal-close" class="act-btn" type="button" aria-label="Close">✕</button>
+      <button id="modal-close" class="d-act" type="button" aria-label="Close">✕</button>
     </div>
     <canvas id="stamp-canvas" width="1200" height="630"></canvas>
     <div class="modal-foot">
-      <button id="btn-copy-png" class="act-btn" type="button">Copy PNG</button>
-      <button id="btn-download-png" class="act-primary" type="button">Download PNG</button>
+      <button id="btn-copy-png" class="d-act" type="button">Copy PNG</button>
+      <button id="btn-download-png" class="d-act d-act-dark" type="button">Download PNG</button>
     </div>
   </dialog>
 
