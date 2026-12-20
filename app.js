@@ -1121,28 +1121,59 @@ function drawStampCard() {
   ctx.fillText(op, opX + 18, 181);
 
   if (compact.code) {
+    const codeX = opX + opW + 20;
+    const maxCodeW = 1132 - codeX;
+    let codeSize = 58;
+    ctx.font = `700 ${codeSize}px "Space Grotesk", sans-serif`;
+    while (codeSize > 24 && ctx.measureText(compact.code).width > maxCodeW) {
+      codeSize -= 3;
+      ctx.font = `700 ${codeSize}px "Space Grotesk", sans-serif`;
+    }
     ctx.fillStyle = '#D9291C';
-    ctx.font = '700 58px "Space Grotesk", sans-serif';
-    ctx.fillText(compact.code.slice(0, 16), opX + opW + 20, 196);
+    ctx.fillText(compact.code, codeX, 196);
   }
 
   let x = 68;
   const y = 262;
-  for (const item of compact.legend.slice(0, 7)) {
-    ctx.fillStyle = '#D9291C';
+  const sortedExcluded = [...excluded].sort(
+    (a, b) => a.code.localeCompare(b.code) || a.name.localeCompare(b.name)
+  );
+  const maxTiles = sortedExcluded.length > 7 ? 6 : 7;
+  for (const entity of sortedExcluded.slice(0, maxTiles)) {
+    const ruleKey = entity.isCustom ? entity.name.toLowerCase() : entity.id;
+    const rule = getEffectiveRule(ruleKey);
+    const modeMeta = PERMISSION_MAP.get(rule.mode) || PERMISSION_MODES[0];
+
+    ctx.fillStyle = modeMeta.color;
     ctx.fillRect(x, y, 142, 142);
-    ctx.fillStyle = 'rgba(255,255,255,0.78)';
-    ctx.font = '600 13px "JetBrains Mono", monospace';
-    ctx.fillText('−', x + 14, y + 26);
+    ctx.fillStyle = 'rgba(255,255,255,0.82)';
+    ctx.font = '700 13px "JetBrains Mono", monospace';
+    ctx.fillText(modeMeta.tag, x + 14, y + 26);
     ctx.fillStyle = '#FFFFFF';
     ctx.font = '700 48px "Space Grotesk", sans-serif';
-    ctx.fillText(item.code, x + 14, y + 86);
+    ctx.fillText(entity.code, x + 14, y + 86);
     ctx.font = '600 15px "Space Grotesk", sans-serif';
-    ctx.fillText(item.name.slice(0, 14), x + 14, y + 122);
+    ctx.fillText((entity.shortName || entity.name).slice(0, 14), x + 14, y + 122);
     x += 153;
   }
 
+  if (sortedExcluded.length > maxTiles) {
+    const rem = sortedExcluded.length - maxTiles;
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(x, y, 142, 142);
+    ctx.strokeStyle = '#D9291C';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(x + 1, y + 1, 140, 140);
+    ctx.fillStyle = '#D9291C';
+    ctx.font = '700 38px "JetBrains Mono", monospace';
+    ctx.fillText(`+${rem}`, x + 18, y + 82);
+    ctx.font = '600 13px "JetBrains Mono", monospace';
+    ctx.fillStyle = '#52504A';
+    ctx.fillText(`${sortedExcluded.length} excluded`, x + 18, y + 116);
+  }
+
   ctx.strokeStyle = 'rgba(20, 20, 19, 0.14)';
+  ctx.lineWidth = 2;
   ctx.beginPath();
   ctx.moveTo(68, 504);
   ctx.lineTo(1132, 504);
@@ -1151,9 +1182,15 @@ function drawStampCard() {
   ctx.fillStyle = '#52504A';
   ctx.font = '600 18px "JetBrains Mono", monospace';
   ctx.fillText('ctannh.github.io/mit-minus', 68, 550);
+  let spdxSize = 18;
+  ctx.font = `600 ${spdxSize}px "JetBrains Mono", monospace`;
+  while (spdxSize > 11 && ctx.measureText(spdx).width > 720) {
+    spdxSize -= 1;
+    ctx.font = `600 ${spdxSize}px "JetBrains Mono", monospace`;
+  }
   ctx.fillStyle = '#141413';
   ctx.textAlign = 'right';
-  ctx.fillText(spdx.slice(0, 52), 1132, 550);
+  ctx.fillText(spdx, 1132, 550);
   ctx.textAlign = 'left';
 }
 
@@ -1171,16 +1208,24 @@ el.deployModal.addEventListener('click', (e) => {
   if (e.target === el.deployModal) el.deployModal.close();
 });
 
-el.deployGhForm.addEventListener('submit', (e) => {
+el.deployGhForm.addEventListener('submit', async (e) => {
   e.preventDefault();
   const cfg = currentConfig();
   const license = generateLicense(cfg, state.communityEntities);
-  const url = buildGitHubNewFileUrl(el.deployRepo.value, license, el.deployBranch.value || 'main');
-  if (!url) {
+  const branch = el.deployBranch.value || 'main';
+  const fullUrl = buildGitHubNewFileUrl(el.deployRepo.value, license, branch);
+  if (!fullUrl) {
     showToast('Enter owner/repo (e.g. CTanNH/my-app)');
     return;
   }
-  window.open(url, '_blank', 'noopener,noreferrer');
+  // GitHub rejects query strings above ~8KB with HTTP 414; copy LICENSE & open blank editor cleanly.
+  if (fullUrl.length > 7400) {
+    const blankUrl = buildGitHubNewFileUrl(el.deployRepo.value, '', branch, { omitValue: true });
+    await copyText(license, 'LICENSE copied — press Ctrl+V in GitHub editor');
+    window.open(blankUrl, '_blank', 'noopener,noreferrer');
+    return;
+  }
+  window.open(fullUrl, '_blank', 'noopener,noreferrer');
   showToast('Opened GitHub LICENSE commit');
 });
 

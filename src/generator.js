@@ -1035,6 +1035,16 @@ export function generateCliCommand(rawConfig, communityEntities = []) {
     const val = c.bots.length ? `${c.name}|${c.bots.join(';')}` : c.name;
     parts.push(`--custom "${val.replace(/"/g, '\\"')}"`);
   }
+  const shortRuleMode = { full: 'full', 'ai-only': 'ai', 'non-commercial': 'nc', custom: 'custom' };
+  for (const [id, rule] of Object.entries(config.entityRules || {})) {
+    if (!rule || (rule.mode === config.scope && rule.mode !== 'custom')) continue;
+    const modeFlag = shortRuleMode[rule.mode] || 'full';
+    if (rule.mode === 'custom' && rule.customText) {
+      parts.push(`--rule "${id}:${modeFlag}:${rule.customText.replace(/"/g, '\\"')}"`);
+    } else {
+      parts.push(`--rule ${id}:${modeFlag}`);
+    }
+  }
   if (config.scope === 'ai-only') parts.push('--scope ai-only');
   if (config.legalMode === 'hardened') parts.push('--hardened');
   if (config.strictTools) parts.push('--strict-tools');
@@ -1162,17 +1172,17 @@ export function buildChoiceIssueUrl(rawConfig, communityEntities = []) {
   return `${REPO_URL}/issues/new?${params.toString()}`;
 }
 
-export function buildGitHubNewFileUrl(repoSlug, licenseText, branch = 'main') {
+export function buildGitHubNewFileUrl(repoSlug, licenseText, branch = 'main', options = {}) {
   const clean = String(repoSlug || '')
     .trim()
     .replace(/^https?:\/\/github\.com\//i, '')
     .replace(/\.git$/i, '')
     .replace(/^\/+|\/+$/g, '');
   if (!/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(clean)) return '';
-  const params = new URLSearchParams({
-    filename: 'LICENSE',
-    value: licenseText
-  });
+  const params = new URLSearchParams({ filename: 'LICENSE' });
+  if (!options.omitValue && typeof licenseText === 'string' && licenseText.length > 0) {
+    params.set('value', licenseText);
+  }
   return `https://github.com/${clean}/new/${encodeURIComponent(branch)}?${params.toString()}`;
 }
 

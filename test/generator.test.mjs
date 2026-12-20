@@ -285,7 +285,7 @@ test('9+ exclusions switch to front-multiplier chemical formula (no subscripts) 
   assert.notEqual(buildSpdxId(setA), buildSpdxId(setB));
 });
 
-test('CLI prints compact MIT minus AGMO license and robots.txt', () => {
+test('CLI prints compact MIT minus AGMO license, supports --rule overrides, and lists all 40 companies cleanly', () => {
   const out = execFileSync(
     process.execPath,
     ['bin/mit-minus.mjs', '--preset', 'agmo', '--holder', 'Test User'],
@@ -294,11 +294,44 @@ test('CLI prints compact MIT minus AGMO license and robots.txt', () => {
   assert.match(out, /MIT minus AGMO License/);
   assert.match(out, /SPDX-License-Identifier: LicenseRef-MIT-minus-A-G-M-O/);
 
+  const ruleOut = execFileSync(
+    process.execPath,
+    [
+      'bin/mit-minus.mjs',
+      '--preset',
+      'agmo',
+      '--rule',
+      'google:ai',
+      '--rule',
+      'openai:custom:No Codex ingestion'
+    ],
+    { encoding: 'utf8' }
+  ).replace(/\s+/g, ' ');
+  assert.match(ruleOut, /Scope: Mixed Per-Entity Permissions/);
+  assert.match(ruleOut, /Google \[G\] \(Alphabet Inc\.\): AI Training & Scraping Excluded ONLY/);
+  assert.match(ruleOut, /OpenAI \[O\] \(OpenAI Group PBC\): Custom Condition: No Codex ingestion/);
+
+  const listOut = execFileSync(process.execPath, ['bin/mit-minus.mjs', '--list'], {
+    encoding: 'utf8'
+  });
+  assert.doesNotMatch(listOut, /undefined/);
+  assert.match(listOut, /\[Ap\] apple/);
+
   const robotsOut = execFileSync(
     process.execPath,
     ['bin/mit-minus.mjs', '--ban', 'anthropic', '--robots'],
     { encoding: 'utf8' }
   );
   assert.match(robotsOut, /User-agent: ClaudeBot/);
-  assert.match(generateCliCommand(normalizeConfig({ selectedIds: ['anthropic'] })), /--ban anthropic/);
+  const cliCmd = generateCliCommand(
+    normalizeConfig({
+      selectedIds: ['anthropic', 'google'],
+      entityRules: { google: { mode: 'ai-only' } }
+    })
+  );
+  assert.match(cliCmd, /--ban anthropic,google/);
+  assert.match(cliCmd, /--rule google:ai/);
+
+  const blankUrl = buildGitHubNewFileUrl('CTanNH/demo-repo', '', 'main', { omitValue: true });
+  assert.equal(blankUrl, 'https://github.com/CTanNH/demo-repo/new/main?filename=LICENSE');
 });

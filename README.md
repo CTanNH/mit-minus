@@ -1,11 +1,11 @@
-# MIT minus — Periodic Table of License Exclusions
+# MIT minus — `MITNC-1.0` for Any Company (Periodic Table License Builder)
 
 [![Interactive Builder](https://img.shields.io/badge/Builder-ctannh.github.io%2Fmit--minus-d9291c?style=flat-square&labelColor=141413)](https://ctannh.github.io/mit-minus/)
 [![Example: MIT minus AGMO](https://img.shields.io/badge/MIT%20minus-AGMO-d9291c?style=flat-square&labelColor=141413)](https://ctannh.github.io/mit-minus/?ban=anthropic,google,microsoft,openai)
 [![Mixed Rules Demo](https://img.shields.io/badge/Per--Company-Granular%20Rules-3730a3?style=flat-square&labelColor=141413)](https://ctannh.github.io/mit-minus/?ban=anthropic,google,microsoft,openai&rules=google:ai,microsoft:nc,openai:c:No%20Codex%20ingestion)
 [![License: MIT](https://img.shields.io/badge/Tool%20License-Pure%20MIT-147a42?style=flat-square&labelColor=141413)](./LICENSE)
 
-**Permissive license terms (`MIT`, `Apache-2.0`, `BSD-3`, `BSD-2`, `ISC`, `Unlicense`, `MPL-2.0`, or `CC-BY-4.0`) for everyone — except the companies you subtract, with per-company permissions and one-click repository deployment.**
+**`MITNC-1.0` generalized for any company and 8 open-source base licenses (`MIT`, `Apache-2.0`, `BSD-3`, `BSD-2`, `ISC`, `Unlicense`, `MPL-2.0`, `CC-BY-4.0`) — with per-company permissions and one-click repository deployment.**
 
 [`MITNC-1.0`](https://github.com/the-shop/mitnc) excluded **Anthropic, PBC** from MIT. **`mit-minus`** organizes **40 major AI labs, hyperscalers, chipmakers, data scrapers, and media platforms** into a true 2D **Periodic Table of License Exclusions**:
 
@@ -47,6 +47,9 @@ npx github:CTanNH/mit-minus --preset agmo --holder "YOUR NAME" --write
 
 # Big Five (GAFAM) on Apache-2.0 with AI-Training-Only scope (LicenseRef-Apache-2.0-minus-GAFAM-train)
 npx github:CTanNH/mit-minus --base apache-2.0 --preset gafam --scope ai-only --holder "YOUR NAME" --write
+
+# Per-company granular rules (Ban Anthropic, No AI for Google, Non-Commercial for Microsoft, custom clause for OpenAI)
+npx github:CTanNH/mit-minus --preset agmo --rule google:ai --rule microsoft:nc --rule "openai:custom:No Codex ingestion" --write
 
 # Multiple A-companies stay compact and unambiguous (Anthropic + Alibaba + Amazon + Apple -> AAlAmAp)
 npx github:CTanNH/mit-minus --ban anthropic,apple,amazon,alibaba --holder "YOUR NAME" --write
