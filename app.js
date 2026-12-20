@@ -336,7 +336,7 @@ function renderStatement(config, excluded, compact, spdx) {
     prompt.innerHTML = '<span>Click any company below — or try</span>';
     for (const quick of [
       { id: 'mitnc', label: 'MITNC' },
-      { id: 'cgmo', label: 'CGMO' },
+      { id: 'agmo', label: 'AGMO' },
       { id: 'gafam', label: 'GAFAM' }
     ]) {
       const b = document.createElement('button');
@@ -386,11 +386,16 @@ function renderStatement(config, excluded, compact, spdx) {
 
   if (isPure) {
     el.fbLetters.textContent = 'PURE';
+    el.fbSpdx.textContent = `Standard OSI ${baseInfo.spdxPure}`;
   } else {
     for (const tok of compact.tokens || []) {
       const span = document.createElement('span');
-      span.className = 'fb-char';
-      span.textContent = tok.text;
+      span.className = 'fb-tok';
+      if (tok.count && tok.count > 1) {
+        span.innerHTML = `<span class="fb-num">${tok.count}</span>${escapeHtml(tok.letter)}`;
+      } else {
+        span.textContent = tok.text;
+      }
       if (tok.ids && tok.ids.length > 0) {
         span.addEventListener('mouseenter', () => {
           for (const id of tok.ids) highlightTile(id, true);
@@ -401,9 +406,13 @@ function renderStatement(config, excluded, compact, spdx) {
       }
       el.fbLetters.appendChild(span);
     }
-  }
 
-  el.fbSpdx.textContent = spdx;
+    const names = excluded.map((e) => e.shortName || e.name);
+    el.fbSpdx.textContent =
+      compact.blocLabel ||
+      (names.length <= 4 ? names.join(' · ') : `${names.slice(0, 3).join(' · ')} +${names.length - 3}`);
+  }
+  el.formulaBadge.dataset.spdx = spdx;
 }
 
 function highlightTile(companyId, on) {
@@ -778,7 +787,8 @@ function drawStampCard() {
 // ---------- Events ----------
 
 el.formulaBadge.addEventListener('click', () => {
-  copyText(el.fbSpdx.textContent, 'Copied SPDX ID');
+  const spdx = el.formulaBadge.dataset.spdx || buildSpdxId(currentConfig(), state.communityEntities);
+  copyText(spdx, `Copied ${spdx}`);
 });
 
 el.companySearch.addEventListener('input', (e) => {

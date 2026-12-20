@@ -45,8 +45,8 @@ export const COMPANIES = [
   // Row 1: Top 3 Frontier AI
   {
     id: 'anthropic',
-    code: 'C',
-    name: 'Claude / Anthropic',
+    code: 'A',
+    name: 'Anthropic (Claude)',
     shortName: 'Anthropic',
     subtitle: 'Claude',
     category: 'frontier',
@@ -364,13 +364,13 @@ export const PRESETS = [
   {
     id: 'mitnc',
     label: 'MITNC',
-    description: 'Anthropic / Claude only → MIT \\ C',
+    description: 'Anthropic only → MIT − A',
     ids: ['anthropic']
   },
   {
-    id: 'cgmo',
-    label: 'CGMO',
-    description: 'Claude, Google, Microsoft, OpenAI → MIT \\ CGMO',
+    id: 'agmo',
+    label: 'AGMO',
+    description: 'Anthropic, Google, Microsoft, OpenAI → MIT − AGMO',
     ids: ['anthropic', 'google', 'microsoft', 'openai']
   },
   {

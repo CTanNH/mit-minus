@@ -418,9 +418,11 @@ input:focus-visible {
 .fb-letters {
   display: inline-flex;
   align-items: baseline;
+  gap: 0.24rem;
   font-family: var(--font-mono);
   font-size: 1.48rem;
   font-weight: 700;
+  letter-spacing: 0.02em;
   color: var(--red);
 }
 
@@ -429,27 +431,39 @@ input:focus-visible {
   font-size: 1.2rem;
 }
 
-.fb-char {
-  display: inline-block;
-  padding: 0 1px;
-  border-radius: 3px;
-  text-decoration: line-through;
-  text-decoration-color: var(--ink);
-  text-decoration-thickness: 2.2px;
-  transition: transform 110ms ease, background-color 110ms ease, color 110ms ease;
+.fb-tok {
+  display: inline-flex;
+  align-items: baseline;
+  padding: 0 2px;
+  border-radius: 4px;
+  transition: background-color 110ms ease, color 110ms ease, transform 110ms ease;
 }
 
-.fb-char:hover {
+.fb-tok:hover {
   background: var(--red-btn);
   color: #fff;
-  text-decoration: none;
-  transform: translateY(-2px);
+  transform: translateY(-1px);
+}
+
+.fb-tok:hover .fb-num {
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.fb-num {
+  font-size: 0.72em;
+  font-weight: 600;
+  color: var(--ink-2);
+  margin-right: 1px;
 }
 
 .fb-spdx {
-  font-family: var(--font-mono);
-  font-size: 0.72rem;
-  color: var(--ink-2);
+  font-family: var(--font-sans);
+  font-size: 0.73rem;
+  color: var(--ink-3);
+  max-width: 280px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* ---------- Aligned Two-Column Studio (0px bottom delta!) ---------- */
