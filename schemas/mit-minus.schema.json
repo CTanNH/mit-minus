@@ -1,0 +1,98 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ctannh.github.io/mit-minus/schemas/mit-minus.schema.json",
+  "title": "MIT minus Sync Configuration",
+  "description": "Declarative configuration for automated MIT minus license syncing (mit-minus sync).",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "base": {
+      "type": "string",
+      "enum": ["mit", "apache-2.0", "bsd-3", "bsd-2", "isc", "unlicense", "mpl-2.0", "cc-by-4.0"],
+      "default": "mit",
+      "description": "Base permissive or weak-copyleft license."
+    },
+    "holder": {
+      "type": "string",
+      "default": "<COPYRIGHT HOLDER>",
+      "description": "Copyright holder name printed in LICENSE."
+    },
+    "year": {
+      "type": "string",
+      "description": "Copyright year or range (e.g. 2026 or 2025-2026)."
+    },
+    "scope": {
+      "type": "string",
+      "enum": ["full", "ai-only"],
+      "default": "full",
+      "description": "Default exclusion scope for entities without an explicit per-company rule."
+    },
+    "legalMode": {
+      "type": "string",
+      "enum": ["concise", "hardened"],
+      "default": "concise",
+      "description": "Concise 1-page draft or Hardened global TDM/patent/CMI draft."
+    },
+    "subscribe": {
+      "type": "array",
+      "items": { "type": "string" },
+      "default": [],
+      "description": "Built-in feed slugs (frontier-ai, ai-scrapers, big-tech, china-ai, ai-coders, community-top-5) or custom HTTPS JSON feed URLs."
+    },
+    "exclude": {
+      "type": "array",
+      "items": { "type": "string" },
+      "default": [],
+      "description": "Always-excluded company IDs merged on top of subscribed feeds."
+    },
+    "allow": {
+      "type": "array",
+      "items": { "type": "string" },
+      "default": [],
+      "description": "Personal whitelist/veto list. Entities here are NEVER excluded even if added to a subscribed feed."
+    },
+    "custom": {
+      "type": "array",
+      "default": [],
+      "items": {
+        "oneOf": [
+          { "type": "string" },
+          {
+            "type": "object",
+            "required": ["name"],
+            "properties": {
+              "name": { "type": "string" },
+              "bots": { "type": "array", "items": { "type": "string" } }
+            }
+          }
+        ]
+      }
+    },
+    "rules": {
+      "type": "object",
+      "description": "Per-company granular permissions (overrides default scope and feed rules).",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["mode"],
+        "properties": {
+          "mode": { "type": "string", "enum": ["full", "ai-only", "non-commercial", "custom"] },
+          "customText": { "type": "string", "maxLength": 240 }
+        }
+      }
+    },
+    "files": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": ["LICENSE", "AGENTS.md", ".well-known/tdmrep.json", "robots.txt"]
+      },
+      "default": ["LICENSE"],
+      "description": "Repository files kept automatically in sync."
+    },
+    "strictTools": { "type": "boolean", "default": false },
+    "includeTdm": { "type": "boolean", "default": true },
+    "blockSearchBots": { "type": "boolean", "default": false },
+    "githubCarveout": { "type": "boolean" }
+  }
+}

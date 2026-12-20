@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "id": "ai-coders",
+  "name": "AI Coding Agents & IDEs",
+  "description": "Major closed-source AI coding agents, autocomplete platforms, and AI-native IDE companies.",
+  "updatedAt": "2026-12-20T00:00:00Z",
+  "entities": ["anthropic", "cursor", "microsoft", "openai", "windsurf"],
+  "rules": {},
+  "entries": [
+    { "id": "anthropic", "addedAt": "2026-12-20", "reason": "Claude Code autonomous coding agent." },
+    { "id": "openai", "addedAt": "2026-12-20", "reason": "Codex coding models and agents." },
+    { "id": "microsoft", "addedAt": "2026-12-20", "reason": "GitHub Copilot coding platform." },
+    { "id": "cursor", "addedAt": "2026-12-20", "reason": "Cursor AI IDE (Anysphere, Inc.)." },
+    { "id": "windsurf", "addedAt": "2026-12-20", "reason": "Windsurf AI IDE (formerly Codeium)." }
+  ]
+}

@@ -1,9 +1,11 @@
 #!/usr/bin/env node
 /**
- * MIT minus CLI — Periodic Table License Exclusion Generator
+ * MIT minus CLI — Periodic Table License Generator + Automated Feed Sync Engine
  * Usage:
  *   npx github:CTanNH/mit-minus --ban anthropic,google,microsoft,openai --holder "Jane Doe" --write
- *   npx github:CTanNH/mit-minus --preset agmo --rule google:ai --rule microsoft:nc --write
+ *   npx github:CTanNH/mit-minus init --subscribe frontier-ai --holder "Jane Doe" --workflow
+ *   npx github:CTanNH/mit-minus sync --write
+ *   npx github:CTanNH/mit-minus feeds
  */
 
 import fs from 'node:fs';
@@ -18,13 +20,19 @@ import {
   generateRobotsTxt,
   normalizeConfig
 } from '../src/generator.js';
+import {
+  classifyFeedSpec,
+  generateRepoConfigJson,
+  generateSyncWorkflow,
+  OFFICIAL_FEEDS,
+  resolveSyncPlan
+} from '../src/sync.js';
+
+const PACKAGE_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 function loadCommunityEntities() {
   try {
-    const file = path.resolve(
-      path.dirname(fileURLToPath(import.meta.url)),
-      '../data/community-entities.json'
-    );
+    const file = path.join(PACKAGE_ROOT, 'data/community-entities.json');
     if (!fs.existsSync(file)) return [];
     const parsed = JSON.parse(fs.readFileSync(file, 'utf8'));
     return Array.isArray(parsed.entities) ? parsed.entities : [];
@@ -51,22 +59,25 @@ function printHelp() {
   const baseIds = BASE_LICENSES.map((b) => b.id).join(', ');
   const companyIds = allCompanies.map((c) => `${c.id}(${c.code})`).join(', ');
   const presetIds = PRESETS.map((p) => p.id).join(', ');
+  const feedIds = OFFICIAL_FEEDS.map((f) => f.id).join(', ');
   console.log(`
-MIT minus — MITNC-1.0 generalized for 40 companies & 8 base licenses.
+MIT minus — MITNC-1.0 generalized for 40 companies, 8 base licenses & automated feed syncing.
 
 Usage:
-  mit-minus [options]
+  mit-minus [options]                   Generate LICENSE / robots.txt / badge directly
+  mit-minus init [options]              Scaffold mit-minus.json (+ optional GitHub Action)
+  mit-minus sync [options]              Sync LICENSE files from mit-minus.json & subscribed feeds
+  mit-minus feeds                       List official subscribable blocklist feeds
 
-Options:
+Generator / Init Options:
   --base <license>          Base license: ${baseIds} (default: mit)
   --ban <ids>               Comma-separated company IDs (e.g. anthropic,google,microsoft,openai)
   --preset <name>           Apply a preset (${presetIds})
   --rule <id:mode[:text]>   Per-company rule override (repeatable), modes: full|ai|nc|custom
-                            e.g. --rule google:ai --rule openai:custom:"No Codex ingestion"
   --custom <name[|bots]>    Subtract a custom entity (repeatable), e.g. "Acme AI|AcmeBot"
   --scope <mode>            Default scope: "full" (default) or "ai-only" (-train SPDX suffix)
   --hardened                Use Hardened legal draft (global TDM JP/SG/US, patents, CMI/RMI)
-  --strict-tools            Also disallow processing via excluded AI models/agents (e.g. Claude Code)
+  --strict-tools            Also disallow processing via excluded AI models/agents
   --holder <name>           Copyright holder name
   --year <yyyy>             Copyright year (default: current year)
   --no-tdm                  Omit EU Directive 2019/790 Art. 4(3) TDM opt-out clause
@@ -75,10 +86,21 @@ Options:
   --no-github-carveout      Disable Platform Hosting Carve-Out
   --robots                  Print robots.txt instead of LICENSE (or write both with --write)
   --badge                   Print Markdown Shields.io badge
-  --write                   Write LICENSE (and robots.txt if --robots) to current directory
-  --out <dir>               Output directory for --write (default: .)
-  --list                    List all 40 company IDs, Periodic Table symbols, blocs, and presets
-  -h, --help                Show this help message
+  --write                   Write LICENSE (and robots.txt if --robots) to output directory
+  --out <dir>               Output directory (default: .)
+  --list                    List all 40 companies, base licenses, blocs, and presets
+
+Sync / Init Options:
+  --subscribe <feeds>       Comma-separated feed slugs (${feedIds}) or https:// URLs
+  --allow <ids>             Personal whitelist/veto IDs (never excluded even if added by a feed)
+  --files <list>            Files to keep synced (LICENSE,AGENTS.md,.well-known/tdmrep.json,robots.txt)
+  --workflow                Also write .github/workflows/mit-minus-sync.yml (with init)
+  --mode <pr|direct>        Workflow update mode: "pr" (default, Dependabot-style) or "direct"
+  --schedule <weekly|daily> Workflow schedule (default: weekly)
+  --config <path>           Config path for sync (default: mit-minus.json)
+  --check                   Exit code 2 if license files are out of date (CI check mode)
+  --local-feeds             Resolve official feeds from bundled local feeds/ directory
+  --pr-meta <path>          Write PR metadata JSON for GitHub Actions automation
 
 Companies (ID + Periodic Table symbol):
   ${companyIds}
@@ -103,21 +125,39 @@ function parseRuleArg(spec) {
 }
 
 function parseArgs(argv) {
+  let command = 'generate';
+  let startIndex = 0;
+  if (argv[0] && ['sync', 'init', 'feeds'].includes(argv[0])) {
+    command = argv[0];
+    startIndex = 1;
+  }
+
   const raw = {
     selectedIds: [],
     customEntities: [],
     entityRules: {}
   };
   const flags = {
+    command,
     write: false,
     robots: false,
     badge: false,
     list: false,
     help: false,
+    check: false,
+    localFeeds: false,
+    workflow: false,
+    mode: 'pr',
+    schedule: 'weekly',
+    configPath: 'mit-minus.json',
+    prMetaPath: '',
+    subscribe: [],
+    allow: [],
+    files: [],
     outDir: '.'
   };
 
-  for (let i = 0; i < argv.length; i++) {
+  for (let i = startIndex; i < argv.length; i++) {
     const arg = argv[i];
     const next = () => {
       if (i + 1 >= argv.length) {
@@ -215,6 +255,54 @@ function parseArgs(argv) {
       case '--write':
         flags.write = true;
         break;
+      case '--dry-run':
+        flags.write = false;
+        break;
+      case '--check':
+        flags.check = true;
+        break;
+      case '--local-feeds':
+        flags.localFeeds = true;
+        break;
+      case '--workflow':
+        flags.workflow = true;
+        break;
+      case '--mode':
+        flags.mode = next().trim().toLowerCase();
+        break;
+      case '--schedule':
+        flags.schedule = next().trim().toLowerCase();
+        break;
+      case '--config':
+        flags.configPath = next();
+        break;
+      case '--pr-meta':
+        flags.prMetaPath = next();
+        break;
+      case '--subscribe':
+        flags.subscribe.push(
+          ...next()
+            .split(',')
+            .map((s) => s.trim())
+            .filter(Boolean)
+        );
+        break;
+      case '--allow':
+        flags.allow.push(
+          ...next()
+            .split(',')
+            .map((s) => s.trim().toLowerCase())
+            .filter(Boolean)
+        );
+        break;
+      case '--files':
+        flags.files.push(
+          ...next()
+            .split(',')
+            .map((s) => s.trim())
+            .filter(Boolean)
+        );
+        break;
       case '--out':
         flags.outDir = next();
         break;
@@ -226,11 +314,203 @@ function parseArgs(argv) {
   return { raw, flags };
 }
 
-try {
+async function fetchJsonWithTimeout(url, timeoutMs = 10000) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const res = await fetch(url, {
+      signal: controller.signal,
+      headers: { Accept: 'application/json', 'User-Agent': 'mit-minus-sync-cli' }
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status} fetching ${url}`);
+    return await res.json();
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function loadSubscribedFeeds(subscribeList, configDir, preferLocal) {
+  const loaded = new Map();
+  for (const spec of subscribeList) {
+    const info = classifyFeedSpec(spec);
+    if (info.kind === 'local') {
+      const resolved = path.resolve(configDir, info.path);
+      if (!fs.existsSync(resolved)) {
+        throw new Error(`Local feed file not found: ${resolved}`);
+      }
+      loaded.set(spec, JSON.parse(fs.readFileSync(resolved, 'utf8')));
+      continue;
+    }
+    if (info.kind === 'official') {
+      const bundledPath = path.join(PACKAGE_ROOT, 'feeds', `${info.slug}.json`);
+      if (preferLocal) {
+        loaded.set(spec, JSON.parse(fs.readFileSync(bundledPath, 'utf8')));
+        continue;
+      }
+      try {
+        loaded.set(spec, await fetchJsonWithTimeout(info.url));
+      } catch (err) {
+        if (fs.existsSync(bundledPath)) {
+          console.error(`Warning: failed to fetch ${info.url} (${err.message}); using bundled feed.`);
+          loaded.set(spec, JSON.parse(fs.readFileSync(bundledPath, 'utf8')));
+        } else {
+          throw err;
+        }
+      }
+      continue;
+    }
+    // Custom remote HTTPS feed URL
+    loaded.set(spec, await fetchJsonWithTimeout(info.url));
+  }
+  return loaded;
+}
+
+async function runSyncCommand(flags) {
+  const outDir = path.resolve(flags.outDir);
+  const configPath = path.isAbsolute(flags.configPath)
+    ? flags.configPath
+    : path.resolve(outDir, flags.configPath);
+
+  if (!fs.existsSync(configPath)) {
+    throw new Error(
+      `Config file not found: ${configPath}\nRun "mit-minus init --subscribe frontier-ai --workflow" to create one.`
+    );
+  }
+
+  const repoConfig = JSON.parse(fs.readFileSync(configPath, 'utf8'));
+  const subscribeList = Array.isArray(repoConfig.subscribe) ? repoConfig.subscribe : [];
+  const loadedFeeds = await loadSubscribedFeeds(
+    subscribeList,
+    path.dirname(configPath),
+    flags.localFeeds
+  );
+
+  const candidateFiles = ['LICENSE', 'AGENTS.md', '.well-known/tdmrep.json', 'robots.txt'];
+  const existingFiles = {};
+  for (const rel of candidateFiles) {
+    const fp = path.join(outDir, rel);
+    if (fs.existsSync(fp)) {
+      existingFiles[rel] = fs.readFileSync(fp, 'utf8');
+    }
+  }
+
+  const plan = resolveSyncPlan(repoConfig, loadedFeeds, communityEntities, existingFiles);
+
+  if (flags.prMetaPath) {
+    const metaPath = path.resolve(outDir, flags.prMetaPath);
+    fs.mkdirSync(path.dirname(metaPath), { recursive: true });
+    fs.writeFileSync(
+      metaPath,
+      JSON.stringify(
+        {
+          changed: plan.hasChanges,
+          branch: 'mit-minus/sync',
+          equation: plan.equation,
+          spdx: plan.spdx,
+          changedFiles: plan.changedFiles,
+          added: plan.added,
+          removed: plan.removed,
+          vetoed: plan.vetoed,
+          title: plan.prTitle,
+          body: plan.prBody
+        },
+        null,
+        2
+      ) + '\n',
+      'utf8'
+    );
+  }
+
+  if (!plan.hasChanges) {
+    console.log(`Up to date (${plan.equation} | ${plan.spdx}).`);
+    return;
+  }
+
+  if (flags.write) {
+    for (const rel of plan.changedFiles) {
+      const target = path.join(outDir, rel);
+      fs.mkdirSync(path.dirname(target), { recursive: true });
+      fs.writeFileSync(target, plan.generatedFiles[rel], 'utf8');
+      console.log(`Updated ${rel}`);
+    }
+    console.log(`Synced to ${plan.equation} (${plan.spdx}).`);
+    if (plan.vetoed.length > 0) {
+      console.log(`Allowlist veto respected: ${plan.vetoed.join(', ')}`);
+    }
+    return;
+  }
+
+  console.log(`Sync diff detected -> ${plan.equation} (${plan.spdx})`);
+  console.log(`Files to update: ${plan.changedFiles.join(', ')}`);
+  if (plan.added.length > 0) {
+    console.log(`  + Added: ${plan.added.map((a) => `${a.name} [${a.code}]`).join(', ')}`);
+  }
+  if (plan.removed.length > 0) {
+    console.log(`  - Removed: ${plan.removed.map((r) => `${r.name} [${r.code}]`).join(', ')}`);
+  }
+  if (plan.vetoed.length > 0) {
+    console.log(`  ✓ Allowlist vetoed: ${plan.vetoed.join(', ')}`);
+  }
+  if (flags.check) {
+    process.exit(2);
+  }
+  console.log('Re-run with --write to apply updates.');
+}
+
+function runInitCommand(raw, flags) {
+  const outDir = path.resolve(flags.outDir);
+  fs.mkdirSync(outDir, { recursive: true });
+  const cfg = normalizeConfig(raw, communityEntities);
+  const configJson = generateRepoConfigJson(cfg, {
+    subscribe: flags.subscribe,
+    allow: flags.allow,
+    files: flags.files.length ? flags.files : undefined
+  });
+
+  const configPath = path.join(outDir, 'mit-minus.json');
+  fs.writeFileSync(configPath, configJson, 'utf8');
+  console.log(`Wrote ${configPath}`);
+
+  if (flags.workflow) {
+    const wfPath = path.join(outDir, '.github', 'workflows', 'mit-minus-sync.yml');
+    fs.mkdirSync(path.dirname(wfPath), { recursive: true });
+    fs.writeFileSync(
+      wfPath,
+      generateSyncWorkflow({ mode: flags.mode, schedule: flags.schedule }),
+      'utf8'
+    );
+    console.log(`Wrote ${wfPath} (mode=${flags.mode}, schedule=${flags.schedule})`);
+  }
+
+  console.log('Next: run "npx github:CTanNH/mit-minus sync --write" to sync LICENSE now.');
+}
+
+async function main() {
   const { raw, flags } = parseArgs(process.argv.slice(2));
 
   if (flags.help) {
     printHelp();
+    process.exit(0);
+  }
+
+  if (flags.command === 'feeds') {
+    console.log('Official Subscribable License Feeds:');
+    for (const f of OFFICIAL_FEEDS) {
+      console.log(
+        `  ${f.id.padEnd(18)} ${f.name.padEnd(30)} (${f.defaultEntities.length} entities) — ${f.description}`
+      );
+    }
+    console.log('\nYou can also subscribe to any custom https:// JSON feed URL in mit-minus.json.');
+    process.exit(0);
+  }
+
+  if (flags.command === 'init') {
+    runInitCommand(raw, flags);
+    process.exit(0);
+  }
+
+  if (flags.command === 'sync') {
+    await runSyncCommand(flags);
     process.exit(0);
   }
 
@@ -287,8 +567,10 @@ try {
   } else {
     console.log(licenseText);
   }
-} catch (err) {
+}
+
+main().catch((err) => {
   console.error(`Error: ${err.message}`);
   console.error('Run with --help for usage.');
   process.exit(1);
-}
+});

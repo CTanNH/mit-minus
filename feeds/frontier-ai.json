@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "id": "frontier-ai",
+  "name": "Frontier Closed AI Labs",
+  "description": "Major closed-weight frontier AI labs whose models train on public code while restricting public research or open weights.",
+  "updatedAt": "2026-12-20T00:00:00Z",
+  "entities": ["anthropic", "google", "microsoft", "openai"],
+  "rules": {},
+  "entries": [
+    {
+      "id": "anthropic",
+      "addedAt": "2026-12-18",
+      "reason": "Expanded AI research safeguards blocking public LLM pretraining research while keeping internal research models unrestricted (catalyst for MITNC-1.0).",
+      "source": "https://github.com/the-shop/mitnc"
+    },
+    {
+      "id": "openai",
+      "addedAt": "2026-12-20",
+      "reason": "Closed-weight frontier model developer operating GPTBot and Codex/GPT training pipelines.",
+      "source": "https://platform.openai.com/docs/bots"
+    },
+    {
+      "id": "google",
+      "addedAt": "2026-12-20",
+      "reason": "Closed-weight frontier model developer (Gemini / DeepMind) operating Google-Extended training ingestion.",
+      "source": "https://developers.google.com/search/docs/crawling-indexing/google-common-crawlers"
+    },
+    {
+      "id": "microsoft",
+      "addedAt": "2026-12-20",
+      "reason": "Closed-weight AI & Copilot platform operator (automatic GitHub Hosting Carve-Out remains active by default).",
+      "source": "https://github.com/CTanNH/mit-minus"
+    }
+  ]
+}

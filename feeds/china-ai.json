@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "id": "china-ai",
+  "name": "China AI Labs",
+  "description": "Major Chinese frontier AI model labs and tech conglomerates.",
+  "updatedAt": "2026-12-20T00:00:00Z",
+  "entities": ["alibaba", "bytedance", "deepseek", "minimax", "moonshot", "tencent", "zhipu"],
+  "rules": {},
+  "entries": [
+    { "id": "tencent", "addedAt": "2026-12-20", "reason": "Hunyuan foundation models." },
+    { "id": "bytedance", "addedAt": "2026-12-20", "reason": "Doubao / Seed models and Bytespider crawler." },
+    { "id": "alibaba", "addedAt": "2026-12-20", "reason": "Qwen foundation models and Alibaba Cloud." },
+    { "id": "deepseek", "addedAt": "2026-12-20", "reason": "DeepSeek-R1 / V3 reasoning models." },
+    { "id": "moonshot", "addedAt": "2026-12-20", "reason": "Kimi foundation models." },
+    { "id": "zhipu", "addedAt": "2026-12-20", "reason": "GLM / ChatGLM foundation models." },
+    { "id": "minimax", "addedAt": "2026-12-20", "reason": "MiniMax / Hailuo multimodal models." }
+  ]
+}

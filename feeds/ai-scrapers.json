@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "id": "ai-scrapers",
+  "name": "Major AI Crawlers & Scrapers",
+  "description": "Organizations operating documented AI training crawlers or public web datasets used for foundation-model pretraining.",
+  "updatedAt": "2026-12-20T00:00:00Z",
+  "entities": [
+    "amazon",
+    "anthropic",
+    "apple",
+    "bytedance",
+    "commoncrawl",
+    "google",
+    "meta",
+    "openai",
+    "perplexity"
+  ],
+  "rules": {},
+  "entries": [
+    { "id": "openai", "addedAt": "2026-12-20", "reason": "Operates GPTBot training crawler." },
+    { "id": "anthropic", "addedAt": "2026-12-20", "reason": "Operates ClaudeBot / anthropic-ai training crawlers." },
+    { "id": "google", "addedAt": "2026-12-20", "reason": "Operates Google-Extended AI training opt-out token." },
+    { "id": "meta", "addedAt": "2026-12-20", "reason": "Operates Meta-ExternalAgent training crawler." },
+    { "id": "bytedance", "addedAt": "2026-12-20", "reason": "Operates Bytespider training crawler." },
+    { "id": "apple", "addedAt": "2026-12-20", "reason": "Operates Applebot-Extended AI training token." },
+    { "id": "amazon", "addedAt": "2026-12-20", "reason": "Operates Amazonbot crawler." },
+    { "id": "perplexity", "addedAt": "2026-12-20", "reason": "Operates PerplexityBot crawler." },
+    { "id": "commoncrawl", "addedAt": "2026-12-20", "reason": "Operates CCBot web corpus widely ingested into LLM pretraining sets." }
+  ]
+}

@@ -289,14 +289,18 @@
     </div>
   </div>
 
-  <!-- 1-Click Deploy to Project Modal -->
-  <dialog id="deploy-modal" class="modal" aria-label="Deploy to project">
+  <!-- 1-Click Deploy & Auto-Sync Bot Modal -->
+  <dialog id="deploy-modal" class="modal modal-deploy" aria-label="Deploy and Auto-Sync">
     <div class="modal-head">
-      <span class="modal-t">⚡ One-Click Deploy</span>
+      <div class="dep-tabs" role="tablist">
+        <button class="dep-tab active" type="button" role="tab" aria-selected="true" data-dep-tab="instant">⚡ Instant Deploy</button>
+        <button class="dep-tab" type="button" role="tab" aria-selected="false" data-dep-tab="sync">↻ Auto-Sync Bot</button>
+      </div>
       <button id="deploy-close" class="d-act" type="button">✕</button>
     </div>
 
-    <div class="dep-stack">
+    <!-- Tab 1: Instant Deploy -->
+    <div id="dep-panel-instant" class="dep-stack">
       <div class="dep-card">
         <div class="dep-h">
           <strong>1 · Direct Commit to GitHub Repo</strong>
@@ -314,6 +318,10 @@
           <strong>2 · Download Ready-to-Drop Repo Kit (.zip)</strong>
           <small>LICENSE · AGENTS.md · .well-known/tdmrep.json · robots.txt · SETUP.md</small>
         </div>
+        <label class="dep-check">
+          <input id="chk-zip-sync" type="checkbox" checked />
+          <span>Also bundle <code>mit-minus.json</code> + Auto-Sync GitHub Action</span>
+        </label>
         <button id="btn-deploy-zip" class="va-primary" type="button">Download .zip Kit</button>
       </div>
 
@@ -325,6 +333,51 @@
         <div class="dep-cli-row">
           <code id="deploy-cli-code"></code>
           <button id="btn-deploy-cli" class="d-act" type="button">Copy</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab 2: Auto-Sync Bot (Dependabot + Subscribable Filter Lists for LICENSE) -->
+    <div id="dep-panel-sync" class="dep-stack" hidden>
+      <div class="dep-card">
+        <div class="dep-h">
+          <strong>Subscribe to Live Blocklist Feeds</strong>
+          <small>Like Dependabot + uBlock filter lists — edit one feed, sync all your repos via PR</small>
+        </div>
+        <div id="sync-feeds-grid" class="sync-feeds"></div>
+        <div class="dep-gh-row">
+          <input id="sync-custom-feed" type="url" placeholder="Optional custom feed URL (https://raw.githubusercontent.com/you/banlist/main/feed.json)" />
+        </div>
+        <div class="sync-opts-row">
+          <div class="seg" role="group" aria-label="Sync mode">
+            <button id="sync-mode-pr" class="seg-b active" type="button">Open PR (Safe)</button>
+            <button id="sync-mode-direct" class="seg-b" type="button">Direct Commit</button>
+          </div>
+          <div class="seg" role="group" aria-label="Sync cadence">
+            <button id="sync-sched-weekly" class="seg-b active" type="button">Weekly</button>
+            <button id="sync-sched-daily" class="seg-b" type="button">Daily</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="dep-card">
+        <div class="sync-file-head">
+          <div class="sync-file-tabs">
+            <button class="sf-tab active" type="button" data-sync-file="config">mit-minus.json</button>
+            <button class="sf-tab" type="button" data-sync-file="workflow">.github/workflows/mit-minus-sync.yml</button>
+          </div>
+          <button id="btn-sync-copy-file" class="d-act" type="button">Copy file</button>
+        </div>
+        <pre id="sync-file-preview" class="sync-pre"></pre>
+      </div>
+
+      <div class="dep-card">
+        <div class="sync-foot-acts">
+          <button id="btn-sync-zip" class="va-primary" type="button">Download Auto-Sync .zip</button>
+          <div class="dep-cli-row sync-init-cli">
+            <code id="sync-init-code"></code>
+            <button id="btn-sync-init-copy" class="d-act" type="button">Copy</button>
+          </div>
         </div>
       </div>
     </div>

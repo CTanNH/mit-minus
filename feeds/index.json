@@ -1,0 +1,50 @@
+{
+  "version": 1,
+  "updatedAt": "2026-12-20T00:00:00Z",
+  "baseUrl": "https://raw.githubusercontent.com/CTanNH/mit-minus/main/feeds",
+  "feeds": [
+    {
+      "id": "frontier-ai",
+      "name": "Frontier Closed AI Labs",
+      "description": "Major closed-weight frontier AI labs (Anthropic, OpenAI, Google, Microsoft).",
+      "file": "frontier-ai.json",
+      "count": 4
+    },
+    {
+      "id": "ai-scrapers",
+      "name": "Major AI Crawlers & Scrapers",
+      "description": "Entities operating large-scale web crawlers and AI training ingestion pipelines.",
+      "file": "ai-scrapers.json",
+      "count": 9
+    },
+    {
+      "id": "big-tech",
+      "name": "Mega-Cap Tech (MAG7)",
+      "description": "Magnificent 7 hyperscalers & platform conglomerates.",
+      "file": "big-tech.json",
+      "count": 7
+    },
+    {
+      "id": "china-ai",
+      "name": "China AI Labs",
+      "description": "Major Chinese frontier AI labs & tech giants.",
+      "file": "china-ai.json",
+      "count": 7
+    },
+    {
+      "id": "ai-coders",
+      "name": "AI Coding Agents & IDEs",
+      "description": "Closed AI coding tools, IDE wrappers, and hosted coding agents.",
+      "file": "ai-coders.json",
+      "count": 5
+    },
+    {
+      "id": "community-top-5",
+      "name": "Community Top 5 (Live)",
+      "description": "Auto-updated every 6h from live developer ban statistics in data/stats.json.",
+      "file": "community-top-5.json",
+      "count": 5,
+      "dynamic": true
+    }
+  ]
+}

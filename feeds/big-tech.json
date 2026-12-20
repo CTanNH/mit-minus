@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "id": "big-tech",
+  "name": "Mega-Cap Tech (MAG7)",
+  "description": "The seven largest mega-cap technology and cloud conglomerates (Apple, Amazon, Google, Meta, Microsoft, NVIDIA, Tesla).",
+  "updatedAt": "2026-12-20T00:00:00Z",
+  "entities": ["amazon", "apple", "google", "meta", "microsoft", "nvidia", "tesla"],
+  "rules": {},
+  "entries": [
+    { "id": "apple", "addedAt": "2026-12-20", "reason": "MAG7 member ($3.5T+ mega-cap platform)." },
+    { "id": "nvidia", "addedAt": "2026-12-20", "reason": "MAG7 member ($3.2T+ AI silicon leader)." },
+    { "id": "microsoft", "addedAt": "2026-12-20", "reason": "MAG7 member ($3.1T+ cloud & Copilot hyperscaler)." },
+    { "id": "google", "addedAt": "2026-12-20", "reason": "MAG7 member ($2.3T+ Alphabet / DeepMind hyperscaler)." },
+    { "id": "amazon", "addedAt": "2026-12-20", "reason": "MAG7 member ($2.2T+ AWS hyperscaler)." },
+    { "id": "meta", "addedAt": "2026-12-20", "reason": "MAG7 member ($1.6T+ social & AI platform)." },
+    { "id": "tesla", "addedAt": "2026-12-20", "reason": "MAG7 member ($1.1T+ autonomy & robotics AI)." }
+  ]
+}

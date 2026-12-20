@@ -1,13 +1,13 @@
 {
   "name": "mit-minus",
-  "version": "1.1.0",
-  "description": "The MIT License, minus the companies you check off (MIT \\ CGMO, MIT \\ GAFAM, MIT \\ MAG7). Interactive license & AI-crawler generator with live community ban statistics and auto-promoted exclusions.",
+  "version": "1.2.0",
+  "description": "MITNC-1.0 for any company: 40-company Periodic Table license builder for 8 base licenses, per-company granular rules, 1-click deploy & Dependabot-style subscribable license feed auto-sync.",
   "type": "module",
   "bin": {
     "mit-minus": "./bin/mit-minus.mjs"
   },
   "scripts": {
-    "test": "node --test test/generator.test.mjs",
+    "test": "node --test test/generator.test.mjs test/sync.test.mjs",
     "cli": "node bin/mit-minus.mjs",
     "stats": "node scripts/aggregate-stats.mjs"
   },

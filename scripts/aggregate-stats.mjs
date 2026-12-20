@@ -588,6 +588,38 @@ if (isDirectRun) {
       ) + '\n',
       'utf8'
     );
+
+    // Keep live feeds/community-top-5.json synchronized whenever telemetry has >= 5 samples
+    const feedsDir = path.resolve(opts.dataDir, '../feeds');
+    if (result.stats.totalSamples >= 5 && fs.existsSync(feedsDir)) {
+      const top5 = Object.entries(result.stats.entities || {})
+        .sort((a, b) => a[1].rank - b[1].rank)
+        .slice(0, 5);
+      if (top5.length > 0) {
+        const feedPayload = {
+          version: 1,
+          id: 'community-top-5',
+          name: 'Community Top 5 (Live)',
+          description:
+            'Automatically synchronized every 6 hours from the 5 most excluded entities in data/stats.json.',
+          updatedAt: result.stats.updatedAt,
+          dynamic: true,
+          entities: top5.map(([id]) => id),
+          rules: {},
+          entries: top5.map(([id, info]) => ({
+            id,
+            addedAt: result.stats.updatedAt.slice(0, 10),
+            reason: `Ranked #${info.rank} in community telemetry (${info.percent}%, ${info.count}/${result.stats.totalSamples} samples).`,
+            source: 'https://github.com/CTanNH/mit-minus/blob/main/data/stats.json'
+          }))
+        };
+        fs.writeFileSync(
+          path.join(feedsDir, 'community-top-5.json'),
+          JSON.stringify(feedPayload, null, 2) + '\n',
+          'utf8'
+        );
+      }
+    }
     console.log(
       `Updated ${statsPath} (${result.stats.totalSamples} samples, ${result.newlyPromoted.length} newly promoted).`
     );

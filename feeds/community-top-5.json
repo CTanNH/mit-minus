@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "id": "community-top-5",
+  "name": "Community Top 5 (Live)",
+  "description": "Automatically synchronized every 6 hours from the 5 most excluded entities in data/stats.json.",
+  "updatedAt": "2026-12-20T00:00:00Z",
+  "dynamic": true,
+  "entities": ["anthropic", "openai", "google", "microsoft", "meta"],
+  "rules": {},
+  "entries": [
+    { "id": "anthropic", "addedAt": "2026-12-20", "reason": "Seeded default until community telemetry reaches 5 recorded samples." },
+    { "id": "openai", "addedAt": "2026-12-20", "reason": "Seeded default until community telemetry reaches 5 recorded samples." },
+    { "id": "google", "addedAt": "2026-12-20", "reason": "Seeded default until community telemetry reaches 5 recorded samples." },
+    { "id": "microsoft", "addedAt": "2026-12-20", "reason": "Seeded default until community telemetry reaches 5 recorded samples." },
+    { "id": "meta", "addedAt": "2026-12-20", "reason": "Seeded default until community telemetry reaches 5 recorded samples." }
+  ]
+}

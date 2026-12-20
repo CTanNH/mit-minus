@@ -32,6 +32,12 @@ import {
   sumValuationB
 } from './src/generator.js';
 import { BRAND_VISUALS, FALLBACK_SVG } from './src/icons.js';
+import {
+  generateInitCliCommand,
+  generateRepoConfigJson,
+  generateSyncWorkflow,
+  OFFICIAL_FEEDS
+} from './src/sync.js';
 import { createZipBlob } from './src/zip.js';
 
 const RAW_DATA_BASE =
@@ -145,15 +151,31 @@ const el = {
   rpRemove: document.getElementById('rp-remove'),
   rpDone: document.getElementById('rp-done'),
   rpClose: document.getElementById('rp-close'),
-  // 1-Click Deploy Modal
+  // 1-Click Deploy & Auto-Sync Modal
   deployModal: document.getElementById('deploy-modal'),
   deployClose: document.getElementById('deploy-close'),
+  deployTabs: [...document.querySelectorAll('.dep-tab')],
+  depPanelInstant: document.getElementById('dep-panel-instant'),
+  depPanelSync: document.getElementById('dep-panel-sync'),
   deployGhForm: document.getElementById('deploy-gh-form'),
   deployRepo: document.getElementById('deploy-repo'),
   deployBranch: document.getElementById('deploy-branch'),
+  chkZipSync: document.getElementById('chk-zip-sync'),
   btnDeployZip: document.getElementById('btn-deploy-zip'),
   deployCliCode: document.getElementById('deploy-cli-code'),
   btnDeployCli: document.getElementById('btn-deploy-cli'),
+  syncFeedsGrid: document.getElementById('sync-feeds-grid'),
+  syncCustomFeed: document.getElementById('sync-custom-feed'),
+  syncModePr: document.getElementById('sync-mode-pr'),
+  syncModeDirect: document.getElementById('sync-mode-direct'),
+  syncSchedWeekly: document.getElementById('sync-sched-weekly'),
+  syncSchedDaily: document.getElementById('sync-sched-daily'),
+  syncFileTabs: [...document.querySelectorAll('.sf-tab')],
+  syncFilePreview: document.getElementById('sync-file-preview'),
+  btnSyncCopyFile: document.getElementById('btn-sync-copy-file'),
+  btnSyncZip: document.getElementById('btn-sync-zip'),
+  syncInitCode: document.getElementById('sync-init-code'),
+  btnSyncInitCopy: document.getElementById('btn-sync-init-copy'),
   // Catalog & Poster Modals
   catalogModal: document.getElementById('catalog-modal'),
   catalogSearch: document.getElementById('catalog-search'),
@@ -1223,18 +1245,152 @@ function drawStampCard() {
   ctx.textAlign = 'left';
 }
 
-// ---------- 1-Click Deploy Actions ----------
+// ---------- 1-Click Deploy & Auto-Sync Bot Actions ----------
 
-function openDeployModal() {
+const syncUi = {
+  tab: 'instant',
+  fileTab: 'config',
+  feeds: new Set(['frontier-ai']),
+  customUrl: '',
+  mode: 'pr',
+  schedule: 'weekly'
+};
+
+function getActiveSyncSubscriptions() {
+  const subs = [...syncUi.feeds];
+  const custom = syncUi.customUrl.trim();
+  if (/^https:\/\//i.test(custom)) subs.push(custom);
+  return subs;
+}
+
+function renderSyncModalState() {
+  const cfg = currentConfig();
+  const subs = getActiveSyncSubscriptions();
+  const opts = { subscribe: subs, mode: syncUi.mode, schedule: syncUi.schedule };
+
+  el.syncFeedsGrid.innerHTML = '';
+  for (const feed of OFFICIAL_FEEDS) {
+    const active = syncUi.feeds.has(feed.id);
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `feed-pill${active ? ' active' : ''}`;
+    btn.setAttribute('aria-pressed', String(active));
+    btn.innerHTML = `<strong><span>${escapeHtml(feed.id)}</span><span>${active ? '✓' : '+'}</span></strong><small>${escapeHtml(feed.description)}</small>`;
+    btn.addEventListener('click', () => {
+      if (syncUi.feeds.has(feed.id)) syncUi.feeds.delete(feed.id);
+      else syncUi.feeds.add(feed.id);
+      renderSyncModalState();
+    });
+    el.syncFeedsGrid.appendChild(btn);
+  }
+
+  el.syncModePr.classList.toggle('active', syncUi.mode === 'pr');
+  el.syncModeDirect.classList.toggle('active', syncUi.mode === 'direct');
+  el.syncSchedWeekly.classList.toggle('active', syncUi.schedule === 'weekly');
+  el.syncSchedDaily.classList.toggle('active', syncUi.schedule === 'daily');
+
+  const content =
+    syncUi.fileTab === 'workflow'
+      ? generateSyncWorkflow({ mode: syncUi.mode, schedule: syncUi.schedule })
+      : generateRepoConfigJson(cfg, opts);
+  el.syncFilePreview.textContent = content;
+  el.syncInitCode.textContent = generateInitCliCommand(cfg, opts);
+}
+
+function setDeployTab(tab) {
+  syncUi.tab = tab;
+  for (const btn of el.deployTabs) {
+    const active = btn.dataset.depTab === tab;
+    btn.classList.toggle('active', active);
+    btn.setAttribute('aria-selected', String(active));
+  }
+  el.depPanelInstant.hidden = tab !== 'instant';
+  el.depPanelSync.hidden = tab !== 'sync';
+  if (tab === 'sync') renderSyncModalState();
+}
+
+function openDeployModal(initialTab = 'instant') {
   const cfg = currentConfig();
   el.deployCliCode.textContent = generateCliCommand(cfg, state.communityEntities);
+  setDeployTab(initialTab);
   el.deployModal.showModal();
 }
 
-el.btnDeploy.addEventListener('click', openDeployModal);
+function downloadRepoZip(includeSyncBot) {
+  const cfg = currentConfig();
+  const compact = buildCompactCode(cfg, state.communityEntities);
+  const spdx = buildSpdxId(cfg, state.communityEntities);
+  const files = [
+    { name: 'LICENSE', content: generateLicense(cfg, state.communityEntities) + '\n' },
+    { name: 'AGENTS.md', content: generateAgentGuard(cfg, state.communityEntities) + '\n' },
+    {
+      name: '.well-known/tdmrep.json',
+      content: JSON.stringify([{ location: '/', 'tdm-reservation': 1 }], null, 2) + '\n'
+    },
+    { name: 'robots.txt', content: generateRobotsTxt(cfg, state.communityEntities) + '\n' },
+    { name: 'SETUP.md', content: generatePackageSnippets(cfg, state.communityEntities) + '\n' }
+  ];
+  if (includeSyncBot) {
+    const subs = getActiveSyncSubscriptions();
+    files.push({
+      name: 'mit-minus.json',
+      content: generateRepoConfigJson(cfg, { subscribe: subs })
+    });
+    files.push({
+      name: '.github/workflows/mit-minus-sync.yml',
+      content: generateSyncWorkflow({ mode: syncUi.mode, schedule: syncUi.schedule })
+    });
+  }
+  const blob = createZipBlob(files);
+  downloadBlob(`mit-minus-${compact.code || 'pure'}-${spdx.slice(-8)}.zip`, blob);
+}
+
+el.btnDeploy.addEventListener('click', () => openDeployModal('instant'));
 el.deployClose.addEventListener('click', () => el.deployModal.close());
 el.deployModal.addEventListener('click', (e) => {
   if (e.target === el.deployModal) el.deployModal.close();
+});
+
+for (const btn of el.deployTabs) {
+  btn.addEventListener('click', () => setDeployTab(btn.dataset.depTab));
+}
+
+for (const btn of el.syncFileTabs) {
+  btn.addEventListener('click', () => {
+    syncUi.fileTab = btn.dataset.syncFile;
+    for (const b of el.syncFileTabs) b.classList.toggle('active', b === btn);
+    renderSyncModalState();
+  });
+}
+
+el.syncCustomFeed.addEventListener('input', () => {
+  syncUi.customUrl = el.syncCustomFeed.value;
+  renderSyncModalState();
+});
+el.syncModePr.addEventListener('click', () => {
+  syncUi.mode = 'pr';
+  renderSyncModalState();
+});
+el.syncModeDirect.addEventListener('click', () => {
+  syncUi.mode = 'direct';
+  renderSyncModalState();
+});
+el.syncSchedWeekly.addEventListener('click', () => {
+  syncUi.schedule = 'weekly';
+  renderSyncModalState();
+});
+el.syncSchedDaily.addEventListener('click', () => {
+  syncUi.schedule = 'daily';
+  renderSyncModalState();
+});
+el.btnSyncCopyFile.addEventListener('click', () => {
+  const label =
+    syncUi.fileTab === 'workflow' ? 'Copied workflow YAML' : 'Copied mit-minus.json';
+  copyText(el.syncFilePreview.textContent, label);
+});
+el.btnSyncZip.addEventListener('click', () => downloadRepoZip(true));
+el.btnSyncInitCopy.addEventListener('click', () => {
+  copyText(el.syncInitCode.textContent, 'Copied init command');
 });
 
 el.deployGhForm.addEventListener('submit', async (e) => {
@@ -1259,21 +1415,7 @@ el.deployGhForm.addEventListener('submit', async (e) => {
 });
 
 el.btnDeployZip.addEventListener('click', () => {
-  const cfg = currentConfig();
-  const compact = buildCompactCode(cfg, state.communityEntities);
-  const spdx = buildSpdxId(cfg, state.communityEntities);
-  const files = [
-    { name: 'LICENSE', content: generateLicense(cfg, state.communityEntities) },
-    { name: 'AGENTS.md', content: generateAgentGuard(cfg, state.communityEntities) },
-    {
-      name: '.well-known/tdmrep.json',
-      content: JSON.stringify([{ location: '/', 'tdm-reservation': 1 }], null, 2) + '\n'
-    },
-    { name: 'robots.txt', content: generateRobotsTxt(cfg, state.communityEntities) },
-    { name: 'SETUP.md', content: generatePackageSnippets(cfg, state.communityEntities) }
-  ];
-  const blob = createZipBlob(files);
-  downloadBlob(`mit-minus-${compact.code || 'pure'}-${spdx.slice(-8)}.zip`, blob);
+  downloadRepoZip(Boolean(el.chkZipSync?.checked));
 });
 
 el.btnDeployCli.addEventListener('click', () => {
@@ -1467,3 +1609,8 @@ renderFamilyLegend();
 renderPresets();
 renderAll();
 loadTelemetry();
+if (rawParams.get('deploy') === 'sync') {
+  openDeployModal('sync');
+} else if (rawParams.get('deploy') === '1') {
+  openDeployModal('instant');
+}

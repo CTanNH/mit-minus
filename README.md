@@ -21,10 +21,11 @@
 
 - **8 Open-Source Base Licenses:** Switch cleanly between **MIT**, **Apache-2.0** (patent grant for non-excluded licensees), **BSD-3**, **BSD-2**, **ISC**, **Unlicense**, **MPL-2.0** (file-level weak copyleft), and **CC-BY-4.0** (art, prose, papers, datasets). Starts neutral (pure OSI license) until you click an element.
 - **Per-Company Granular Permissions & Custom Clauses:** Click the permission badge (`− ▾`) on any excluded element, click a top formula chip, or right-click any tile to assign independent rules per company — **Ban All (`−`)**, **No AI Training (`AI✕`)**, **Non-Commercial (`$✕`)**, or **Custom (`§`)** with your own editable legal condition. Every per-company rule is reflected in the `LICENSE` header, Section 2's Entity-Specific Permission Schedule, and shareable `?rules=` URLs.
+- **Auto-Sync Bot (Dependabot + Filter Lists for `LICENSE`):** Don't manually update `LICENSE` across 10 repos every time another lab shifts policy. Drop a declarative [`mit-minus.json`](./schemas/mit-minus.schema.json) subscribing to auditable feeds ([`feeds/`](./feeds/index.json): `frontier-ai`, `ai-scrapers`, `big-tech`, `china-ai`, `ai-coders`, live `community-top-5`, or **your own self-hosted HTTPS JSON feed**), keep a personal `allow` whitelist veto so no feed can ever override your exceptions, and let the zero-3rd-party-action GitHub Workflow automatically open/update a Pull Request whenever your subscribed list changes.
 - **One-Click Deploy (`⚡ Deploy`):**
   1. **Direct GitHub Commit:** Enter `owner/repo` and branch to open GitHub's web editor with `LICENSE` pre-filled and ready to commit.
-  2. **Zero-Dependency `.zip` Repo Kit:** Client-side instant archive containing `LICENSE`, `AGENTS.md`, `.well-known/tdmrep.json`, `robots.txt`, and `SETUP.md`.
-  3. **1-Line CLI (`Node 18+`):** Run `npx github:CTanNH/mit-minus ... --write` directly in your project directory.
+  2. **Zero-Dependency `.zip` Repo Kit:** Client-side instant archive containing `LICENSE`, `AGENTS.md`, `.well-known/tdmrep.json`, `robots.txt`, `SETUP.md`, plus optional `mit-minus.json` + `.github/workflows/mit-minus-sync.yml`.
+  3. **1-Line CLI (`Node 18+`):** Run `npx github:CTanNH/mit-minus ... --write` directly in your project directory, or `init --subscribe ... --workflow` to install the Auto-Sync Bot.
 - **Live Compliance Simulator (`Test It`):** Instantly test 6 real-world scenarios (independent devs, AI pipelines, non-AI engineers, Claude Code / Copilot coding agents, funded third-party evals, and GitHub hosting) against your active switches (`All` vs `AI only`, `Strict AI tools`, `GitHub carve-out`).
 - **Searchable Catalog (`/` shortcut):** Filter all 40 companies by name, symbol, product, legal entity, or crawler bot token (`GPTBot`, `ClaudeBot`, `Bytespider`, etc.), or add any custom company on the fly.
 - **Concise & Hardened Legal Engine:** Preserves `MITNC-1.0` readability in **Concise** mode, or upgrades to **Hardened** mode with global TDM opt-outs (EU DSM Directive Art. 4(3), Japan Copyright Act Art. 30-4 proviso, Singapore Copyright Act ss. 243–244, US `17 U.S.C. § 107(4)` commercial market anchor, EU/UK database rights, worldwide patent reservation, and `17 U.S.C. § 1202` CMI protection). Always closes sponsored third-party evaluation loopholes, preserves **No Pass-Through / Independent Users**, includes a 30-day cure period, and auto-enables a GitHub Hosting Carve-Out when Microsoft is excluded.
@@ -79,6 +80,24 @@ Use the generated custom SPDX identifier (e.g. `LicenseRef-MIT-minus-A-G-M-O` �
 ```markdown
 [![License: MIT minus AGMO](https://img.shields.io/badge/MIT%20minus-AGMO-d9291c?style=flat-square&labelColor=141413)](https://ctannh.github.io/mit-minus/?ban=anthropic,google,microsoft,openai)
 ```
+
+### 4. Auto-Sync Across All Your Repos (Dependabot for `LICENSE`)
+
+Subscribe to an official feed (`frontier-ai`, `ai-scrapers`, `big-tech`, `china-ai`, `ai-coders`, live `community-top-5`) — or host **one personal JSON feed** and sync every repo you maintain automatically via Pull Request:
+
+```bash
+# Scaffold mit-minus.json + .github/workflows/mit-minus-sync.yml (PR mode by default)
+npx github:CTanNH/mit-minus init --subscribe frontier-ai --allow microsoft --holder "YOUR NAME" --workflow
+
+# Preview sync diff locally (dry-run) or apply immediately
+npx github:CTanNH/mit-minus sync
+npx github:CTanNH/mit-minus sync --write
+
+# List all official feeds
+npx github:CTanNH/mit-minus feeds
+```
+
+Because the default workflow opens a **Pull Request** instead of silently pushing to `main`, you always review every diff and incident rationale before merging (preventing supply-chain rug-pulls and preserving explicit copyright-holder approval). Use `"allow": ["company-id"]` in `mit-minus.json` to veto any entity even if a feed adds it later.
 
 ---
 
