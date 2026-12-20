@@ -121,6 +121,7 @@ const el = {
   inputHolder: document.getElementById('input-holder'),
   panelCode: document.getElementById('panel-code'),
   panelSim: document.getElementById('panel-sim'),
+  simTargets: document.getElementById('sim-targets'),
   simGrid: document.getElementById('sim-grid'),
   panelBadge: document.getElementById('panel-badge'),
   outputCode: document.getElementById('output-code'),
@@ -165,6 +166,7 @@ const el = {
   deployCliCode: document.getElementById('deploy-cli-code'),
   btnDeployCli: document.getElementById('btn-deploy-cli'),
   syncFeedsGrid: document.getElementById('sync-feeds-grid'),
+  syncEffectiveReadout: document.getElementById('sync-effective-readout'),
   syncCustomFeed: document.getElementById('sync-custom-feed'),
   syncModePr: document.getElementById('sync-mode-pr'),
   syncModeDirect: document.getElementById('sync-mode-direct'),
@@ -931,8 +933,38 @@ function renderCatalogModal() {
 
 // ---------- Compliance Simulator & Document ----------
 
-function renderSimulator(config) {
-  const scenarios = evaluateCompliance(config, state.communityEntities);
+let simTargetKey = '';
+
+function renderSimulator(config, excluded) {
+  if (excluded.length > 1) {
+    const validKeys = excluded.map((e) => (e.isCustom ? e.name.toLowerCase() : e.id));
+    if (!simTargetKey || !validKeys.includes(simTargetKey)) {
+      simTargetKey = validKeys[0];
+    }
+    el.simTargets.hidden = false;
+    el.simTargets.innerHTML = '<span class="sim-t-lbl">Inspect entity:</span>';
+    for (const entity of excluded.slice(0, 12)) {
+      const key = entity.isCustom ? entity.name.toLowerCase() : entity.id;
+      const rule = getEffectiveRule(key);
+      const modeMeta = PERMISSION_MAP.get(rule.mode) || PERMISSION_MODES[0];
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `sim-t-btn${simTargetKey === key ? ' active' : ''}`;
+      btn.style.setProperty('--rule-color', modeMeta.color);
+      btn.textContent = `${entity.code} · ${entity.shortName || entity.name}`;
+      btn.addEventListener('click', () => {
+        simTargetKey = key;
+        renderSimulator(config, excluded);
+      });
+      el.simTargets.appendChild(btn);
+    }
+  } else {
+    simTargetKey = excluded[0] ? (excluded[0].isCustom ? excluded[0].name.toLowerCase() : excluded[0].id) : '';
+    el.simTargets.hidden = true;
+    el.simTargets.innerHTML = '';
+  }
+
+  const scenarios = evaluateCompliance(config, state.communityEntities, simTargetKey);
   const labels = { allow: '✓ ALLOW', deny: '✕ DENY', warn: '⚠ WARN' };
   el.simGrid.innerHTML = '';
   for (const s of scenarios) {
@@ -975,22 +1007,26 @@ function renderControls() {
   el.togSearchBots.setAttribute('aria-pressed', String(state.blockSearchBots));
 }
 
+// Single-pass longest-first alternation regex: never corrupts HTML even if a custom
+// entity is named "span", "class", "ban", or is a substring of another legal entity!
 function renderHighlightedLicense(text, excluded, spdx) {
-  let html = escapeHtml(text);
+  const html = escapeHtml(text);
   const terms = new Set([spdx]);
   for (const e of excluded) {
     for (const legal of e.legalEntities || []) {
       if (legal.length >= 3) terms.add(legal);
     }
   }
-  const sorted = [...terms].sort((a, b) => b.length - a.length);
-  for (const term of sorted) {
-    const esc = escapeHtml(term)
-      .replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-      .replace(/\s+/g, '\\s+');
-    html = html.replace(new RegExp(esc, 'g'), '<span class="hl-ban">$&</span>');
-  }
-  return html;
+  const patterns = [...terms]
+    .sort((a, b) => b.length - a.length)
+    .map((term) =>
+      escapeHtml(term)
+        .replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+        .replace(/\s+/g, '\\s+')
+    )
+    .filter(Boolean);
+  if (patterns.length === 0) return html;
+  return html.replace(new RegExp(patterns.join('|'), 'g'), '<span class="hl-ban">$&</span>');
 }
 
 function switchTab(tabName) {
@@ -1014,7 +1050,7 @@ function renderOutputs() {
   renderPeriodicTable(excluded);
   renderHero(config, excluded, compact, spdx);
   renderControls();
-  renderSimulator(config);
+  renderSimulator(config, excluded);
 
   const licenseText = generateLicense(config, state.communityEntities);
   const robotsText = generateRobotsTxt(config, state.communityEntities);
@@ -1261,11 +1297,27 @@ function drawStampCard() {
 const syncUi = {
   tab: 'instant',
   fileTab: 'config',
-  feeds: new Set(['frontier-ai']),
+  feeds: new Set(),
+  userTouchedFeeds: false,
   customUrl: '',
   mode: 'pr',
   schedule: 'weekly'
 };
+
+function detectMatchingFeeds(selectedIds) {
+  const sel = new Set(selectedIds || []);
+  const matched = new Set();
+  for (const feed of OFFICIAL_FEEDS) {
+    if (feed.dynamic) continue;
+    if (
+      feed.defaultEntities.length > 0 &&
+      feed.defaultEntities.every((id) => sel.has(id))
+    ) {
+      matched.add(feed.id);
+    }
+  }
+  return matched;
+}
 
 function getActiveSyncSubscriptions() {
   const subs = [...syncUi.feeds];
@@ -1279,6 +1331,21 @@ function renderSyncModalState() {
   const subs = getActiveSyncSubscriptions();
   const opts = { subscribe: subs, mode: syncUi.mode, schedule: syncUi.schedule };
 
+  // Compute live net effective entities (subscribed official feeds ∪ current exclusions)
+  const netIds = new Set(cfg.selectedIds);
+  for (const slug of syncUi.feeds) {
+    const f = OFFICIAL_FEEDS.find((x) => x.id === slug);
+    if (f) f.defaultEntities.forEach((id) => netIds.add(id));
+  }
+  const netCfg = normalizeConfig({ ...cfg, selectedIds: [...netIds] }, state.communityEntities);
+  const netEq = buildEquation(netCfg, state.communityEntities);
+  const extraFromFeeds = [...netIds].filter((id) => !cfg.selectedIds.includes(id)).length;
+  if (el.syncEffectiveReadout) {
+    const extraNote =
+      extraFromFeeds > 0 ? ` (+${extraFromFeeds} from subscribed feeds)` : '';
+    el.syncEffectiveReadout.textContent = `Effective sync target: ${netEq} · ${netIds.size + cfg.customEntities.length} entities${extraNote}`;
+  }
+
   el.syncFeedsGrid.innerHTML = '';
   for (const feed of OFFICIAL_FEEDS) {
     const active = syncUi.feeds.has(feed.id);
@@ -1288,6 +1355,7 @@ function renderSyncModalState() {
     btn.setAttribute('aria-pressed', String(active));
     btn.innerHTML = `<strong><span>${escapeHtml(feed.id)}</span><span>${active ? '✓' : '+'}</span></strong><small>${escapeHtml(feed.description)}</small>`;
     btn.addEventListener('click', () => {
+      syncUi.userTouchedFeeds = true;
       if (syncUi.feeds.has(feed.id)) syncUi.feeds.delete(feed.id);
       else syncUi.feeds.add(feed.id);
       renderSyncModalState();
@@ -1322,6 +1390,9 @@ function setDeployTab(tab) {
 
 function openDeployModal(initialTab = 'instant') {
   const cfg = currentConfig();
+  if (!syncUi.userTouchedFeeds) {
+    syncUi.feeds = detectMatchingFeeds(cfg.selectedIds);
+  }
   el.deployCliCode.textContent = generateCliCommand(cfg, state.communityEntities);
   setDeployTab(initialTab);
   el.deployModal.showModal();

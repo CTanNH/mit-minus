@@ -40,19 +40,19 @@
 Use **⚡ Deploy** in the [web builder](https://ctannh.github.io/mit-minus/) (GitHub direct commit or `.zip` kit), or run the zero-dependency CLI directly (Node 18+):
 
 ```bash
-# MITNC-compatible (Anthropic only -> LicenseRef-MIT-minus-A)
+# anthropic only (MITNC-1.0 style)
 npx github:CTanNH/mit-minus --preset mitnc --holder "YOUR NAME" --write
 
-# Big 4 AI (Anthropic, Google, Microsoft, OpenAI -> LicenseRef-MIT-minus-A-G-M-O)
+# big 4 ai -> MIT minus AGMO
 npx github:CTanNH/mit-minus --preset agmo --holder "YOUR NAME" --write
 
-# Big Five (GAFAM) on Apache-2.0 with AI-Training-Only scope (LicenseRef-Apache-2.0-minus-GAFAM-train)
+# apache-2.0, ai training only
 npx github:CTanNH/mit-minus --base apache-2.0 --preset gafam --scope ai-only --holder "YOUR NAME" --write
 
-# Per-company granular rules (Ban Anthropic, No AI for Google, Non-Commercial for Microsoft, custom clause for OpenAI)
+# mix rules per company
 npx github:CTanNH/mit-minus --preset agmo --rule google:ai --rule microsoft:nc --rule "openai:custom:No Codex ingestion" --write
 
-# Same-initial companies fold immediately into front-multiplier chemical notation (4 A-companies -> 4A)
+# duplicate initials fold automatically -> 4A
 npx github:CTanNH/mit-minus --ban anthropic,apple,amazon,alibaba --holder "YOUR NAME" --write
 ```
 
@@ -86,18 +86,30 @@ Use the generated custom SPDX identifier (e.g. `LicenseRef-MIT-minus-A-G-M-O` �
 Subscribe to an official feed (`frontier-ai`, `ai-scrapers`, `big-tech`, `china-ai`, `ai-coders`, live `community-top-5`) — or host **one personal JSON feed** and sync every repo you maintain automatically via Pull Request:
 
 ```bash
-# Scaffold mit-minus.json + .github/workflows/mit-minus-sync.yml (PR mode by default)
+# init mit-minus.json + weekly PR workflow
 npx github:CTanNH/mit-minus init --subscribe frontier-ai --allow microsoft --holder "YOUR NAME" --workflow
 
-# Preview sync diff locally (dry-run) or apply immediately
+# check diff or write locally
 npx github:CTanNH/mit-minus sync
 npx github:CTanNH/mit-minus sync --write
 
-# List all official feeds
+# list built-in feeds
 npx github:CTanNH/mit-minus feeds
 ```
 
-Because the default workflow opens a **Pull Request** instead of silently pushing to `main`, you always review every diff and incident rationale before merging (preventing supply-chain rug-pulls and preserving explicit copyright-holder approval). Use `"allow": ["company-id"]` in `mit-minus.json` to veto any entity even if a feed adds it later.
+Because the default workflow opens a **Pull Request** instead of pushing straight to `main`, you always review the diff and source rationale before merging. Add `"allow": ["company-id"]` in `mit-minus.json` to veto any entity even if a feed adds it later.
+
+---
+
+## Roadmap
+
+License exclusions tend to move in cycles as labs and platforms change policies. Rather than forcing maintainers to rewrite `LICENSE` by hand across every repo, `mit-minus` is being built around declarative, periodic license syncing:
+
+- **Done — 40-Company Periodic Table & Granular Rules:** 8 base licenses, per-company permission schedules (`Ban All`, `No AI`, `Non-Comm`, `Custom §`), compliance simulator, and 1-click deploy.
+- **Done — `mit-minus sync` v1 (Subscribable Feeds + PR Bot):** Declarative `mit-minus.json` with JSON Schema, 6 auditable feeds (`frontier-ai`, `ai-scrapers`, `big-tech`, `china-ai`, `ai-coders`, live `community-top-5`), personal `allow` vetoes, custom HTTPS feed URLs, and zero-3rd-party-action GitHub PR workflows.
+- **Next — Signed / Version-Pinned Feeds & Lockfile (`mit-minus.lock`):** Pin feeds by commit SHA or signed manifest so CI verifies feed integrity before opening a PR.
+- **Next — Multi-Repo Org Sync & Personal Feed Studio:** Web editor to host and publish your own personal/org blocklist JSON feed in one repo and automatically sync all of your projects from a single source of truth.
+- **Planned — Community Feed Governance & Changelog RSS:** Transparent PR-based criteria for adding/removing entities from official feeds, with dated incident references and an RSS/JSON changelog feed.
 
 ---
 

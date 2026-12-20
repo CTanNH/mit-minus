@@ -25,11 +25,13 @@ test('all bundled feeds in feeds/ pass strict schema validation', () => {
   }
 });
 
-test('classifyFeedSpec allows official slugs, https URLs, and local JSON while rejecting insecure http://', () => {
+test('classifyFeedSpec allows official slugs, https URLs, and safe relative JSON while rejecting http:// and path traversal', () => {
   assert.equal(classifyFeedSpec('frontier-ai').kind, 'official');
   assert.equal(classifyFeedSpec('https://example.com/feed.json').kind, 'https');
   assert.equal(classifyFeedSpec('./my-feed.json').kind, 'local');
   assert.throws(() => classifyFeedSpec('http://evil.example/feed.json'), /Insecure feed URL/);
+  assert.throws(() => classifyFeedSpec('../outside.json'), /Unsafe local feed path/);
+  assert.throws(() => classifyFeedSpec('/etc/passwd.json'), /Unsafe local feed path/);
   assert.throws(() => classifyFeedSpec('nonexistent-feed'), /Unknown feed/);
 });
 
@@ -72,7 +74,11 @@ test('resolveSyncPlan merges feeds + local excludes, enforces personal allowlist
   assert.match(plan.prTitle, /chore\(license\): sync to MIT minus ADGO/);
   assert.match(plan.prBody, /OpenAI/);
   assert.match(plan.prBody, /Personal `allow` whitelist respected.*`microsoft`/);
-  assert.match(plan.generatedFiles.LICENSE, /Google \[G\] \(Alphabet Inc\.\): AI Training/);
+  assert.match(plan.prBody, /\*\*Scope\*\*/);
+  assert.match(
+    plan.generatedFiles.LICENSE.replace(/\s+/g, ' '),
+    /Google \[G\] \(Alphabet Inc\., Google LLC, Google DeepMind, and their Affiliates\): AI Training/
+  );
 
   // Re-running with freshly written files reports zero changes (100% idempotent!)
   const secondRun = resolveSyncPlan(
@@ -108,10 +114,14 @@ test('workflow and repo config generators emit clean PR-by-default YAML and vali
   const prWf = generateSyncWorkflow({ mode: 'pr', schedule: 'weekly' });
   assert.match(prWf, /pull-requests: write/);
   assert.match(prWf, /gh pr create/);
+  assert.match(prWf, /git add -- "\$f"/);
+  assert.doesNotMatch(prWf, /git add -A/);
   assert.match(prWf, /0 9 \* \* 1/);
 
   const directWf = generateSyncWorkflow({ mode: 'direct', schedule: 'daily' });
   assert.match(directWf, /0 9 \* \* \*/);
+  assert.match(directWf, /git add -- "\$f"/);
+  assert.doesNotMatch(directWf, /git add -A/);
   assert.doesNotMatch(directWf, /gh pr create/);
 
   const initCmd = generateInitCliCommand(

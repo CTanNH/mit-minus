@@ -179,6 +179,16 @@ export function classifyFeedSpec(spec) {
     throw new Error(`Insecure feed URL rejected ("${clean}"). Remote feeds must use https://.`);
   }
   if (clean.endsWith('.json')) {
+    const normalized = clean.replace(/\\/g, '/');
+    if (
+      normalized.startsWith('/') ||
+      /^[A-Za-z]:/.test(normalized) ||
+      normalized.split('/').includes('..')
+    ) {
+      throw new Error(
+        `Unsafe local feed path rejected ("${clean}"). Local feeds must stay within the repository directory.`
+      );
+    }
     return { kind: 'local', slug: clean, path: clean };
   }
   throw new Error(
@@ -191,12 +201,14 @@ export function classifyFeedSpec(spec) {
  */
 export function parsePreviousLicenseHeader(text) {
   if (typeof text !== 'string' || !text.trim()) {
-    return { title: '', spdx: '', entityCodes: new Map() };
+    return { title: '', spdx: '', scope: '', entityCodes: new Map() };
   }
   const lines = text.split(/\r?\n/);
   const title = (lines[0] || '').trim();
   const spdxMatch = text.match(/^SPDX-License-Identifier:\s*(.+)$/m);
   const spdx = spdxMatch ? spdxMatch[1].trim() : '';
+  const scopeMatch = text.match(/^Scope:\s*(.+)$/m);
+  const scope = scopeMatch ? scopeMatch[1].trim() : '';
   const subMatch = text.match(/^Subtracted Entities:\s*(.+)$/m);
   const entityCodes = new Map();
   if (subMatch) {
@@ -211,7 +223,7 @@ export function parsePreviousLicenseHeader(text) {
       if (code && name) entityCodes.set(code, name);
     }
   }
-  return { title, spdx, entityCodes };
+  return { title, spdx, scope, entityCodes };
 }
 
 /**
@@ -422,6 +434,9 @@ export function resolveSyncPlan(
     ? `chore(license): sync to ${equation} (${deltaTags.join(', ')})`
     : `chore(license): sync to ${equation}`;
 
+  const newScopeMatch = (generatedFiles.LICENSE || '').match(/^Scope:\s*(.+)$/m);
+  const newScope = newScopeMatch ? newScopeMatch[1].trim() : '';
+
   const prBodyLines = [
     `## MIT minus Automated License Sync`,
     '',
@@ -431,6 +446,9 @@ export function resolveSyncPlan(
     `|---|---|---|`,
     `| **License** | \`${prevLic.spdx || '(none / custom)'}\` | \`${spdx}\` |`,
     `| **Formula** | ${prevLic.title ? `\`${prevLic.title.split(' License')[0]}\`` : '—'} | **\`${equation}\`** |`,
+    ...(newScope && prevLic.scope && prevLic.scope !== newScope
+      ? [`| **Scope** | \`${prevLic.scope}\` | \`${newScope}\` |`]
+      : []),
     `| **Files Changed** | — | ${changedFiles.map((f) => `\`${f}\``).join(', ') || 'None'} |`
   ];
 
@@ -564,11 +582,8 @@ export function generateSyncWorkflow(options = {}) {
     schedule === 'daily' ? 'Daily at 09:00 UTC' : 'Every Monday at 09:00 UTC';
 
   if (mode === 'direct') {
-    return `# MIT minus Automated License Sync (Direct Commit Mode)
-# Recommendation: Only use direct commits when subscribing exclusively to your own self-hosted feed.
-# For community feeds, prefer mode: pr so you review changes before merging.
-
-name: MIT minus License Sync
+    return `# mit-minus sync (direct commit; only use with your own feed)
+name: mit-minus sync
 
 on:
   schedule:
@@ -602,21 +617,20 @@ jobs:
           if [ ! -f .mit-minus-pr.json ]; then exit 0; fi
           CHANGED=$(node -e "console.log(JSON.parse(require('fs').readFileSync('.mit-minus-pr.json','utf8')).changed)")
           TITLE=$(node -e "console.log(JSON.parse(require('fs').readFileSync('.mit-minus-pr.json','utf8')).title)")
+          FILES=$(node -e "console.log(JSON.parse(require('fs').readFileSync('.mit-minus-pr.json','utf8')).changedFiles.join('\n'))")
           rm -f .mit-minus-pr.json
-          if [ "$CHANGED" != "true" ]; then exit 0; fi
+          if [ "$CHANGED" != "true" ] || [ -z "$FILES" ]; then exit 0; fi
           git config user.name "mit-minus-sync[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add -A
+          printf '%s\n' "$FILES" | while IFS= read -r f; do [ -n "$f" ] && git add -- "$f"; done
           git diff --cached --quiet && exit 0
           git commit -m "$TITLE"
           git push
 `;
   }
 
-  return `# MIT minus Automated License Sync (Dependabot-style Pull Request Mode)
-# Fetches your subscribed feeds from mit-minus.json and opens/updates a PR for your review.
-
-name: MIT minus License Sync
+  return `# mit-minus sync (opens or updates a PR when subscribed feeds change)
+name: mit-minus sync
 
 on:
   schedule:
@@ -659,14 +673,16 @@ jobs:
           fi
 
           TITLE=$(node -e "console.log(JSON.parse(require('fs').readFileSync('.mit-minus-pr.json','utf8')).title)")
+          FILES=$(node -e "console.log(JSON.parse(require('fs').readFileSync('.mit-minus-pr.json','utf8')).changedFiles.join('\n'))")
           node -e "require('fs').writeFileSync('/tmp/mit-minus-pr-body.md', JSON.parse(require('fs').readFileSync('.mit-minus-pr.json','utf8')).body)"
           rm -f .mit-minus-pr.json
+          if [ -z "$FILES" ]; then exit 0; fi
 
           BRANCH="mit-minus/sync"
           git config user.name "mit-minus-sync[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git checkout -B "$BRANCH"
-          git add -A
+          printf '%s\n' "$FILES" | while IFS= read -r f; do [ -n "$f" ] && git add -- "$f"; done
           git diff --cached --quiet && exit 0
           git commit -m "$TITLE"
           git push --force-with-lease origin "$BRANCH"

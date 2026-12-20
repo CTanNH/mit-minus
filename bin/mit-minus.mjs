@@ -61,13 +61,13 @@ function printHelp() {
   const presetIds = PRESETS.map((p) => p.id).join(', ');
   const feedIds = OFFICIAL_FEEDS.map((f) => f.id).join(', ');
   console.log(`
-MIT minus — MITNC-1.0 generalized for 40 companies, 8 base licenses & automated feed syncing.
+mit-minus — license exclusion generator & feed sync
 
 Usage:
-  mit-minus [options]                   Generate LICENSE / robots.txt / badge directly
-  mit-minus init [options]              Scaffold mit-minus.json (+ optional GitHub Action)
-  mit-minus sync [options]              Sync LICENSE files from mit-minus.json & subscribed feeds
-  mit-minus feeds                       List official subscribable blocklist feeds
+  mit-minus [options]                   Generate LICENSE / robots.txt / badge
+  mit-minus init [options]              Write mit-minus.json (+ optional GitHub workflow)
+  mit-minus sync [options]              Sync files from mit-minus.json & feeds
+  mit-minus feeds                       List built-in feeds
 
 Generator / Init Options:
   --base <license>          Base license: ${baseIds} (default: mit)
@@ -314,6 +314,8 @@ function parseArgs(argv) {
   return { raw, flags };
 }
 
+const MAX_FEED_BYTES = 256 * 1024;
+
 async function fetchJsonWithTimeout(url, timeoutMs = 10000) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
@@ -323,7 +325,15 @@ async function fetchJsonWithTimeout(url, timeoutMs = 10000) {
       headers: { Accept: 'application/json', 'User-Agent': 'mit-minus-sync-cli' }
     });
     if (!res.ok) throw new Error(`HTTP ${res.status} fetching ${url}`);
-    return await res.json();
+    const contentLen = Number(res.headers.get('content-length') || 0);
+    if (contentLen > MAX_FEED_BYTES) {
+      throw new Error(`Feed response from ${url} exceeds ${MAX_FEED_BYTES} byte safety limit.`);
+    }
+    const text = await res.text();
+    if (Buffer.byteLength(text, 'utf8') > MAX_FEED_BYTES) {
+      throw new Error(`Feed response from ${url} exceeds ${MAX_FEED_BYTES} byte safety limit.`);
+    }
+    return JSON.parse(text);
   } finally {
     clearTimeout(timer);
   }

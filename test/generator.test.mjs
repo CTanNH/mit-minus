@@ -22,6 +22,7 @@ import {
   resolveExcluded,
   sumValuationB
 } from '../src/generator.js';
+import { createZipBytes } from '../src/zip.js';
 import {
   computeStatsAndPromotions,
   decodeSpdxToIds,
@@ -234,18 +235,42 @@ test('stats aggregator promotes custom entity with collision-free 2-char symbol'
   assert.equal(formatValuationShort(val), '−$5.4T');
 });
 
-test('per-company granular permissions, custom editable rules, and GitHub 1-click deploy URL work cleanly', () => {
+test('per-company granular permissions, Section 2(d) grant consistency, full legal entities, AGENTS.md & ZIP perms work cleanly', () => {
   const cfg = normalizeConfig({
-    selectedIds: ['anthropic', 'google', 'microsoft'],
+    selectedIds: ['anthropic', 'google', 'microsoft', 'openai'],
     entityRules: {
       google: { mode: 'ai-only' },
-      microsoft: { mode: 'custom', customText: 'No Copilot ingestion; VS Code allowed.' }
+      microsoft: { mode: 'custom', customText: 'No Copilot ingestion; VS Code allowed.' },
+      openai: { mode: 'custom', customText: '' } // empty custom text must NOT emit a broken custom clause!
     }
   });
   const text = generateLicense(cfg).replace(/\s+/g, ' ');
-  assert.match(text, /Entity-Specific Permission Schedule/);
-  assert.match(text, /Google \[G\] \(Alphabet Inc\.\): AI Training & Scraping Excluded ONLY/);
-  assert.match(text, /Microsoft \[M\] \(Microsoft Corporation\): Custom Condition: No Copilot ingestion; VS Code allowed\./);
+  assert.match(text, /except as expressly permitted by the Entity-Specific Permission Schedule in Section 2\(d\)/);
+  assert.match(text, /Google \[G\] \(Alphabet Inc\., Google LLC, Google DeepMind, and their Affiliates\): AI Training & Scraping Excluded ONLY/);
+  assert.match(text, /Microsoft \[M\] \(Microsoft Corporation and its Affiliates\): Custom Condition: No Copilot ingestion; VS Code allowed\./);
+  assert.doesNotMatch(text, /O=OpenAI \[Custom\]/);
+
+  const agentGuard = generateAgentGuard(cfg);
+  assert.match(agentGuard, /Entity-specific rules:/);
+  assert.match(agentGuard, /Google \(G\): No AI training/);
+
+  const robots = generateRobotsTxt(cfg);
+  assert.match(robots, /MIT minus AGMO/);
+  assert.doesNotMatch(robots, /MIT \\ /);
+
+  // Per-target compliance simulator + exact Section 2(a)(iv) citation
+  const simGoogle = evaluateCompliance(cfg, [], 'google');
+  assert.equal(simGoogle[2].verdict, 'allow'); // Google non-AI engineer permitted under ai-only override
+  assert.match(simGoogle[4].reason, /Section 2\(a\)\(iv\)/);
+
+  const simAnthropic = evaluateCompliance(cfg, [], 'anthropic');
+  assert.equal(simAnthropic[2].verdict, 'deny'); // Anthropic stays Full Ban
+
+  // ZIP binary validation: valid MS-DOS date/time (non-zero) & UNIX 0644 permissions
+  const zipBytes = createZipBytes([{ name: 'LICENSE', content: text }]);
+  const view = new DataView(zipBytes.buffer);
+  assert.equal(view.getUint32(0, true), 0x04034b50); // PK\x03\x04
+  assert.ok(view.getUint16(12, true) > 0, 'ZIP must have valid non-zero MS-DOS date');
 
   const shareUrl = buildShareUrl(cfg);
   const roundtrip = normalizeConfig(parseShareParams(new URL(shareUrl).search));
@@ -311,8 +336,8 @@ test('CLI prints compact MIT minus AGMO license, supports --rule overrides, and 
     { encoding: 'utf8' }
   ).replace(/\s+/g, ' ');
   assert.match(ruleOut, /Scope: Mixed Per-Entity Permissions/);
-  assert.match(ruleOut, /Google \[G\] \(Alphabet Inc\.\): AI Training & Scraping Excluded ONLY/);
-  assert.match(ruleOut, /OpenAI \[O\] \(OpenAI Group PBC\): Custom Condition: No Codex ingestion/);
+  assert.match(ruleOut, /Google \[G\] \(Alphabet Inc\., Google LLC, Google DeepMind, and their Affiliates\): AI Training & Scraping Excluded ONLY/);
+  assert.match(ruleOut, /OpenAI \[O\] \(OpenAI Group PBC,.*and their Affiliates\): Custom Condition: No Codex ingestion/);
 
   const listOut = execFileSync(process.execPath, ['bin/mit-minus.mjs', '--list'], {
     encoding: 'utf8'
