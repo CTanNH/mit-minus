@@ -5,6 +5,8 @@
 [![Mixed Rules Demo](https://img.shields.io/badge/Per--Company-Granular%20Rules-3730a3?style=flat-square&labelColor=141413)](https://ctannh.github.io/mit-minus/?ban=anthropic,google,microsoft,openai&rules=google:ai,microsoft:nc,openai:c:No%20Codex%20ingestion)
 [![License: MIT](https://img.shields.io/badge/Tool%20License-Pure%20MIT-147a42?style=flat-square&labelColor=141413)](./LICENSE)
 
+**English** · [简体中文](./README.zh-CN.md) · [Français](./README.fr.md)
+
 **`MITNC-1.0` generalized for any company and 9 base licenses (`MIT`, `Apache-2.0` → `Permissive-P`, `BSD-3`, `BSD-2`, `ISC`, `Unlicense`, `MPL-2.0`, `Net-Copyleft` → `Affero-Derived`, `CC-BY-4.0`) — with collapsible per-company permission checklists and one-click repository deployment.**
 
 [`MITNC-1.0`](https://github.com/the-shop/mitnc) excluded **Anthropic, PBC** from MIT. **`mit-minus`** organizes **40 major AI labs, hyperscalers, chipmakers, data scrapers, and media platforms** into a true 2D **Periodic Table of License Exclusions**:
