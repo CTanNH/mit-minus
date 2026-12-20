@@ -373,6 +373,7 @@ export function resolveSyncPlan(
       year: rawRepoConfig.year || String(new Date().getFullYear()),
       scope: rawRepoConfig.scope || 'full',
       legalMode: rawRepoConfig.legalMode || 'concise',
+      noAiGlobal: Boolean(rawRepoConfig.noAiGlobal),
       strictTools: Boolean(rawRepoConfig.strictTools),
       includeTdm: rawRepoConfig.includeTdm !== false,
       blockSearchBots: Boolean(rawRepoConfig.blockSearchBots),
@@ -563,6 +564,7 @@ export function generateRepoConfigJson(rawConfig, syncOptions = {}) {
 
   if (config.scope !== 'full') doc.scope = config.scope;
   if (config.legalMode !== 'concise') doc.legalMode = config.legalMode;
+  if (config.noAiGlobal) doc.noAiGlobal = true;
   if (subscribe.length > 0) doc.subscribe = subscribe;
   if (extraExcludes.length > 0 || subscribe.length === 0) doc.exclude = extraExcludes;
   if (allow.length > 0) doc.allow = allow;
@@ -737,6 +739,7 @@ export function generateInitCliCommand(rawConfig, syncOptions = {}) {
   const config = normalizeConfig(rawConfig);
   const parts = ['npx github:CTanNH/mit-minus init'];
   if (config.base !== 'mit') parts.push(`--base ${config.base}`);
+  if (config.noAiGlobal) parts.push('--no-ai');
   const subs = Array.isArray(syncOptions.subscribe)
     ? syncOptions.subscribe.map((s) => String(s || '').trim()).filter(Boolean)
     : [];

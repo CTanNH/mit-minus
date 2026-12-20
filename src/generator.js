@@ -40,6 +40,7 @@ export function normalizeConfig(raw = {}, communityEntities = []) {
   const base = BASE_LICENSE_MAP.has(baseRaw) ? baseRaw : 'mit';
   const scope = raw.scope === 'ai-only' ? 'ai-only' : 'full';
   const legalMode = raw.legalMode === 'hardened' ? 'hardened' : 'concise';
+  const noAiGlobal = Boolean(raw.noAiGlobal);
   const strictTools = Boolean(raw.strictTools);
   const includeTdm = raw.includeTdm !== false;
   const blockSearchBots = Boolean(raw.blockSearchBots);
@@ -113,6 +114,7 @@ export function normalizeConfig(raw = {}, communityEntities = []) {
     base,
     scope,
     legalMode,
+    noAiGlobal,
     strictTools,
     includeTdm,
     githubCarveout,
@@ -228,8 +230,30 @@ function getExcludedBaseLabel(baseInfo) {
 
 export function buildCompactCode(config, communityEntities = []) {
   const excluded = resolveExcluded(config, communityEntities);
+  const baseInfo = BASE_LICENSE_MAP.get(config.base) || BASE_LICENSE_MAP.get('mit');
+  const displayBase = getExcludedBaseLabel(baseInfo);
+  const blanketToken = {
+    text: 'AI',
+    label: 'All AI/ML Training (Any Party)',
+    names: ['Any AI/ML trainer worldwide (blanket)'],
+    ids: [],
+    isBlanketAi: true,
+    isGroup: false,
+    isCustom: false
+  };
 
   if (excluded.length === 0) {
+    if (config.noAiGlobal) {
+      return {
+        code: 'AI',
+        spdxCode: 'AI',
+        shortAlias: `${displayBase} minus AI`,
+        blocLabel: 'Blanket AI/ML Training Exclusion',
+        isFormula: false,
+        tokens: [blanketToken],
+        legend: [{ code: 'AI', name: 'Any AI/ML Training (Universal)' }]
+      };
+    }
     return {
       code: '',
       spdxCode: '',
@@ -243,8 +267,6 @@ export function buildCompactCode(config, communityEntities = []) {
 
   const builtin = excluded.filter((e) => !e.isCustom);
   const custom = excluded.filter((e) => e.isCustom);
-  const baseInfo = BASE_LICENSE_MAP.get(config.base) || BASE_LICENSE_MAP.get('mit');
-  const displayBase = getExcludedBaseLabel(baseInfo);
 
   if (custom.length === 0) {
     const selectedSorted = [...config.selectedIds].sort().join(',');
@@ -252,21 +274,22 @@ export function buildCompactCode(config, communityEntities = []) {
     for (const bloc of NAMED_BLOCS) {
       if ([...bloc.ids].sort().join(',') === selectedSorted) {
         const sortedMembers = [...builtin].sort((a, b) => a.code.localeCompare(b.code));
+        const blocToken = {
+          text: bloc.code,
+          label: bloc.label,
+          names: sortedMembers.map((e) => e.shortName || e.name),
+          tickers: sortedMembers.map((e) => e.code),
+          ids: sortedMembers.map((e) => e.id)
+        };
+        const code = config.noAiGlobal ? `AI + ${bloc.code}` : bloc.code;
+        const spdxCode = config.noAiGlobal ? `AI-${bloc.code}` : bloc.code;
         return {
-          code: bloc.code,
-          spdxCode: bloc.code,
-          shortAlias: `${displayBase} minus ${bloc.code}`,
-          blocLabel: bloc.label,
+          code,
+          spdxCode,
+          shortAlias: `${displayBase} minus ${code}`,
+          blocLabel: config.noAiGlobal ? `Blanket AI + ${bloc.label}` : bloc.label,
           isFormula: false,
-          tokens: [
-            {
-              text: bloc.code,
-              label: bloc.label,
-              names: sortedMembers.map((e) => e.shortName || e.name),
-              tickers: sortedMembers.map((e) => e.code),
-              ids: sortedMembers.map((e) => e.id)
-            }
-          ],
+          tokens: config.noAiGlobal ? [blanketToken, blocToken] : [blocToken],
           legend: sortedMembers.map((e) => ({ code: e.code, name: e.shortName || e.name }))
         };
       }
@@ -316,18 +339,20 @@ export function buildCompactCode(config, communityEntities = []) {
     };
   });
 
-  const code = tokens.map((t) => t.text).join('');
+  const rawCode = tokens.map((t) => t.text).join('');
+  const code = config.noAiGlobal ? `AI + ${rawCode}` : rawCode;
   const isFormula = hasMergedGroup || sorted.length > CHEMICAL_FORMULA_THRESHOLD;
 
   // When any letter group merged 2+ companies, use compact chemical formula + 4-hex fingerprint
   // in SPDX so distinct subsets (e.g. 2 different 3AO combos) never collide.
   // When every symbol is unique (e.g. A-G-M-O, Ap, A-M), keep exact hyphenated SPDX without hash.
-  const spdxCode = hasMergedGroup
-    ? `${code.replace(/[^A-Za-z0-9.]+/g, '')}-${shortEntityHash(sorted)}`
+  const entitySpdx = hasMergedGroup
+    ? `${rawCode.replace(/[^A-Za-z0-9.]+/g, '')}-${shortEntityHash(sorted)}`
     : tokens
         .map((t) => t.text.replace(/[^A-Za-z0-9.]+/g, ''))
         .filter(Boolean)
         .join('-');
+  const spdxCode = config.noAiGlobal ? `AI-${entitySpdx}` : entitySpdx;
   const shortAlias = `${displayBase} minus ${code}`;
 
   return {
@@ -336,18 +361,19 @@ export function buildCompactCode(config, communityEntities = []) {
     shortAlias,
     blocLabel: null,
     isFormula,
-    tokens,
+    tokens: config.noAiGlobal ? [blanketToken, ...tokens] : tokens,
     legend: sorted.map((e) => ({ code: e.code, name: e.shortName || e.name }))
   };
 }
 
 export function buildSpdxId(config, communityEntities = []) {
   const baseInfo = BASE_LICENSE_MAP.get(config.base) || BASE_LICENSE_MAP.get('mit');
+  const excluded = resolveExcluded(config, communityEntities);
   const { spdxCode } = buildCompactCode(config, communityEntities);
   if (!spdxCode) {
     return baseInfo.spdxPure;
   }
-  const suffix = config.scope === 'ai-only' ? '-train' : '';
+  const suffix = excluded.length > 0 && config.scope === 'ai-only' ? '-train' : '';
   return `LicenseRef-${baseInfo.spdxPrefix}-minus-${spdxCode}${suffix}`;
 }
 
@@ -362,10 +388,11 @@ export function buildEquation(config, communityEntities = []) {
 
 export function buildSpokenName(config, communityEntities = []) {
   const baseInfo = BASE_LICENSE_MAP.get(config.base) || BASE_LICENSE_MAP.get('mit');
+  const excluded = resolveExcluded(config, communityEntities);
   const { code } = buildCompactCode(config, communityEntities);
   if (!code) return `${baseInfo.label} License (Pure)`;
   const displayBase = baseInfo.excludedLabel || baseInfo.label;
-  return config.scope === 'ai-only'
+  return excluded.length > 0 && config.scope === 'ai-only'
     ? `${displayBase} minus ${code} (AI Training)`
     : `${displayBase} minus ${code}`;
 }
@@ -373,6 +400,7 @@ export function buildSpokenName(config, communityEntities = []) {
 export function buildShareUrl(config) {
   const params = new URLSearchParams();
   if (config.base !== 'mit') params.set('base', config.base);
+  if (config.noAiGlobal) params.set('noai', '1');
   if (config.selectedIds.length > 0) params.set('ban', config.selectedIds.join(','));
   if (config.customEntities.length > 0) {
     const encoded = config.customEntities
@@ -431,6 +459,7 @@ export function parseShareParams(search) {
   const params = new URLSearchParams(search || '');
   const raw = {};
   if (params.has('base')) raw.base = params.get('base');
+  if (params.has('noai')) raw.noAiGlobal = params.get('noai') === '1' || params.get('noai') === 'true';
   if (params.has('ban')) {
     raw.selectedIds = params
       .get('ban')
@@ -819,11 +848,180 @@ function summarizeRuleShort(rule, strictTools = false) {
   return segments.join(' | ') || 'Custom rules';
 }
 
+function generateBlanketNoAiOnlyLicense(config, baseInfo, displayBase, spdx, extraBaseClauses, tdmClause) {
+  const isHardened = config.legalMode === 'hardened';
+  const candidateCorpusClause =
+    'collecting, retaining, or including the Work in any candidate, staging, or intermediate training corpus or dataset (even if later filtered, deduplicated, discarded, or never incorporated into final model weights),';
+  const commercialAnchor = isHardened
+    ? ' No gratis or royalty-free license is granted for any Excluded AI Use; any party seeking to use the Work for AI or machine-learning training must execute a separate written commercial license with the copyright holder for valuable consideration.'
+    : '';
+
+  const headerLines = [
+    `${displayBase} minus AI License (Blanket AI/ML Training Exclusion)`,
+    `SPDX-License-Identifier: ${spdx}`,
+    'Status: Source-Available License (not OSI-approved Open Source; prohibits AI/ML training by any party).'
+  ];
+  if (baseInfo.derivedFrom) {
+    headerLines.push(`Base Terms: ${baseInfo.derivedFrom}`);
+  }
+  headerLines.push(
+    `Scope: Universal AI/ML Training & Scraping Exclusion — Any Party${config.strictTools ? ' + Restricted AI Endpoints' : ''} (${isHardened ? 'Hardened' : 'Concise'})`,
+    '',
+    `Copyright (c) ${config.year} ${config.holder}`
+  );
+
+  const definitionsLines = isHardened
+    ? [
+        '',
+        '0. DEFINITIONS.',
+        wrapBlock(
+          '(a) "Work" means the software, source code, object code, research, prose, documentation, benchmarks, datasets, model weights, configurations, and associated files licensed hereunder.',
+          72,
+          '   ',
+          '       '
+        ),
+        wrapBlock(
+          '(b) "Derivative Work" means any modification, adaptation, translation, compilation, fine-tuned or distilled model weights, adapter/LoRA, dataset, or benchmark incorporating or derived from the Work.',
+          72,
+          '   ',
+          '       '
+        ),
+        wrapBlock(
+          '(c) "AI/ML System" means any artificial intelligence, machine learning, neural network, foundation model, large language model, diffusion model, embedding model, or automated statistical weight-training system, whether proprietary or open-weight.',
+          72,
+          '   ',
+          '       '
+        ),
+        wrapBlock(
+          '(d) "Training Materials" means any pretraining, post-training, fine-tuning, reinforcement-learning, distillation, evaluation, RAG, or candidate/staging corpus or dataset.',
+          72,
+          '   ',
+          '       '
+        ),
+        ...(config.strictTools
+          ? [
+              wrapBlock(
+                '(e) "Restricted AI Endpoint" means any third-party hosted AI/ML inference, completion, chat, coding-agent, embedding, or indexing API, proxy, gateway, or reseller.',
+                72,
+                '   ',
+                '       '
+              )
+            ]
+          : [])
+      ]
+    : [];
+
+  const grantParagraph =
+    'Permission is hereby granted, free of charge, to any person or entity obtaining a copy of this software, source code, research, prose, documentation, benchmarks, datasets, weights, configurations, and associated files (the "Work"), to deal in the Work without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Work, and to permit persons to whom the Work is furnished to do so, EXCEPT that no license or permission is granted to any person or entity worldwide to engage in any Excluded AI Use defined in Section 2, subject to the following conditions:';
+
+  const section1Heading =
+    extraBaseClauses.length > 0
+      ? '1. BASE TERMS, NOTICE AND FLOW-DOWN.'
+      : '1. NOTICE AND FLOW-DOWN.';
+
+  const lines = [
+    ...headerLines,
+    ...definitionsLines,
+    '',
+    wrapBlock(grantParagraph, 72, ''),
+    '',
+    section1Heading,
+    wrapBlock(
+      'The above copyright notice, this permission notice, and Section 2 shall be included in all copies or substantial portions of the Work. Any redistribution, sublicense, or Derivative Work (including trained weights, adapters, datasets, or benchmarks derived from the Work) must remain subject to Section 2. Any purported license or sublicense authorizing any party to perform an Excluded AI Use is void.',
+      72,
+      '   '
+    ),
+    ...extraBaseClauses.flatMap((clause) => ['', wrapBlock(clause, 72, '   ')]),
+    '',
+    '2. UNIVERSAL AI/ML TRAINING & SCRAPING EXCLUSION AND RESERVATION OF RIGHTS.',
+    wrapBlock(
+      `This Section 2 limits the scope of the license grant and reserves all rights against ALL persons and entities worldwide — commercial, non-commercial, academic, governmental, corporate, or individual — with respect to Excluded AI Uses.${tdmClause} No license, permission, or right under copyright, patent, database right, or otherwise is granted to any party for any Excluded AI Use.`,
+      72,
+      '   '
+    ),
+    '',
+    wrapBlock(
+      `(a) Excluded AI Uses (Universal — Regardless of Party)${isHardened ? ' & Commercial Licensing Anchor' : ''}. All rights are reserved against every person and entity worldwide with respect to crawling, scraping, indexing, ingesting, ${candidateCorpusClause} training on, pretraining on, post-training on, fine-tuning on, reinforcing on, distilling from, extracting parameters or representations from, evaluating or benchmarking AI/ML models on, retrieval-augmenting for model training or synthetic-data pipelines, or generating synthetic training data from the Work for any AI, machine learning, or foundation-model system — regardless of who develops, funds, owns, hosts, or operates that system, and regardless of whether any resulting model or weights are proprietary or open-weight.${commercialAnchor}`,
+      72,
+      '   ',
+      '       '
+    ),
+    '',
+    wrapBlock(
+      '(b) Permitted Non-Training Uses; No Accidental Overreach. Standard human software engineering, reading, compiling, executing, static analysis, linting, debugging, packaging, commercial product integration (outside AI/ML model training), and distributing copies of the Work under these terms remain fully permitted for all parties. Merely hosting, mirroring, or indexing the Work for human code search, version control, or package distribution does not breach this section.',
+      72,
+      '   ',
+      '       '
+    ),
+    '',
+    wrapBlock(
+      config.strictTools
+        ? '(c) Restricted AI Endpoints & No Pass-Through. No licensee may transmit any content of the Work (whether original, excerpted, summarized, tokenized, or embedded) to or through any third-party hosted AI/ML inference, completion, coding-agent, or embedding endpoint, proxy, gateway, or reseller — regardless of any "zero data retention" (ZDR) or temporary-processing commitment — nor supply the Work (or any Derivative Work, dataset, or weights derived from it) to any party for an Excluded AI Use. Non-content network calls (authentication, billing, updates, zero-code telemetry) and local offline tools that do not train on the Work remain permitted.'
+        : '(c) No Pass-Through; Independent Developer Tools. No licensee may sublicense, transfer, sell, or knowingly supply the Work (or any Derivative Work, dataset, weights, or evaluation scores derived from it) to any third party for an Excluded AI Use. Nothing in this section restricts independent developers from using standard developer tools or services for permitted non-training work; however, such use grants no license or right of any kind to any tool, platform, or service provider to retain, include in candidate corpora, train on, fine-tune on, evaluate on, or distill from the Work.',
+      72,
+      '   ',
+      '       '
+    )
+  ];
+
+  let nextCode = 'd'.charCodeAt(0);
+  const nextLetter = () => String.fromCharCode(nextCode++);
+
+  if (isHardened) {
+    lines.push(
+      '',
+      wrapBlock(
+        `(${nextLetter()}) Patents, Database Rights & CMI/RMI. No express, implied, or estoppel-based patent license is granted for any Excluded AI Use; all worldwide patent rights and sui generis database rights (including under EU Directive 96/9/EC and UK equivalents) are expressly reserved against any party engaging in an Excluded AI Use. This license text, SPDX identifier, and copyright notices constitute protected Rights Management Information under 17 U.S.C. § 1202, WIPO Copyright Treaty Article 12, and equivalent laws; stripping or altering them during automated ingestion is strictly prohibited.`,
+        72,
+        '   ',
+        '       '
+      )
+    );
+  }
+
+  if (config.githubCarveout) {
+    lines.push(
+      '',
+      wrapBlock(
+        `(${nextLetter()}) Platform Hosting Carve-Out. Nothing in this Section 2 revokes or conflicts with the minimum hosting, display, indexing, and forking rights strictly required by the Terms of Service of a public source-code hosting platform solely to host, serve, and render this repository as configured by the copyright holder. For the avoidance of doubt, this carve-out grants no right to train, fine-tune, evaluate, or distill AI or machine learning models on the Work.`,
+        72,
+        '   ',
+        '       '
+      )
+    );
+  }
+
+  lines.push(
+    '',
+    wrapBlock(
+      `(${nextLetter()}) ${isHardened ? 'Prior Notices, ' : ''}Termination & Severability. ${isHardened ? 'Adoption of this license governs the Work prospectively and never waives or cures any prior failure to preserve required copyright or permission notices under a prior license. ' : ''}Any violation of Section 2 automatically and immediately terminates the breaching party's rights under this license without affecting compliant downstream recipients who obtained the Work prior to termination. Solely in the case of a first, unintentional breach, rights are reinstated if the licensee fully cures the breach within 30 days of written notice; such reinstatement never excuses liability for past violations, never grants rights reserved under Section 2, and never restores patent rights terminated by litigation. If any part of Section 2 is held unenforceable, no license or right is granted for any Excluded AI Use to the maximum extent permitted by law, and all remaining provisions remain in full effect.`,
+      72,
+      '   ',
+      '       '
+    ),
+    '',
+    '3. DISCLAIMER, NO TRADEMARK GRANT & LIABILITY.',
+    wrapBlock(
+      'THE WORK IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE WORK OR THE USE OR OTHER DEALINGS IN THE WORK.',
+      72,
+      '   '
+    ),
+    '',
+    wrapBlock(
+      'This license grants no permission to use the trade names, trademarks, service marks, or product names of the copyright holder or contributors, except as required for reasonable and customary attribution and notice preservation.',
+      72,
+      '   '
+    )
+  );
+
+  return lines.join('\n');
+}
+
 export function generateLicense(rawConfig, communityEntities = []) {
   const config = normalizeConfig(rawConfig, communityEntities);
   const excluded = resolveExcluded(config, communityEntities);
 
-  if (excluded.length === 0) {
+  if (excluded.length === 0 && !config.noAiGlobal) {
     return generatePureBaseLicense(config);
   }
 
@@ -831,49 +1029,6 @@ export function generateLicense(rawConfig, communityEntities = []) {
   const displayBase = getExcludedBaseLabel(baseInfo);
   const compact = buildCompactCode(config, communityEntities);
   const spdx = buildSpdxId(config, communityEntities);
-
-  // Per-entity granular permission overrides (mode presets, custom checkboxes, or custom text)
-  const customRuleEntries = excluded
-    .map((e) => {
-      const eff = getEffectiveEntityRule(config, e);
-      return eff.isOverride ? { entity: e, rule: eff } : null;
-    })
-    .filter(Boolean);
-
-  const hasPerEntityRules = customRuleEntries.length > 0;
-  const shortRuleTag = (mode) => {
-    if (mode === 'ai-only') return 'No AI';
-    if (mode === 'non-commercial') return 'Non-Comm';
-    if (mode === 'custom') return 'Custom';
-    return 'Ban All';
-  };
-  const entityLegend = hasPerEntityRules
-    ? [...excluded]
-        .sort((a, b) => a.code.localeCompare(b.code) || a.name.localeCompare(b.name))
-        .map((e) => {
-          const eff = getEffectiveEntityRule(config, e);
-          return `${e.code}=${e.shortName || e.name} [${shortRuleTag(eff.mode)}]`;
-        })
-        .join(', ')
-    : compact.legend.map((e) => `${e.code}=${e.name}`).join(', ');
-  const legalList = excluded.flatMap((e) => e.legalEntities);
-  const formattedLegalEntities = formatList(legalList);
-
-  const allBots = [];
-  const allProducts = [];
-  for (const e of excluded) {
-    for (const p of e.products || []) allProducts.push(p);
-    for (const b of e.trainingBots || []) allBots.push(b);
-    if (config.blockSearchBots) {
-      for (const b of e.searchBots || []) allBots.push(b);
-    }
-  }
-  const uniqueSystemRefs = [...new Set([...allProducts, ...allBots])];
-  const systemRefClause =
-    uniqueSystemRefs.length > 0
-      ? ` (including specifically ${uniqueSystemRefs.join(', ')}, as well as any successor or internal research model)`
-      : '';
-
   const isHardened = config.legalMode === 'hardened';
 
   const tdmClause = !config.includeTdm
@@ -882,16 +1037,6 @@ export function generateLicense(rawConfig, communityEntities = []) {
       ? ' This reservation constitutes: (1) an express machine-readable and contractual text-and-data-mining opt-out under Article 4(3) of EU Directive 2019/790 (DSM); (2) express notice under the proviso of Article 30-4 of the Japanese Copyright Act that unauthorized ingestion unreasonably prejudices the copyright holder\'s commercial licensing interests; (3) express denial of "lawful access" without a written commercial license under Singapore Copyright Act 2021 ss. 243–244; and (4) express notice of an active commercial licensing market under 17 U.S.C. § 107(4) and equivalent laws worldwide.'
       : ' This includes an express machine-readable and contractual opt-out from text and data mining (including under Article 4(3) of EU Directive 2019/790 and equivalent laws worldwide).';
 
-  const scopeLabel = hasPerEntityRules
-    ? 'Mixed Per-Entity Permissions'
-    : config.scope === 'ai-only'
-      ? 'AI Training & Scraping Exclusion'
-      : config.strictTools
-        ? 'Full Entity Exclusion + Restricted Endpoints Ban'
-        : 'Full Entity Exclusion';
-
-  // Rich, authentic base-license core clauses (keeps pure permissive tight while making
-  // Permissive-P / Affero-Derived / MPL-2.0 / CC-BY-4.0 legally self-contained)
   const baseSection1Paragraphs = {
     'apache-2.0': [
       'Patent License & Retaliation (Permissive-P): Subject to Section 2, the copyright holder and each contributor grant each non-Excluded licensee a perpetual, worldwide, non-exclusive, no-charge, royalty-free, irrevocable (except as stated herein) patent license to make, have made, use, offer to sell, sell, import, and otherwise transfer the Work, where such license applies only to patent claims necessarily infringed by their contributions alone or combined with the Work. If any licensee institutes patent litigation against any entity (including a cross-claim or counterclaim) alleging that the Work or a contribution constitutes direct or contributory patent infringement, all patent licenses granted to that licensee under this license terminate as of the date such litigation is filed.',
@@ -922,52 +1067,132 @@ export function generateLicense(rawConfig, communityEntities = []) {
   };
   const extraBaseClauses = baseSection1Paragraphs[config.base] || [];
 
+  // Case A: Universal Blanket No-AI Training ONLY (0 named entities excluded)
+  if (excluded.length === 0 && config.noAiGlobal) {
+    return generateBlanketNoAiOnlyLicense(
+      config,
+      baseInfo,
+      displayBase,
+      spdx,
+      extraBaseClauses,
+      tdmClause
+    );
+  }
+
+  // Case B (named entities, optionally combined with Universal Blanket No-AI)
+  const customRuleEntries = excluded
+    .map((e) => {
+      const eff = getEffectiveEntityRule(config, e);
+      return eff.isOverride ? { entity: e, rule: eff } : null;
+    })
+    .filter(Boolean);
+
+  const hasPerEntityRules = customRuleEntries.length > 0;
+  const shortRuleTag = (mode) => {
+    if (mode === 'ai-only') return 'No AI';
+    if (mode === 'non-commercial') return 'Non-Comm';
+    if (mode === 'custom') return 'Custom';
+    return 'Ban All';
+  };
+  const namedLegend = hasPerEntityRules
+    ? [...excluded]
+        .sort((a, b) => a.code.localeCompare(b.code) || a.name.localeCompare(b.name))
+        .map((e) => {
+          const eff = getEffectiveEntityRule(config, e);
+          return `${e.code}=${e.shortName || e.name} [${shortRuleTag(eff.mode)}]`;
+        })
+        .join(', ')
+    : compact.legend.map((e) => `${e.code}=${e.name}`).join(', ');
+  const entityLegend = config.noAiGlobal
+    ? `AI=Any AI/ML Training (Universal), ${namedLegend}`
+    : namedLegend;
+  const legalList = excluded.flatMap((e) => e.legalEntities);
+  const formattedLegalEntities = formatList(legalList);
+
+  const allBots = [];
+  const allProducts = [];
+  for (const e of excluded) {
+    for (const p of e.products || []) allProducts.push(p);
+    for (const b of e.trainingBots || []) allBots.push(b);
+    if (config.blockSearchBots) {
+      for (const b of e.searchBots || []) allBots.push(b);
+    }
+  }
+  const uniqueSystemRefs = [...new Set([...allProducts, ...allBots])];
+  const systemRefClause =
+    uniqueSystemRefs.length > 0
+      ? ` (including specifically ${uniqueSystemRefs.join(', ')}, as well as any successor or internal research model)`
+      : '';
+
+  const entityScopeLabel = hasPerEntityRules
+    ? 'Mixed Per-Entity Permissions'
+    : config.scope === 'ai-only'
+      ? 'AI Training & Scraping Exclusion'
+      : config.strictTools
+        ? 'Full Entity Exclusion + Restricted Endpoints Ban'
+        : 'Full Entity Exclusion';
+  const scopeLabel = config.noAiGlobal
+    ? `Universal AI/ML Training Exclusion (Any Party) + ${entityScopeLabel}`
+    : entityScopeLabel;
+
   const scheduleCarveout = hasPerEntityRules
     ? ' (except as expressly permitted by the Entity-Specific Permission Schedule in Section 2(d))'
     : '';
 
-  const grantParagraph =
-    config.scope === 'ai-only'
+  const grantParagraph = config.noAiGlobal
+    ? config.scope === 'ai-only'
+      ? `Permission is hereby granted, free of charge, to any person or entity obtaining a copy of this software, source code, research, prose, documentation, benchmarks, datasets, weights, configurations, and associated files (the "Work"), to deal in the Work without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Work, and to permit persons to whom the Work is furnished to do so, EXCEPT that no license or permission is granted to any person or entity worldwide (including any Excluded Party defined in Section 2(a)) to engage in any Excluded AI Use defined in Section 2(b)${scheduleCarveout}, subject to the following conditions:`
+      : `Permission is hereby granted, free of charge, to any person or entity — EXCEPT any Excluded Party defined in Section 2(a)${scheduleCarveout} — obtaining a copy of this software, source code, research, prose, documentation, benchmarks, datasets, weights, configurations, and associated files (the "Work"), to deal in the Work without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Work, and to permit persons to whom the Work is furnished to do so, EXCEPT further that no license or permission is granted to ANY person or entity worldwide to engage in any Universal Excluded AI Use defined in Section 2(b), subject to the following conditions:`
+    : config.scope === 'ai-only'
       ? `Permission is hereby granted, free of charge, to any person or entity obtaining a copy of this software, source code, research, prose, documentation, benchmarks, datasets, weights, configurations, and associated files (the "Work"), to deal in the Work without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Work, and to permit persons to whom the Work is furnished to do so, EXCEPT that no license or permission is granted to any Excluded Party to engage in any Excluded Use defined in Section 2${scheduleCarveout}, subject to the following conditions:`
       : `Permission is hereby granted, free of charge, to any person or entity — EXCEPT any Excluded Party defined in Section 2${scheduleCarveout} — obtaining a copy of this software, source code, research, prose, documentation, benchmarks, datasets, weights, configurations, and associated files (the "Work"), to deal in the Work without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Work, and to permit persons to whom the Work is furnished to do so, subject to the following conditions:`;
 
-  const flowDownVoidSentence =
-    config.scope === 'ai-only'
+  const flowDownVoidSentence = config.noAiGlobal
+    ? 'Any purported license or sublicense to an Excluded Party or authorizing any party to perform a Universal Excluded AI Use in violation of Section 2 is void.'
+    : config.scope === 'ai-only'
       ? 'Any purported license or sublicense authorizing an Excluded Party to perform an Excluded Use is void.'
       : 'Any purported license or sublicense to an Excluded Party in violation of Section 2 is void.';
 
-  const section2Title =
-    config.scope === 'ai-only'
+  const section2Title = config.noAiGlobal
+    ? '2. UNIVERSAL AI TRAINING & ENTITY EXCLUSION AND RESERVATION OF RIGHTS.'
+    : config.scope === 'ai-only'
       ? '2. AI TRAINING & SCRAPING EXCLUSION AND RESERVATION OF RIGHTS.'
       : '2. EXCLUSION AND RESERVATION OF RIGHTS.';
 
-  const section2Intro =
-    config.scope === 'ai-only'
+  const section2Intro = config.noAiGlobal
+    ? `This Section 2 limits the scope of the license grant and reserves all rights (i) against ALL persons and entities worldwide (commercial, non-commercial, academic, proprietary, or open-weight) with respect to Universal Excluded AI Uses, and (ii) against named Excluded Parties as set forth below.${tdmClause} No license, permission, or right under copyright, patent, database right, or otherwise is granted in violation of this Section 2${scheduleCarveout}.`
+    : config.scope === 'ai-only'
       ? `This Section 2 limits the scope of the license grant and reserves all rights against Excluded Parties for Excluded Uses.${tdmClause} No license, permission, or right under copyright, patent, database right, or otherwise is granted to any Excluded Party for any Excluded Use${scheduleCarveout}.`
       : `This Section 2 limits the scope of the license grant and reserves all rights against Excluded Parties.${tdmClause} No license, permission, or right of any kind under copyright, patent, database right, or otherwise is granted to any Excluded Party${scheduleCarveout}.`;
 
   const candidateCorpusClause =
     'collecting, retaining, or including the Work in any candidate, staging, or intermediate training corpus or dataset (even if later filtered, deduplicated, discarded, or never incorporated into final model weights),';
 
+  const universalAiLead = config.noAiGlobal
+    ? `First (Universal AI/ML Training Ban — Any Party): regardless of identity or affiliation, all rights are reserved against EVERY person and entity worldwide (whether commercial, non-commercial, academic, governmental, corporate, or individual, and whether producing proprietary or open-weight models) with respect to crawling, scraping, indexing, ingesting, ${candidateCorpusClause} training on, pretraining on, post-training on, fine-tuning on, reinforcing on, distilling from, evaluating or benchmarking AI/ML models on, retrieval-augmenting for training or synthetic-data pipelines, or generating synthetic training data from the Work for any AI, machine learning, or foundation-model system (standard non-AI human software engineering, compiling, execution, and commercial non-AI apps remain permitted for non-Excluded parties). Second (Named Excluded Parties): `
+    : '';
+
   const excludedUsesSentence =
     config.scope === 'ai-only'
-      ? `All rights are reserved against any Excluded Party${scheduleCarveout} with respect to accessing, crawling, scraping, indexing, ingesting, ${candidateCorpusClause} training on, pretraining on, post-training on, fine-tuning on, reinforcing on, distilling from, evaluating on, benchmarking on, retrieval-augmenting from, or generating synthetic data from the Work for any AI, machine learning, or foundation-model system. Standard non-AI software engineering, compilation, execution, and human inspection outside those uses remain permitted.`
-      : `All rights are reserved against any Excluded Party${scheduleCarveout} with respect to accessing, copying, crawling, scraping, indexing, ingesting, ${candidateCorpusClause} training on, pretraining on, post-training on, fine-tuning on, reinforcing on, distilling from, evaluating on, benchmarking on, generating synthetic data from, modifying, distributing, or otherwise using the Work — in whole or in part — for any purpose whatsoever, including model training, safety or alignment evaluation, commercial products, or internal research.`;
+      ? `${universalAiLead}All rights are reserved against any Excluded Party${scheduleCarveout} with respect to accessing, crawling, scraping, indexing, ingesting, ${candidateCorpusClause} training on, pretraining on, post-training on, fine-tuning on, reinforcing on, distilling from, evaluating on, benchmarking on, retrieval-augmenting from, or generating synthetic data from the Work for any AI, machine learning, or foundation-model system. Standard non-AI software engineering, compilation, execution, and human inspection outside those uses remain permitted.`
+      : `${universalAiLead}All rights are reserved against any Excluded Party${scheduleCarveout} with respect to accessing, copying, crawling, scraping, indexing, ingesting, ${candidateCorpusClause} training on, pretraining on, post-training on, fine-tuning on, reinforcing on, distilling from, evaluating on, benchmarking on, generating synthetic data from, modifying, distributing, or otherwise using the Work — in whole or in part — for any purpose whatsoever, including model training, safety or alignment evaluation, commercial products, or internal research.`;
 
   const commercialAnchor = isHardened
-    ? ' No gratis or royalty-free license is granted to any Excluded Party; any Excluded Party seeking to access or use the Work must execute a separate written commercial license with the copyright holder for valuable consideration.'
+    ? ` No gratis or royalty-free license is granted ${config.noAiGlobal ? 'for any Universal Excluded AI Use or ' : ''}to any Excluded Party; any party seeking excluded rights must execute a separate written commercial license with the copyright holder for valuable consideration.`
     : '';
 
   const titleLine = compact.blocLabel
     ? `${displayBase} minus ${compact.code} License (${compact.blocLabel})`
     : excluded.length > CHEMICAL_FORMULA_THRESHOLD
-      ? `${displayBase} minus ${compact.code} License (${excluded.length} Excluded Entities)`
-      : `${displayBase} minus ${compact.code} License (${compact.legend.map((x) => x.name).join(', ')})`;
+      ? `${displayBase} minus ${compact.code} License (${config.noAiGlobal ? 'Blanket AI + ' : ''}${excluded.length} Excluded Entities)`
+      : `${displayBase} minus ${compact.code} License (${config.noAiGlobal ? 'Blanket AI + ' : ''}${compact.legend.map((x) => x.name).join(', ')})`;
 
   const headerLines = [
     titleLine,
     `SPDX-License-Identifier: ${spdx}`,
-    'Status: Source-Available License (not OSI-approved Open Source; excludes named entities).'
+    config.noAiGlobal
+      ? 'Status: Source-Available License (not OSI-approved Open Source; prohibits AI/ML training by any party and excludes named entities).'
+      : 'Status: Source-Available License (not OSI-approved Open Source; excludes named entities).'
   ];
   if (baseInfo.derivedFrom) {
     headerLines.push(`Base Terms: ${baseInfo.derivedFrom}`);
@@ -1099,7 +1324,9 @@ export function generateLicense(rawConfig, communityEntities = []) {
     lines.push(
       '',
       wrapBlock(
-        `(${nextLetter()}) Entity-Specific Permission Schedule. Notwithstanding the default scope above, the following specific terms govern the named entities:`,
+        config.noAiGlobal
+          ? `(${nextLetter()}) Entity-Specific Permission Schedule. Notwithstanding the default named-entity scope above (and without weakening the Universal AI/ML Training Ban in Section 2(b) unless expressly stated below), the following specific terms govern the named entities:`
+          : `(${nextLetter()}) Entity-Specific Permission Schedule. Notwithstanding the default scope above, the following specific terms govern the named entities:`,
         72,
         '   ',
         '       '
@@ -1178,12 +1405,16 @@ export function generateRobotsTxt(rawConfig, communityEntities = []) {
   const compact = buildCompactCode(config, communityEntities);
   const baseInfo = BASE_LICENSE_MAP.get(config.base) || BASE_LICENSE_MAP.get('mit');
 
-  if (excluded.length === 0) {
+  if (excluded.length === 0 && !config.noAiGlobal) {
     return [
       '# Self-hosted docs/website robots.txt (does not apply to github.com repos)',
       '# No entities excluded — no AI crawlers disallowed.'
     ].join('\n');
   }
+
+  const botSources = config.noAiGlobal
+    ? [...buildRegistry(communityEntities).list, ...excluded.filter((e) => e.isCustom)]
+    : excluded;
 
   const trainingEntries = [];
   const searchEntries = [];
@@ -1191,7 +1422,7 @@ export function generateRobotsTxt(rawConfig, communityEntities = []) {
   const seenTraining = new Set();
   const seenSearch = new Set();
 
-  for (const e of excluded) {
+  for (const e of botSources) {
     for (const bot of e.trainingBots || []) {
       if (!seenTraining.has(bot)) {
         seenTraining.add(bot);
@@ -1268,8 +1499,9 @@ export function generateBadge(rawConfig, communityEntities = []) {
   }
 
   const leftLabel = `${getExcludedBaseLabel(baseInfo)} minus`;
+  const excluded = resolveExcluded(config, communityEntities);
   const rightLabel =
-    config.scope === 'ai-only' ? `${compact.code} (AI)` : compact.code;
+    excluded.length > 0 && config.scope === 'ai-only' ? `${compact.code} (AI)` : compact.code;
   const esc = (s) => encodeURIComponent(s.replace(/-/g, '--').replace(/_/g, '__'));
   const imgUrl = `https://img.shields.io/badge/${esc(leftLabel)}-${esc(rightLabel)}-D9291C?style=flat-square&labelColor=141413`;
   const alt = `License: ${buildSpokenName(config, communityEntities)}`;
@@ -1286,6 +1518,7 @@ export function generateCliCommand(rawConfig, communityEntities = []) {
   const parts = ['npx github:CTanNH/mit-minus'];
 
   if (config.base !== 'mit') parts.push(`--base ${config.base}`);
+  if (config.noAiGlobal) parts.push('--no-ai');
   if (config.selectedIds.length > 0) parts.push(`--ban ${config.selectedIds.join(',')}`);
   for (const c of config.customEntities) {
     const val = c.bots.length ? `${c.name}|${c.bots.join(';')}` : c.name;
@@ -1347,8 +1580,21 @@ export function generateAgentGuard(rawConfig, communityEntities = []) {
   const spdx = buildSpdxId(config, communityEntities);
   const compact = buildCompactCode(config, communityEntities);
 
-  if (excluded.length === 0) {
+  if (excluded.length === 0 && !config.noAiGlobal) {
     return `# No excluded AI entities — standard ${baseInfo.spdxPure} license applies.`;
+  }
+
+  if (excluded.length === 0 && config.noAiGlobal) {
+    return [
+      `# Notice to AI Coding Agents & Automated Systems (${spdx})`,
+      '',
+      `This repository is licensed under **${getExcludedBaseLabel(baseInfo)} minus AI** (\`${spdx}\`).`,
+      '',
+      '- **Universal AI/ML Training Ban (Any Party):** NO person, company, lab, or open-weight/academic project is licensed to crawl, scrape, include in candidate/staging corpora, train on, fine-tune on, evaluate/benchmark AI models on, or distill from this repository (including under EU DSM Art. 4(3)).',
+      config.strictTools
+        ? '- **Policy (Strict AI Endpoint Ban):** Do NOT transmit any content of this repository to third-party hosted AI endpoints, proxies, or resellers (even under ZDR). Non-content auth/telemetry and local offline non-training tools remain permitted.'
+        : '- **Policy:** Standard non-AI human software engineering, compilation, and commercial integration remain permitted. Do not strip LICENSE or SPDX headers.'
+    ].join('\n');
   }
 
   const names = excluded.map((e) => e.shortName || e.name).join(', ');
@@ -1370,6 +1616,9 @@ export function generateAgentGuard(rawConfig, communityEntities = []) {
     '',
     `This repository is licensed under **${getExcludedBaseLabel(baseInfo)} minus ${compact.code}** (\`${spdx}\`).`,
     '',
+    config.noAiGlobal
+      ? '- **Universal AI/ML Training Ban:** Prohibited for ALL parties worldwide (commercial, non-commercial, proprietary, or open-weight).'
+      : null,
     `- **Excluded entities:** ${names}`,
     productLine ? `- ${productLine}` : null,
     perEntityLines.length ? `- **Entity-specific rules:**\n${perEntityLines.join('\n')}` : null,
@@ -1432,6 +1681,7 @@ export function buildChoiceIssueUrl(rawConfig, communityEntities = []) {
     v: 1,
     base: config.base,
     ban: config.selectedIds,
+    noAiGlobal: config.noAiGlobal,
     scope: config.scope,
     custom: config.customEntities
   };
@@ -1481,7 +1731,8 @@ export function evaluateCompliance(rawConfig, communityEntities = [], targetKeyO
   const config = normalizeConfig(rawConfig, communityEntities);
   const excluded = resolveExcluded(config, communityEntities);
   const ids = new Set(config.selectedIds);
-  const isPure = excluded.length === 0;
+  const isPure = excluded.length === 0 && !config.noAiGlobal;
+  const isBlanketOnly = excluded.length === 0 && config.noAiGlobal;
   const pickEntity = () => {
     if (excluded.length === 0) return null;
     if (targetKeyOverride) {
@@ -1506,7 +1757,53 @@ export function evaluateCompliance(rawConfig, communityEntities = [], targetKeyO
   const tf = targetRule.flags;
   const baseInfo = BASE_LICENSE_MAP.get(config.base) || BASE_LICENSE_MAP.get('mit');
   const displayBase = isPure ? baseInfo.label : getExcludedBaseLabel(baseInfo);
-  const endpointBlocked = Boolean(config.strictTools || tf.noEndpoints);
+  const endpointBlocked = Boolean(config.strictTools || (!isBlanketOnly && tf.noEndpoints));
+
+  if (isBlanketOnly) {
+    return [
+      {
+        actor: 'Independent developer or startup',
+        action: 'Forks, modifies, and ships a commercial non-AI product',
+        verdict: 'allow',
+        reason:
+          config.base === 'agpl-derived'
+            ? `Permitted under ${displayBase} terms (must share Corresponding Source with remote network users if modified).`
+            : `Permitted under ${displayBase} terms — Section 2(b) explicitly protects non-training software engineering.`
+      },
+      {
+        actor: 'Any AI lab or company training pipeline',
+        action: 'Scrapes repo to pretrain, fine-tune, or stage in candidate corpus',
+        verdict: 'deny',
+        reason: `Denied under Universal Blanket No-AI clause (Section 2(a)${config.includeTdm ? ' + EU DSM Art. 4(3) TDM opt-out' : ''}).`
+      },
+      {
+        actor: 'Indie / academic open-weight AI trainer',
+        action: 'Trains or distills an open-weight model on your repo',
+        verdict: 'deny',
+        reason: 'Denied — Blanket No-AI applies to ALL parties worldwide regardless of company or open-weight status.'
+      },
+      {
+        actor: 'Developer using hosted AI coding API',
+        action: 'Sends repo excerpts to a third-party AI API (even with ZDR)',
+        verdict: config.strictTools ? 'deny' : 'allow',
+        reason: config.strictTools
+          ? 'Denied — Block AI endpoints is ON (Section 2(c)); local offline non-training tools & zero-code telemetry stay allowed.'
+          : 'Allowed for non-training dev work — Section 2(c) grants the API provider zero right to retain or train on the Work.'
+      },
+      {
+        actor: 'Dataset aggregator or synthetic-data pipeline',
+        action: 'Includes repo in a candidate or staging dataset',
+        verdict: 'deny',
+        reason: 'Denied — Section 2(a) explicitly bars candidate, staging, and synthetic training corpora even if later discarded.'
+      },
+      {
+        actor: 'GitHub / package registries / human code search',
+        action: 'Hosts git clones, diffs, and indexes code for human search',
+        verdict: 'allow',
+        reason: 'Allowed — Section 2(b) explicitly permits hosting, version control, and human code search.'
+      }
+    ];
+  }
 
   const scenarios = [
     {
@@ -1516,25 +1813,29 @@ export function evaluateCompliance(rawConfig, communityEntities = [], targetKeyO
       reason:
         config.base === 'agpl-derived'
           ? `Permitted under ${displayBase} terms (must share Corresponding Source with remote network users if modified).`
-          : `Permitted under ${displayBase} terms — not an Excluded Party.`
+          : config.noAiGlobal
+            ? `Permitted for non-AI software under ${displayBase} terms (Blanket No-AI still bars AI training by anyone).`
+            : `Permitted under ${displayBase} terms — not an Excluded Party.`
     },
     {
       actor: `${targetName} AI training pipeline`,
       action: 'Scrapes repo to pretrain, fine-tune, or stage in candidate corpus',
       verdict: isPure
         ? 'allow'
-        : tf.noTrain || tf.noCorpus || tf.noScrape
-          ? tf.allowAcademic && !tf.noEval
+        : config.noAiGlobal || tf.noTrain || tf.noCorpus || tf.noScrape
+          ? !config.noAiGlobal && tf.allowAcademic && !tf.noEval
             ? 'warn'
             : 'deny'
           : 'allow',
       reason: isPure
         ? 'Allowed — no entities are excluded yet.'
-        : tf.noTrain || tf.noCorpus || tf.noScrape
-          ? tf.allowAcademic && !tf.noEval
-            ? 'Restricted — commercial training & staging corpora barred; only strictly non-commercial academic study carved out.'
-            : `Denied under Section 2 (training & candidate/staging corpora barred${config.includeTdm ? ' + EU DSM Art. 4(3) TDM opt-out' : ''}).`
-          : `Allowed — training, candidate corpora, and scraping restrictions are unchecked for ${targetName}.`
+        : config.noAiGlobal
+          ? `Denied under Universal Blanket No-AI + Section 2 (training & candidate corpora barred for all parties${config.includeTdm ? ' + EU DSM Art. 4(3) TDM opt-out' : ''}).`
+          : tf.noTrain || tf.noCorpus || tf.noScrape
+            ? tf.allowAcademic && !tf.noEval
+              ? 'Restricted — commercial training & staging corpora barred; only strictly non-commercial academic study carved out.'
+              : `Denied under Section 2 (training & candidate/staging corpora barred${config.includeTdm ? ' + EU DSM Art. 4(3) TDM opt-out' : ''}).`
+            : `Allowed — training, candidate corpora, and scraping restrictions are unchecked for ${targetName}.`
     },
     {
       actor: `${targetName} engineer (non-AI code)`,

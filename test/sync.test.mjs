@@ -77,7 +77,7 @@ test('resolveSyncPlan merges feeds + local excludes, enforces personal allowlist
   assert.match(plan.prBody, /\*\*Scope\*\*/);
   assert.match(
     plan.generatedFiles.LICENSE.replace(/\s+/g, ' '),
-    /Google \[G\] \(Alphabet Inc\., Google LLC, Google DeepMind, and their Affiliates\): AI Training/
+    /Google \[G\] \(Alphabet Inc\., Google LLC, YouTube, LLC, Google DeepMind, and their Affiliates\): AI Training/
   );
 
   // Re-running with freshly written files reports zero changes (100% idempotent!)
@@ -104,6 +104,7 @@ test('workflow and repo config generators emit clean PR-by-default YAML and vali
   const jsonText = generateRepoConfigJson(
     {
       base: 'apache-2.0',
+      noAiGlobal: true,
       selectedIds: ['anthropic', 'openai', 'google', 'microsoft', 'oracle'],
       entityRules: {
         oracle: {
@@ -129,6 +130,7 @@ test('workflow and repo config generators emit clean PR-by-default YAML and vali
   );
   const parsed = JSON.parse(jsonText);
   assert.equal(parsed.base, 'apache-2.0');
+  assert.equal(parsed.noAiGlobal, true);
   assert.deepEqual(parsed.subscribe, ['frontier-ai']);
   assert.deepEqual(parsed.exclude, ['oracle']); // Already-covered frontier-ai entities deduplicated!
   assert.deepEqual(parsed.allow, ['deepseek']);

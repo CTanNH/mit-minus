@@ -64,6 +64,7 @@ const state = {
   year: parsed.year || String(new Date().getFullYear()),
   scope: parsed.scope || 'full',
   legalMode: parsed.legalMode || 'concise',
+  noAiGlobal: Boolean(parsed.noAiGlobal),
   strictTools: Boolean(parsed.strictTools),
   includeTdm: parsed.includeTdm !== false,
   githubCarveout:
@@ -106,6 +107,7 @@ const el = {
   customInput: document.getElementById('custom-input'),
   modeButtons: document.querySelectorAll('[data-mode]'),
   scopeButtons: document.querySelectorAll('[data-scope]'),
+  btnNoAiGlobal: document.getElementById('btn-noai-global'),
   btnMore: document.getElementById('btn-more'),
   moreDot: document.getElementById('more-dot'),
   morePopover: document.getElementById('more-popover'),
@@ -290,6 +292,7 @@ function currentConfig() {
       year: state.year || String(new Date().getFullYear()),
       scope: state.scope,
       legalMode: state.legalMode,
+      noAiGlobal: state.noAiGlobal,
       strictTools: state.strictTools,
       includeTdm: state.includeTdm,
       githubCarveout: state.githubCarveout,
@@ -424,6 +427,7 @@ function applyPresetById(presetId) {
     state.selectedIds = new Set();
     state.entityRules = {};
     state.customEntities = [];
+    state.noAiGlobal = false;
     if (!state.githubCarveoutTouched) state.githubCarveout = false;
     playClick(false);
     closeRulePopover();
@@ -876,7 +880,8 @@ function updatePresetHighlight() {
     const preset = PRESETS.find((p) => p.id === btn.dataset.preset);
     if (preset?.id === 'none') {
       btn.classList.remove('active', 'included');
-      btn.disabled = state.selectedIds.size === 0 && state.customEntities.length === 0;
+      btn.disabled =
+        state.selectedIds.size === 0 && state.customEntities.length === 0 && !state.noAiGlobal;
       continue;
     }
     const exactMatch = Boolean(
@@ -1025,7 +1030,7 @@ function renderPeriodicTable(excluded) {
 
 function renderHero(config, excluded, compact, spdx) {
   const baseInfo = BASE_LICENSE_MAP.get(config.base) || BASE_LICENSE_MAP.get('mit');
-  const isPure = excluded.length === 0;
+  const isPure = excluded.length === 0 && !config.noAiGlobal;
   const { map } = getRegistry();
 
   document.body.classList.toggle('is-pure', isPure);
@@ -1045,9 +1050,40 @@ function renderHero(config, excluded, compact, spdx) {
 
   if (!isPure) {
     const maxVisible = compact.isFormula ? 26 : 10;
-    for (const tok of tokens.slice(0, maxVisible)) {
+    const visibleTokens = tokens.slice(0, maxVisible);
+    visibleTokens.forEach((tok, tokIdx) => {
       const chip = document.createElement('button');
       chip.type = 'button';
+
+      if (tok.isBlanketAi) {
+        chip.className = 'eq-el is-blanket-ai';
+        chip.innerHTML = `AI<sub>ANY</sub>`;
+        chip.addEventListener('mouseenter', () => {
+          showTooltip(
+            chip,
+            'AI · Blanket No-AI Training (Any Party)',
+            'Prohibits AI/ML training worldwide regardless of company · Click to turn off'
+          );
+        });
+        chip.addEventListener('mouseleave', hideTooltip);
+        chip.addEventListener('click', (e) => {
+          e.stopPropagation();
+          hideTooltip();
+          state.noAiGlobal = false;
+          playClick(false);
+          renderAll();
+        });
+        el.heroTerms.appendChild(chip);
+        if (visibleTokens.length > 1 && tokIdx === 0) {
+          const plus = document.createElement('span');
+          plus.className = 'eq-plus';
+          plus.setAttribute('aria-hidden', 'true');
+          plus.textContent = '+';
+          el.heroTerms.appendChild(plus);
+        }
+        return;
+      }
+
       chip.className = 'eq-el';
       chip.dataset.tokenIds = (tok.ids || []).join(',');
 
@@ -1107,7 +1143,7 @@ function renderHero(config, excluded, compact, spdx) {
         }
       });
       el.heroTerms.appendChild(chip);
-    }
+    });
 
     if (tokens.length > maxVisible) {
       const more = document.createElement('span');
@@ -1225,6 +1261,10 @@ function renderControls() {
   }
   for (const b of el.modeButtons) b.classList.toggle('active', b.dataset.mode === state.legalMode);
   for (const b of el.scopeButtons) b.classList.toggle('active', b.dataset.scope === state.scope);
+  if (el.btnNoAiGlobal) {
+    el.btnNoAiGlobal.classList.toggle('active', state.noAiGlobal);
+    el.btnNoAiGlobal.setAttribute('aria-pressed', String(state.noAiGlobal));
+  }
 
   el.chkStrict.checked = state.strictTools;
   el.chkTdm.checked = state.includeTdm;
@@ -1282,7 +1322,7 @@ function renderOutputs() {
   const compact = buildCompactCode(config, state.communityEntities);
   const spdx = buildSpdxId(config, state.communityEntities);
   const shareUrl = buildShareUrl(config);
-  const isPure = excluded.length === 0;
+  const isPure = excluded.length === 0 && !config.noAiGlobal;
 
   renderPeriodicTable(excluded);
   renderHero(config, excluded, compact, spdx);
@@ -1337,14 +1377,22 @@ function renderOutputs() {
       : renderHighlightedLicense(licenseText, excluded, spdx);
   }
 
-  el.osiIndicator.textContent = isPure ? 'OSI' : `−${excluded.length}`;
+  el.osiIndicator.textContent = isPure
+    ? 'OSI'
+    : config.noAiGlobal
+      ? excluded.length > 0
+        ? `−AI+${excluded.length}`
+        : '−AI'
+      : `−${excluded.length}`;
   el.osiIndicator.classList.toggle('pure', isPure);
 
   if (el.mdEq && el.mdSub) {
     el.mdEq.textContent = buildEquation(config, state.communityEntities);
     el.mdSub.textContent = isPure
       ? 'Tap companies above to exclude'
-      : `${excluded.length} excluded · ${spdx}`;
+      : excluded.length === 0 && config.noAiGlobal
+        ? `Blanket No-AI · ${spdx}`
+        : `${config.noAiGlobal ? 'Blanket No-AI + ' : ''}${excluded.length} excluded · ${spdx}`;
   }
 
   const capVal = state.showCap ? formatValuationShort(sumValuationB(excluded)) : '';
@@ -1429,7 +1477,7 @@ function drawStampCard() {
   const excluded = resolveExcluded(config, state.communityEntities);
   const compact = buildCompactCode(config, state.communityEntities);
   const spdx = buildSpdxId(config, state.communityEntities);
-  const isPure = excluded.length === 0;
+  const isPure = excluded.length === 0 && !config.noAiGlobal;
 
   ctx.fillStyle = '#F3F1EB';
   ctx.fillRect(0, 0, 1200, 630);
@@ -1475,7 +1523,21 @@ function drawStampCard() {
   const sortedExcluded = [...excluded].sort(
     (a, b) => a.code.localeCompare(b.code) || a.name.localeCompare(b.name)
   );
-  const maxTiles = sortedExcluded.length > 7 ? 6 : 7;
+  if (config.noAiGlobal) {
+    ctx.fillStyle = '#141413';
+    ctx.fillRect(x, y, 142, 142);
+    ctx.fillStyle = 'rgba(255,255,255,0.75)';
+    ctx.font = '700 13px "JetBrains Mono", monospace';
+    ctx.fillText('ANY PARTY', x + 14, y + 26);
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = '700 48px "JetBrains Mono", monospace';
+    ctx.fillText('AI', x + 14, y + 86);
+    ctx.font = '600 14px "Space Grotesk", sans-serif';
+    ctx.fillText('No AI Training', x + 14, y + 122);
+    x += 153;
+  }
+  const slotLimit = config.noAiGlobal ? 6 : 7;
+  const maxTiles = sortedExcluded.length > slotLimit ? slotLimit - 1 : slotLimit;
   for (const entity of sortedExcluded.slice(0, maxTiles)) {
     const ruleKey = entity.isCustom ? entity.name.toLowerCase() : entity.id;
     const rule = getEffectiveRule(ruleKey);
@@ -1846,6 +1908,12 @@ for (const btn of el.scopeButtons) {
     renderAll();
   });
 }
+
+el.btnNoAiGlobal?.addEventListener('click', () => {
+  state.noAiGlobal = !state.noAiGlobal;
+  playClick(state.noAiGlobal);
+  renderAll();
+});
 
 function setPopover(open) {
   el.morePopover.hidden = !open;

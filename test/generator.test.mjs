@@ -273,7 +273,7 @@ test('per-company granular permissions, Section 2(d) grant consistency, full leg
   });
   const text = generateLicense(cfg).replace(/\s+/g, ' ');
   assert.match(text, /except as expressly permitted by the Entity-Specific Permission Schedule in Section 2\(d\)/);
-  assert.match(text, /Google \[G\] \(Alphabet Inc\., Google LLC, Google DeepMind, and their Affiliates\): AI Training, Staging Corpora, Evals & Scraping Excluded ONLY/);
+  assert.match(text, /Google \[G\] \(Alphabet Inc\., Google LLC, YouTube, LLC, Google DeepMind, and their Affiliates\): AI Training, Staging Corpora, Evals & Scraping Excluded ONLY/);
   assert.match(text, /Microsoft \[M\] \(Microsoft Corporation and its Affiliates\):.*Custom Condition: No Copilot ingestion; VS Code allowed\./);
   assert.doesNotMatch(text, /O=OpenAI \[Custom\]/);
 
@@ -397,7 +397,7 @@ test('CLI prints compact MIT minus AGMO license, supports --rule overrides, and 
     { encoding: 'utf8' }
   ).replace(/\s+/g, ' ');
   assert.match(ruleOut, /Scope: Mixed Per-Entity Permissions/);
-  assert.match(ruleOut, /Google \[G\] \(Alphabet Inc\., Google LLC, Google DeepMind, and their Affiliates\): AI Training, Staging Corpora, Evals & Scraping Excluded ONLY/);
+  assert.match(ruleOut, /Google \[G\] \(Alphabet Inc\., Google LLC, YouTube, LLC, Google DeepMind, and their Affiliates\): AI Training, Staging Corpora, Evals & Scraping Excluded ONLY/);
   assert.match(ruleOut, /OpenAI \[O\] \(OpenAI Group PBC,.*and their Affiliates\):.*Custom Condition: No Codex ingestion/);
 
   const granularCliOut = execFileSync(
@@ -431,4 +431,81 @@ test('CLI prints compact MIT minus AGMO license, supports --rule overrides, and 
 
   const blankUrl = buildGitHubNewFileUrl('CTanNH/demo-repo', '', 'main', { omitValue: true });
   assert.equal(blankUrl, 'https://github.com/CTanNH/demo-repo/new/main?filename=LICENSE');
+});
+
+test('Blanket No-AI Training (MIT minus AI) works both standalone and combined with named entities', () => {
+  // Case A: Standalone Blanket No-AI (0 named companies)
+  const alone = normalizeConfig({ noAiGlobal: true, holder: 'Ada Lovelace', year: '2026' });
+  assert.equal(buildEquation(alone), 'MIT minus AI');
+  assert.equal(buildSpdxId(alone), 'LicenseRef-MIT-minus-AI');
+
+  const aloneText = generateLicense(alone).replace(/\s+/g, ' ');
+  assert.match(aloneText, /^MIT minus AI License \(Blanket AI\/ML Training Exclusion\)/);
+  assert.match(aloneText, /SPDX-License-Identifier: LicenseRef-MIT-minus-AI/);
+  assert.match(aloneText, /Status: Source-Available License \(not OSI-approved Open Source; prohibits AI\/ML training by any party\)/);
+  assert.match(aloneText, /UNIVERSAL AI\/ML TRAINING & SCRAPING EXCLUSION/);
+  assert.match(aloneText, /proprietary or open-weight/);
+  assert.match(aloneText, /candidate, staging, or intermediate training corpus/);
+  assert.match(aloneText, /Permitted Non-Training Uses; No Accidental Overreach/);
+  assert.doesNotMatch(aloneText, /Excluded Party" means:/);
+
+  const aloneHardened = generateLicense({ ...alone, legalMode: 'hardened', strictTools: true }).replace(/\s+/g, ' ');
+  assert.match(aloneHardened, /0\. DEFINITIONS\./);
+  assert.match(aloneHardened, /"AI\/ML System"/);
+  assert.match(aloneHardened, /"Restricted AI Endpoint"/);
+  assert.match(aloneHardened, /Restricted AI Endpoints & No Pass-Through/);
+
+  // Trademark hygiene still applies when Blanket No-AI is used on Apache-2.0 or Net-Copyleft
+  assert.equal(buildSpdxId(normalizeConfig({ base: 'apache-2.0', noAiGlobal: true })), 'LicenseRef-PermissiveP-minus-AI');
+  assert.equal(buildSpdxId(normalizeConfig({ base: 'agpl-derived', noAiGlobal: true })), 'LicenseRef-AfferoDerived-minus-AI');
+
+  // Robots.txt blocks all documented AI training crawlers across catalog
+  const robotsAll = generateRobotsTxt(alone);
+  assert.match(robotsAll, /User-agent: GPTBot/);
+  assert.match(robotsAll, /User-agent: ClaudeBot/);
+  assert.match(robotsAll, /User-agent: Google-Extended/);
+  assert.match(robotsAll, /User-agent: Bytespider/);
+  assert.match(robotsAll, /User-agent: CCBot/);
+
+  // Compliance simulator in standalone Blanket No-AI mode
+  const simAlone = evaluateCompliance(alone);
+  assert.equal(simAlone[0].verdict, 'allow'); // Commercial non-AI product
+  assert.equal(simAlone[1].verdict, 'deny'); // Any AI lab
+  assert.equal(simAlone[2].verdict, 'deny'); // Indie / open-weight AI trainer
+  assert.equal(simAlone[5].verdict, 'allow'); // GitHub / human code search
+
+  // URL, CLI & SPDX decoder roundtrip
+  const shareUrl = buildShareUrl(alone);
+  assert.match(shareUrl, /\?noai=1(&|$)/);
+  const parsedAlone = normalizeConfig(parseShareParams(new URL(shareUrl).search));
+  assert.equal(parsedAlone.noAiGlobal, true);
+  assert.deepEqual(decodeSpdxToIds('SPDX-License-Identifier: LicenseRef-MIT-minus-AI'), {
+    scope: 'ai-only',
+    noAiGlobal: true,
+    ban: []
+  });
+
+  // Case B: Blanket No-AI COMBINED with named companies (AGMO)
+  const combined = normalizeConfig({
+    noAiGlobal: true,
+    selectedIds: ['anthropic', 'google', 'microsoft', 'openai']
+  });
+  assert.equal(buildEquation(combined), 'MIT minus AI + AGMO');
+  assert.equal(buildSpdxId(combined), 'LicenseRef-MIT-minus-AI-A-G-M-O');
+  const combinedText = generateLicense(combined).replace(/\s+/g, ' ');
+  assert.match(combinedText, /Universal AI\/ML Training Ban — Any Party/);
+  assert.match(combinedText, /YouTube, LLC/);
+  assert.match(combinedText, /Anthropic, PBC/);
+  assert.deepEqual(decodeSpdxToIds('SPDX-License-Identifier: LicenseRef-MIT-minus-AI-A-G-M-O'), {
+    scope: 'full',
+    noAiGlobal: true,
+    ban: ['anthropic', 'google', 'microsoft', 'openai']
+  });
+
+  // CLI --no-ai end-to-end
+  const cliOut = execFileSync(process.execPath, ['bin/mit-minus.mjs', '--no-ai', '--holder', 'Test'], {
+    encoding: 'utf8'
+  });
+  assert.match(cliOut, /MIT minus AI License/);
+  assert.match(cliOut, /SPDX-License-Identifier: LicenseRef-MIT-minus-AI/);
 });

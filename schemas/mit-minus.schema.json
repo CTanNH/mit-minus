@@ -34,6 +34,11 @@
       "default": "concise",
       "description": "Concise 1-page draft or Hardened global TDM/patent/CMI draft."
     },
+    "noAiGlobal": {
+      "type": "boolean",
+      "default": false,
+      "description": "Prohibit AI/ML model training and scraping by any party worldwide, regardless of company."
+    },
     "subscribe": {
       "type": "array",
       "items": { "type": "string" },

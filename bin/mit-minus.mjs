@@ -78,6 +78,7 @@ Usage:
 Generator / Init Options:
   --base <license>          Base license: ${baseIds} (default: mit)
   --ban <ids>               Comma-separated company IDs (e.g. anthropic,google,microsoft,openai)
+  --no-ai                   Blanket ban on AI/ML training by ANY party worldwide (MIT minus AI)
   --preset <name>           Apply a preset (${presetIds})
   --rule <id:mode[:text]>   Per-company rule override (repeatable), modes: full|ai|nc|custom|g:<10bits>
   --custom <name[|bots]>    Subtract a custom entity (repeatable), e.g. "Acme AI|AcmeBot"
@@ -238,6 +239,9 @@ function parseArgs(argv) {
       }
       case '--scope':
         raw.scope = next().trim();
+        break;
+      case '--no-ai':
+        raw.noAiGlobal = true;
         break;
       case '--hardened':
         raw.legalMode = 'hardened';

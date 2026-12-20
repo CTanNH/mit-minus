@@ -19,6 +19,7 @@
 
 ## Key Capabilities
 
+- **Blanket No-AI Training (`No AI (Any)` / `--no-ai`):** Prohibit AI/ML model training, candidate/staging corpora, scraping, and distillation by **any party worldwide** — regardless of company, funding, or open-weight status (`MIT minus AI` / `LicenseRef-MIT-minus-AI`) — while explicitly protecting normal human software engineering, compiling, code search, and commercial non-AI apps. Can be used standalone or stacked with named company exclusions (`MIT minus AI + AGMO`).
 - **9 Base Licenses (Trademark-Clean & Independent Copyleft):** Switch cleanly between **MIT**, **Apache-2.0** (pure OSI when 0 excluded; cleanly renamed to **`Permissive-P`** per ASF trademark guidance with full patent grant, retaliation & `NOTICE` preservation when excluding entities), **BSD-3**, **BSD-2**, **ISC**, **Unlicense**, **MPL-2.0** (file-level weak copyleft), **Net-Copyleft** (independent non-FSF **`Affero-Derived`** SaaS/network copyleft closing the AGPLv3 §7 strip-out loophole), and **CC-BY-4.0** (art, prose, papers, datasets, weights). Starts neutral (pure OSI license) until you click an element.
 - **Collapsible Per-Company Permission Checklists:** Click the badge (`− ▾`) on any excluded tile, click a top formula chip, or right-click any tile to open quick presets (`Ban All`, `No AI`, `Non-Comm`, `Custom`) plus **4 collapsible dropdown menus** (`AI & Data Restrictions`, `Usage & Endpoints`, `Permitted Carve-Outs`, `Custom Clause`) with individual allow/disallow checkboxes and per-group bulk `Block all` / `Allow all` / `Clear` toggles. Every selection updates the `LICENSE` Section 2(d) schedule, `AGENTS.md`, `Test It` verdicts, CLI `--rule id:g:<10bits>`, `mit-minus.json`, and shareable `?rules=` URLs live.
 - **Auto-Sync Bot (Dependabot + Filter Lists for `LICENSE`):** Don't manually update `LICENSE` across 10 repos every time another lab shifts policy. Drop a declarative [`mit-minus.json`](./schemas/mit-minus.schema.json) subscribing to auditable feeds ([`feeds/`](./feeds/index.json): `frontier-ai`, `ai-scrapers`, `big-tech`, `china-ai`, `ai-coders`, live `community-top-5`, or **your own self-hosted HTTPS JSON feed**), keep a personal `allow` whitelist veto so no feed can ever override your exceptions, and let the zero-3rd-party-action GitHub Workflow automatically open/update a Pull Request whenever your subscribed list changes.
@@ -40,6 +41,9 @@
 Use **⚡ Deploy** in the [web builder](https://ctannh.github.io/mit-minus/) (GitHub direct commit or `.zip` kit), or run the zero-dependency CLI directly (Node 18+):
 
 ```bash
+# blanket no-ai training by anyone -> MIT minus AI
+npx github:CTanNH/mit-minus --no-ai --holder "YOUR NAME" --write
+
 # anthropic only (MITNC-1.0 style)
 npx github:CTanNH/mit-minus --preset mitnc --holder "YOUR NAME" --write
 

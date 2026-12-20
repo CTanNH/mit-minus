@@ -687,8 +687,8 @@ export const COMPANIES = [
     name: 'Google / DeepMind',
     shortName: 'Google',
     subtitle: 'Gemini · DeepMind',
-    legalEntities: ['Alphabet Inc.', 'Google LLC', 'Google DeepMind'],
-    products: ['Gemini', 'Vertex AI', 'NotebookLM'],
+    legalEntities: ['Alphabet Inc.', 'Google LLC', 'YouTube, LLC', 'Google DeepMind'],
+    products: ['Gemini', 'Vertex AI', 'NotebookLM', 'YouTube'],
     trainingBots: ['Google-Extended', 'GoogleOther', 'GoogleCloudVertexBot'],
     searchBots: []
   },

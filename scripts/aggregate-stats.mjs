@@ -396,17 +396,28 @@ export function decodeSpdxToIds(snippet, communityEntities = []) {
     return null;
   }
 
-  // Exact hyphenated or CamelCase element-symbol parser (e.g. "A-G-M-O", "Am", "A-M")
+  // Exact hyphenated or CamelCase element-symbol parser (e.g. "A-G-M-O", "Am", "A-M", "AI", "AI-A-G-M-O")
+  if (rawCode === 'AI') {
+    return { scope: 'ai-only', noAiGlobal: true, ban: [] };
+  }
+  let strippedCode = rawCodePreserve;
+  let noAiGlobal = false;
+  if (/^AI-/i.test(strippedCode)) {
+    noAiGlobal = true;
+    strippedCode = strippedCode.slice(3);
+  }
   const bySymbol = new Map();
   for (const e of list) {
     bySymbol.set(String(e.code || '').toLowerCase(), e.id);
   }
-  const tokens = rawCodePreserve.includes('-')
-    ? rawCodePreserve.split('-').filter(Boolean)
-    : rawCodePreserve.match(/[A-Z][a-z]*/g) || [];
+  const tokens = strippedCode.includes('-')
+    ? strippedCode.split('-').filter(Boolean)
+    : strippedCode.match(/[A-Z][a-z]*/g) || [];
   const exactIds = tokens.map((t) => bySymbol.get(t.toLowerCase())).filter(Boolean);
   if (exactIds.length > 0) {
-    return { scope, ban: [...new Set(exactIds)] };
+    return noAiGlobal
+      ? { scope, noAiGlobal: true, ban: [...new Set(exactIds)] }
+      : { scope, ban: [...new Set(exactIds)] };
   }
 
   return null;

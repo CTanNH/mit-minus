@@ -401,6 +401,37 @@ body.is-pure .brand-mark {
   cursor: default;
 }
 
+.eq-el.is-blanket-ai {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: #fff;
+  font-family: var(--font-mono);
+  font-size: 1.24rem;
+  letter-spacing: -0.02em;
+  padding: 0 0.56rem;
+}
+
+.eq-el.is-blanket-ai sub {
+  color: rgba(255, 255, 255, 0.72);
+  font-size: 0.5rem;
+  letter-spacing: 0.04em;
+}
+
+.eq-el.is-blanket-ai:hover {
+  background: var(--red);
+  border-color: var(--red);
+  color: #fff;
+}
+
+.eq-plus {
+  font-family: var(--font-mono);
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--ink-3);
+  padding: 0 0.14rem;
+  user-select: none;
+}
+
 /* Row 2 Central Valley (Cols 4–7): Quiet Minimal Action Bar (subordinate to Hero!) */
 .valley-mid {
   grid-column: 4 / 8;
@@ -909,6 +940,49 @@ body.family-spotlight .el-cell.is-fam-hit {
 .custom-inline button:hover {
   background: var(--ink);
   color: #fff;
+}
+
+.noai-btn {
+  height: 26px;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.36rem;
+  padding: 0 0.58rem;
+  border-radius: 4px;
+  border: 1px solid var(--rule);
+  background: var(--paper);
+  color: var(--ink-2);
+  font-family: var(--font-mono);
+  font-size: 0.67rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 110ms ease, border-color 110ms ease, color 110ms ease, box-shadow 110ms ease;
+}
+
+.noai-btn:hover {
+  border-color: var(--ink);
+  color: var(--ink);
+}
+
+.noai-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--red);
+  opacity: 0.55;
+  transition: background-color 110ms ease, opacity 110ms ease;
+}
+
+.noai-btn.active {
+  background: var(--red);
+  border-color: var(--red);
+  color: #fff;
+  box-shadow: 0 2px 8px rgba(217, 41, 28, 0.24);
+}
+
+.noai-btn.active .noai-dot {
+  background: #fff;
+  opacity: 1;
 }
 
 .scope-seg {
