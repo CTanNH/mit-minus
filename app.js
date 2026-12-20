@@ -187,7 +187,11 @@ const el = {
   btnDownloadPng: document.getElementById('btn-download-png'),
   btnCopyPng: document.getElementById('btn-copy-png'),
   hoverTooltip: document.getElementById('hover-tooltip'),
-  toast: document.getElementById('toast')
+  toast: document.getElementById('toast'),
+  mdEq: document.getElementById('md-eq'),
+  mdSub: document.getElementById('md-sub'),
+  mdView: document.getElementById('md-view'),
+  mdCopy: document.getElementById('md-copy')
 };
 
 // ---------- Optional Subtle Audio ----------
@@ -1063,6 +1067,13 @@ function renderOutputs() {
   el.osiIndicator.textContent = isPure ? 'OSI' : `−${excluded.length}`;
   el.osiIndicator.classList.toggle('pure', isPure);
 
+  if (el.mdEq && el.mdSub) {
+    el.mdEq.textContent = buildEquation(config, state.communityEntities);
+    el.mdSub.textContent = isPure
+      ? 'Tap companies above to exclude'
+      : `${excluded.length} excluded · ${spdx}`;
+  }
+
   const capVal = state.showCap ? formatValuationShort(sumValuationB(excluded)) : '';
   el.capCorner.textContent = capVal;
   el.capCorner.hidden = !capVal;
@@ -1420,6 +1431,15 @@ el.btnDeployZip.addEventListener('click', () => {
 
 el.btnDeployCli.addEventListener('click', () => {
   copyText(el.deployCliCode.textContent, 'Copied CLI command');
+});
+
+el.mdView?.addEventListener('click', () => {
+  const docEl = document.getElementById('document-section');
+  docEl?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+});
+el.mdCopy?.addEventListener('click', () => {
+  const cfg = currentConfig();
+  copyText(generateLicense(cfg, state.communityEntities), 'Copied LICENSE');
 });
 
 // ---------- General Events ----------

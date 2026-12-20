@@ -37,11 +37,13 @@
 
 html {
   scroll-behavior: smooth;
+  overflow-x: clip;
 }
 
 body {
   margin: 0;
   min-height: 100vh;
+  overflow-x: clip;
   background: var(--bg);
   color: var(--ink);
   font-family: var(--font-sans);
@@ -123,6 +125,9 @@ body.is-pure .brand-mark {
   display: flex;
   align-items: center;
   gap: 0.85rem;
+  min-width: 0;
+  flex: 1;
+  justify-content: center;
   overflow-x: auto;
   scrollbar-width: none;
 }
@@ -1832,7 +1837,78 @@ body.family-spotlight .el-cell.is-fam-hit {
   .preset-btn { height: 26px; padding: 0 0.45rem; font-size: 0.65rem; }
 }
 
+.mobile-dock {
+  display: none;
+}
+
 @media (max-width: 680px) {
+  body { padding-bottom: 66px; }
+  .mobile-dock {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 70;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.6rem;
+    padding: 0.55rem 0.85rem calc(0.55rem + env(safe-area-inset-bottom, 0px));
+    background: rgba(255, 255, 255, 0.96);
+    backdrop-filter: blur(10px);
+    border-top: 1px solid var(--rule-hi);
+    box-shadow: 0 -6px 20px rgba(20, 20, 19, 0.1);
+  }
+  .md-info {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+  }
+  .md-info strong {
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--red-dark);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  body.is-pure .md-info strong {
+    color: var(--green);
+  }
+  .md-info small {
+    font-family: var(--font-mono);
+    font-size: 0.61rem;
+    color: var(--ink-3);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .md-acts {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    flex-shrink: 0;
+  }
+  .md-btn {
+    height: 32px;
+    padding: 0 0.68rem;
+    border-radius: 5px;
+    border: 1px solid var(--rule-hi);
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .md-btn-dark {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: #fff;
+  }
   .ptable { grid-template-rows: repeat(4, 70px); gap: 2.5px; }
   .lanth-grid { grid-template-rows: 68px; gap: 2.5px; }
   .col-headers { gap: 2.5px; }
@@ -1843,18 +1919,28 @@ body.family-spotlight .el-cell.is-fam-hit {
   .eq-op { height: 24px; padding: 0 0.4rem; font-size: 0.72rem; }
   .eq-el { height: 27px; min-width: 24px; padding: 0 0.26rem; font-size: 0.96rem; }
   .va-primary, .va-accent { height: 26px; padding: 0 0.45rem; font-size: 0.64rem; }
+  .sync-feeds { grid-template-columns: 1fr; }
 }
 
 @media (max-width: 559px) {
+  .topbar-inner { gap: 0.45rem; }
+  .base-nav { justify-content: flex-start; gap: 0.5rem; }
+  .icon-btn kbd, .tb-gh span { display: none; }
+  .icon-btn, .tb-gh { padding: 0 0.42rem; }
   .col-headers { display: none; }
-  .ptable { grid-template-columns: repeat(5, minmax(0, 1fr)); grid-template-rows: auto; gap: 5px; }
-  .valley-top { grid-column: 1 / -1 !important; grid-row: 1 !important; padding: 0.5rem 0; }
-  .valley-mid { grid-column: 1 / -1 !important; grid-row: 2 !important; padding: 0 0 0.5rem; }
-  .el-cell { grid-column: auto !important; grid-row: auto !important; min-height: 78px; }
-  .lanth-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); grid-template-rows: auto; gap: 5px; }
+  .ptable { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: auto; gap: 5px; }
+  .valley-top { grid-column: 1 / -1 !important; grid-row: 1 !important; padding: 0.45rem 0 0.15rem; }
+  .valley-mid { grid-column: 1 / -1 !important; grid-row: 2 !important; padding: 0 0 0.45rem; }
+  .el-cell { grid-column: auto !important; grid-row: auto !important; min-height: 70px; padding: 6px 6px 7px; }
+  .el-sym { font-size: 1.5rem; }
+  .el-name { font-size: 0.7rem; }
+  .lanth-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: auto; gap: 5px; }
   .sim-grid, .cat-grid { grid-template-columns: 1fr; }
+  .doc-head { padding: 0.5rem 0.65rem; }
+  .dm-holder { width: 130px; }
 }
 
 @media (max-width: 420px) {
-  .ptable, .lanth-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ptable, .lanth-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
+  .el-cell { min-height: 68px; }
 }
