@@ -1,0 +1,35 @@
+name: Suggest a Company or Crawler Update
+description: Propose a new company, updated legal entity name, or AI crawler User-Agent token for MIT-MINUS.
+title: "[Entity] "
+labels: ["registry"]
+body:
+  - type: input
+    id: company
+    attributes:
+      label: Company / Organization Name
+      placeholder: e.g. Acme AI
+    validations:
+      required: true
+  - type: input
+    id: legal
+    attributes:
+      label: Official Legal Entity Name(s)
+      description: Link to Terms of Service, Privacy Policy, or corporate registry if possible.
+      placeholder: e.g. Acme Artificial Intelligence, Inc.
+    validations:
+      required: true
+  - type: input
+    id: training_bots
+    attributes:
+      label: Training Crawler User-Agent Token(s)
+      placeholder: e.g. AcmeBot
+  - type: input
+    id: search_bots
+    attributes:
+      label: Search / Retrieval Bot Token(s) (optional)
+      placeholder: e.g. Acme-SearchBot
+  - type: textarea
+    id: notes
+    attributes:
+      label: Sources & Notes
+      placeholder: Link to official crawler documentation or legal restructuring notice.

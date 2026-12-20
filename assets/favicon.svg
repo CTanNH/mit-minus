@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <rect width="64" height="64" rx="8" fill="#141311"/>
+  <rect x="4" y="4" width="56" height="56" rx="5" fill="none" stroke="#F3EFE6" stroke-width="2" stroke-opacity="0.28"/>
+  <text x="11" y="42" font-family="Georgia, serif" font-weight="700" font-size="24" fill="#F3EFE6" letter-spacing="-1">MIT</text>
+  <rect x="45" y="29" width="12" height="4.5" rx="1" fill="#E02D2D"/>
+</svg>

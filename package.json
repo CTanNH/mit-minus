@@ -1,0 +1,32 @@
+{
+  "name": "mit-minus",
+  "version": "1.0.0",
+  "description": "The MIT License, minus the companies you check off. Interactive custom exclusion license, robots.txt AI crawler blocklist, and badge generator.",
+  "type": "module",
+  "bin": {
+    "mit-minus": "./bin/mit-minus.mjs"
+  },
+  "scripts": {
+    "test": "node --test test/generator.test.mjs",
+    "cli": "node bin/mit-minus.mjs"
+  },
+  "keywords": [
+    "license",
+    "mit",
+    "mitnc",
+    "mit-minus",
+    "source-available",
+    "ai-crawlers",
+    "robots-txt",
+    "tdm-opt-out"
+  ],
+  "homepage": "https://ctannh.github.io/mit-minus/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/CTanNH/mit-minus.git"
+  },
+  "license": "MIT",
+  "engines": {
+    "node": ">=18"
+  }
+}

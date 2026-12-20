@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <rect width="1200" height="630" fill="#F3EFE6"/>
+  <rect x="34" y="34" width="1132" height="562" fill="none" stroke="#141311" stroke-width="3"/>
+  <rect x="44" y="44" width="1112" height="542" fill="none" stroke="#141311" stroke-width="1"/>
+
+  <text x="80" y="98" font-family="monospace" font-size="18" font-weight="600" fill="#57524A" letter-spacing="1.6">MIT-MINUS 1.0  •  CUSTOM EXCLUSION LICENSE BUILDER  •  SOURCE-AVAILABLE</text>
+  <line x1="80" y1="120" x2="1120" y2="120" stroke="#141311" stroke-width="2"/>
+
+  <!-- Left Column: Brand + Tagline + Copy (strictly within x=80..595) -->
+  <text x="76" y="274" font-family="Georgia, serif" font-size="152" font-weight="700" fill="#141311" letter-spacing="-4">MIT</text>
+  <rect x="394" y="212" width="88" height="21" fill="#CE2424"/>
+
+  <text x="80" y="338" font-family="Georgia, serif" font-size="38" font-style="italic" fill="#141311">The MIT License,</text>
+  <text x="80" y="384" font-family="Georgia, serif" font-size="38" font-style="italic" fill="#CE2424">except not for you.</text>
+
+  <text x="80" y="438" font-family="sans-serif" font-size="22" fill="#57524A">Check off the companies you want excluded.</text>
+  <text x="80" y="470" font-family="sans-serif" font-size="22" fill="#57524A">Instant LICENSE, robots.txt &amp; README badge.</text>
+
+  <!-- Right Column: Stamped Checkbox Stack (x=632..1120) -->
+  <g transform="translate(632, 166)">
+    <rect x="0" y="0" width="488" height="74" fill="#FAF7F0" stroke="#CE2424" stroke-width="2.5"/>
+    <rect x="20" y="23" width="28" height="28" fill="#CE2424"/>
+    <path d="M26 37 L32 43 L42 31" stroke="#FAF7F0" stroke-width="3.5" fill="none"/>
+    <text x="64" y="45" font-family="monospace" font-size="23" font-weight="700" fill="#141311" text-decoration="line-through">Anthropic, PBC</text>
+    <rect x="352" y="19" width="116" height="35" fill="none" stroke="#CE2424" stroke-width="2" transform="rotate(-3 410 36)"/>
+    <text x="410" y="42" text-anchor="middle" font-family="monospace" font-size="16" font-weight="700" fill="#CE2424" transform="rotate(-3 410 36)">EXCLUDED</text>
+
+    <rect x="0" y="92" width="488" height="74" fill="#FAF7F0" stroke="#CE2424" stroke-width="2.5"/>
+    <rect x="20" y="115" width="28" height="28" fill="#CE2424"/>
+    <path d="M26 129 L32 135 L42 123" stroke="#FAF7F0" stroke-width="3.5" fill="none"/>
+    <text x="64" y="137" font-family="monospace" font-size="23" font-weight="700" fill="#141311" text-decoration="line-through">OpenAI Group PBC</text>
+    <rect x="352" y="111" width="116" height="35" fill="none" stroke="#CE2424" stroke-width="2" transform="rotate(-3 410 128)"/>
+    <text x="410" y="134" text-anchor="middle" font-family="monospace" font-size="16" font-weight="700" fill="#CE2424" transform="rotate(-3 410 128)">EXCLUDED</text>
+
+    <rect x="0" y="184" width="488" height="74" fill="#FAF7F0" stroke="#CE2424" stroke-width="2.5"/>
+    <rect x="20" y="207" width="28" height="28" fill="#CE2424"/>
+    <path d="M26 221 L32 227 L42 215" stroke="#FAF7F0" stroke-width="3.5" fill="none"/>
+    <text x="64" y="229" font-family="monospace" font-size="23" font-weight="700" fill="#141311" text-decoration="line-through">Oracle Corp.</text>
+    <rect x="352" y="203" width="116" height="35" fill="none" stroke="#CE2424" stroke-width="2" transform="rotate(-3 410 220)"/>
+    <text x="410" y="226" text-anchor="middle" font-family="monospace" font-size="16" font-weight="700" fill="#CE2424" transform="rotate(-3 410 220)">EXCLUDED</text>
+
+    <rect x="0" y="276" width="488" height="54" fill="#FAF7F0" stroke="#141311" stroke-width="1.5" stroke-dasharray="6 4"/>
+    <rect x="20" y="291" width="24" height="24" fill="none" stroke="#141311" stroke-width="2"/>
+    <text x="58" y="310" font-family="monospace" font-size="19" fill="#57524A">+ Google, Meta, xAI, Microsoft, custom…</text>
+  </g>
+
+  <line x1="80" y1="522" x2="1120" y2="522" stroke="#141311" stroke-width="1.5"/>
+  <text x="80" y="560" font-family="monospace" font-size="20" font-weight="700" fill="#141311">ctannh.github.io/mit-minus</text>
+  <text x="1120" y="560" text-anchor="end" font-family="monospace" font-size="18" font-weight="600" fill="#CE2424">SPDX: LicenseRef-MIT-MINUS-1.0</text>
+</svg>
