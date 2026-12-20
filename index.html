@@ -68,30 +68,32 @@
           </h1>
         </div>
 
-        <!-- Row 2 Valley (Cols 4–7): Primary Actions + Family Legend -->
+        <!-- Row 2 Valley (Cols 4–7): Minimal Clean Actions -->
         <div class="valley-mid">
           <div class="va-row">
             <button id="btn-copy-hero" class="va-primary" type="button">
               <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.4"/><path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/></svg>
-              <span>Copy</span>
+              <span>Copy LICENSE</span>
             </button>
             <button id="btn-deploy" class="va-accent" type="button" title="1-click deploy to GitHub, ZIP Repo Kit, or CLI">
               <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 1.5 3.5 9H8l-1 5.5L12.5 7H8l1-5.5Z"/></svg>
               <span>Deploy</span>
             </button>
-            <button id="spdx-pill" class="va-spdx" type="button" title="Copy SPDX ID">
-              <span id="spdx-text">MIT</span>
-            </button>
           </div>
-          <div id="family-legend" class="family-legend" aria-label="Families (click to toggle)"></div>
+          <button id="spdx-pill" class="va-spdx" type="button" title="Copy SPDX ID">
+            <span id="spdx-text">MIT</span>
+          </button>
         </div>
       </div>
 
       <!-- F-Block Separated Bottom Series (31–40: Dev Tools, Emerging AI & Media) -->
       <div class="lanth-wrap">
         <div class="lanth-axis">
-          <span>31–40 · DEV, EMERGING &amp; MEDIA</span>
-          <span id="hover-readout" class="hover-readout"></span>
+          <div class="lanth-axis-l">
+            <span>31–40 · DEV, EMERGING &amp; MEDIA</span>
+            <span id="hover-readout" class="hover-readout"></span>
+          </div>
+          <div id="family-legend" class="family-legend" aria-label="Families (click to toggle)"></div>
         </div>
         <div id="lanth-row" class="lanth-grid"></div>
       </div>

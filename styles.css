@@ -5,14 +5,16 @@
    ========================================================================== */
 
 :root {
-  --bg: #f3f1eb;
+  --bg: #eeebe3;
   --paper: #ffffff;
-  --paper-2: #faf9f5;
-  --ink: #141413;
+  --paper-2: #f7f5ef;
+  --paper-quiet: #f5f3ec;
+  --ink: #111110;
   --ink-2: #52504a;
-  --ink-3: #868279;
-  --rule: rgba(20, 20, 19, 0.12);
-  --rule-hi: rgba(20, 20, 19, 0.34);
+  --ink-3: #8c887f;
+  --ink-muted: #6c6860;
+  --rule: rgba(20, 20, 19, 0.11);
+  --rule-hi: rgba(20, 20, 19, 0.3);
 
   --red: #d9291c;
   --red-dark: #b31f14;
@@ -197,16 +199,20 @@ body.is-pure .brand-mark {
   gap: 0.35rem;
   padding: 0 0.62rem;
   border-radius: 4px;
-  background: var(--ink);
-  color: #fff;
+  border: 1px solid var(--rule-hi);
+  background: var(--paper);
+  color: var(--ink-2);
   text-decoration: none;
   font-family: var(--font-mono);
   font-size: 0.69rem;
   font-weight: 600;
+  transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease;
 }
 
 .tb-gh:hover {
-  background: var(--red);
+  background: var(--ink);
+  border-color: var(--ink);
+  color: #fff;
 }
 
 /* ---------- 2D PERIODIC TABLE (Cols I–X + Periods 1–4 + F-Block) ---------- */
@@ -229,15 +235,16 @@ body.is-pure .brand-mark {
   gap: 5px;
   padding: 0 3px;
   font-family: var(--font-mono);
-  font-size: 0.56rem;
-  font-weight: 700;
+  font-size: 0.54rem;
+  font-weight: 600;
   letter-spacing: 0.05em;
   color: var(--ink-3);
+  opacity: 0.78;
 }
 
 .col-h strong {
-  color: var(--fam, var(--ink-2));
-  font-size: 0.62rem;
+  color: color-mix(in srgb, var(--fam, var(--ink-2)) 72%, var(--ink-3));
+  font-size: 0.6rem;
 }
 
 .ptable {
@@ -247,15 +254,15 @@ body.is-pure .brand-mark {
   gap: 7px;
 }
 
-/* Row 1 Central Valley (Cols 3–8): Dramatic High-Scale Anchor */
+/* Row 1 Central Valley (Cols 3–8): Undisputed Visual Hero */
 .valley-top {
   grid-column: 3 / 9;
   grid-row: 1 / 2;
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   justify-content: center;
   text-align: center;
-  padding: 0.1rem 0.5rem;
+  padding: 0 0.5rem 0.2rem;
   min-width: 0;
 }
 
@@ -265,13 +272,13 @@ body.is-pure .brand-mark {
   align-items: center;
   justify-content: center;
   flex-wrap: wrap;
-  gap: 0.42rem;
-  line-height: 1;
+  gap: 0.5rem;
+  line-height: 0.95;
 }
 
 .eq-base {
   font-family: var(--font-serif);
-  font-size: clamp(3.4rem, 4.7vw, 4.5rem);
+  font-size: clamp(3.9rem, 5.4vw, 5.2rem);
   font-weight: 400;
   letter-spacing: -0.025em;
   color: var(--ink);
@@ -280,21 +287,23 @@ body.is-pure .brand-mark {
 .eq-op {
   display: inline-flex;
   align-items: center;
-  height: 30px;
-  padding: 0 0.6rem;
-  border-radius: 4px;
+  height: 34px;
+  padding: 0 0.72rem;
+  border-radius: 5px;
   background: var(--red);
   color: #fff;
   font-family: var(--font-mono);
-  font-size: 0.86rem;
+  font-size: 0.94rem;
   font-weight: 700;
   letter-spacing: 0.02em;
+  box-shadow: 0 3px 10px rgba(217, 41, 28, 0.25);
 }
 
 .eq-op.pure {
   background: var(--green-tint);
   color: var(--green);
   border: 1px solid rgba(20, 122, 66, 0.25);
+  box-shadow: none;
 }
 
 .eq-terms {
@@ -302,22 +311,22 @@ body.is-pure .brand-mark {
   align-items: center;
   justify-content: center;
   flex-wrap: wrap;
-  gap: 0.18rem;
-  max-width: 540px;
+  gap: 0.22rem;
+  max-width: 560px;
 }
 
 .eq-line.is-formula {
-  gap: 0.34rem;
+  gap: 0.36rem;
 }
 
 .eq-line.is-formula .eq-base {
-  font-size: clamp(2.5rem, 3.4vw, 3.25rem);
+  font-size: clamp(2.7rem, 3.6vw, 3.5rem);
 }
 
 .eq-line.is-formula .eq-op {
-  height: 26px;
-  padding: 0 0.48rem;
-  font-size: 0.78rem;
+  height: 27px;
+  padding: 0 0.5rem;
+  font-size: 0.8rem;
 }
 
 .eq-terms.is-formula {
@@ -326,10 +335,10 @@ body.is-pure .brand-mark {
 }
 
 .eq-terms.is-formula .eq-el {
-  height: 27px;
+  height: 28px;
   min-width: 24px;
   padding: 0 0.28rem;
-  font-size: 0.88rem;
+  font-size: 0.9rem;
   font-family: var(--font-mono);
   letter-spacing: -0.02em;
 }
@@ -341,15 +350,15 @@ body.is-pure .brand-mark {
 /* Interactive Formula Chips (Click to edit per-company permission!) */
 .eq-el {
   position: relative;
-  height: 36px;
-  min-width: 32px;
-  padding: 0 0.42rem;
-  border-radius: 4px;
-  border: 1.5px solid var(--rule-color, var(--red));
+  height: 40px;
+  min-width: 36px;
+  padding: 0 0.48rem;
+  border-radius: 5px;
+  border: 2px solid var(--rule-color, var(--red));
   background: var(--paper);
   color: var(--rule-color, var(--red));
   font-family: var(--font-sans);
-  font-size: 1.28rem;
+  font-size: 1.42rem;
   font-weight: 700;
   letter-spacing: -0.03em;
   cursor: pointer;
@@ -357,6 +366,7 @@ body.is-pure .brand-mark {
   align-items: center;
   justify-content: center;
   gap: 3px;
+  box-shadow: 0 2px 6px rgba(20, 20, 19, 0.06);
   transition: background-color 110ms ease, color 110ms ease, transform 90ms ease;
 }
 
@@ -382,39 +392,39 @@ body.is-pure .brand-mark {
   cursor: default;
 }
 
-/* Row 2 Central Valley (Cols 4–7): Minimal Icon Actions + Family Legend */
+/* Row 2 Central Valley (Cols 4–7): Quiet Minimal Action Bar (subordinate to Hero!) */
 .valley-mid {
   grid-column: 4 / 8;
   grid-row: 2 / 3;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 0.55rem;
-  padding: 0.15rem 0.4rem;
+  justify-content: flex-start;
+  gap: 0.42rem;
+  padding: 0.55rem 0.4rem 0;
 }
 
 .va-row {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 0.35rem;
+  gap: 0.4rem;
   flex-wrap: wrap;
 }
 
 .va-primary,
 .va-accent {
-  height: 34px;
+  height: 32px;
   display: inline-flex;
   align-items: center;
   gap: 0.36rem;
   padding: 0 0.85rem;
   border-radius: 4px;
   font-family: var(--font-mono);
-  font-size: 0.74rem;
+  font-size: 0.72rem;
   font-weight: 700;
   cursor: pointer;
-  transition: background-color 110ms ease, border-color 110ms ease, transform 80ms ease;
+  transition: background-color 110ms ease, border-color 110ms ease, color 110ms ease;
 }
 
 .va-primary {
@@ -431,25 +441,25 @@ body.is-pure .brand-mark {
 .va-accent {
   border: 1px solid var(--rule-hi);
   background: var(--paper);
-  color: var(--ink);
+  color: var(--ink-2);
 }
 
 .va-accent:hover {
   border-color: var(--ink);
-  background: var(--paper-2);
+  color: var(--ink);
 }
 
 .va-spdx {
-  height: 34px;
-  max-width: 300px;
-  padding: 0 0.58rem;
-  border-radius: 4px;
-  border: 1px solid var(--rule);
-  background: rgba(255, 255, 255, 0.72);
+  height: 22px;
+  max-width: 360px;
+  padding: 0 0.45rem;
+  border-radius: 3px;
+  border: none;
+  background: transparent;
   font-family: var(--font-mono);
-  font-size: 0.65rem;
-  font-weight: 600;
-  color: var(--ink-2);
+  font-size: 0.64rem;
+  font-weight: 500;
+  color: var(--ink-3);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -457,8 +467,8 @@ body.is-pure .brand-mark {
 }
 
 .va-spdx:hover {
-  border-color: var(--ink);
   color: var(--ink);
+  background: rgba(20, 20, 19, 0.05);
 }
 
 /* Interactive Color-Coded Family Legend */
@@ -497,7 +507,7 @@ body.is-pure .brand-mark {
   background: var(--fam);
 }
 
-/* ---------- 3-Tier Micro-Typography Element Cell (Zero Grid Hover Dimming!) ---------- */
+/* ---------- 3-Tier Figure-Ground Element Cells (Zero Hover Flicker!) ---------- */
 
 .el-cell {
   position: relative;
@@ -507,39 +517,69 @@ body.is-pure .brand-mark {
   padding: 0.42rem 0.52rem 0.44rem;
   border-radius: 4px;
   border: 1px solid var(--rule);
-  border-top: 3px solid var(--fam, var(--ink));
-  background: color-mix(in srgb, var(--fam, #ffffff) 4.5%, #ffffff);
-  color: var(--ink);
+  border-top: 2.5px solid color-mix(in srgb, var(--fam, var(--ink)) 78%, #ffffff);
+  background: var(--paper);
+  color: #201f1d;
   text-align: left;
   cursor: pointer;
   user-select: none;
-  transition: transform 90ms ease, border-color 100ms ease, background-color 110ms ease, box-shadow 100ms ease, opacity 130ms ease;
+  transition: transform 90ms ease, border-color 110ms ease, background-color 140ms ease, color 140ms ease, box-shadow 120ms ease, opacity 130ms ease;
 }
 
-.el-cell:hover {
+/* Automatic Figure-Ground Separation:
+   When 1+ companies are excluded, unselected background cells gently recede into
+   quiet blueprint tone so the Hero formula + Excluded red tiles OWN 100% of the eye! */
+body:not(.is-pure) .el-cell:not(.banned) {
+  background: var(--paper-quiet);
+  border-color: rgba(20, 20, 19, 0.08);
+  border-top: 2px solid color-mix(in srgb, var(--fam, var(--ink)) 36%, var(--paper-quiet));
+  color: var(--ink-muted);
+}
+
+body:not(.is-pure) .el-cell:not(.banned) .el-name {
+  color: var(--ink-3);
+  font-weight: 600;
+}
+
+body:not(.is-pure) .el-cell:not(.banned) .el-num,
+body:not(.is-pure) .el-cell:not(.banned) .el-mass,
+body:not(.is-pure) .el-cell:not(.banned) .el-glyph {
+  opacity: 0.55;
+}
+
+.el-cell:hover,
+body:not(.is-pure) .el-cell:not(.banned):hover {
+  background: var(--paper);
   border-color: var(--ink);
   border-top-color: var(--fam, var(--ink));
+  color: var(--ink);
   transform: translateY(-2px);
-  box-shadow: 0 6px 14px rgba(20, 20, 19, 0.08);
+  box-shadow: 0 6px 14px rgba(20, 20, 19, 0.09);
   z-index: 3;
+}
+
+body:not(.is-pure) .el-cell:not(.banned):hover .el-name {
+  color: var(--ink);
 }
 
 .el-cell:active {
   transform: translateY(0);
 }
 
-/* Excluded States Color-Coded by Per-Company Permission Mode! */
+/* Excluded States — Undisputed Visual Pop! */
 .el-cell.banned {
   background: var(--rule-color, var(--red));
-  border-color: rgba(0, 0, 0, 0.25);
-  border-top-color: rgba(255, 255, 255, 0.45);
+  border-color: rgba(0, 0, 0, 0.22);
+  border-top: 3px solid rgba(255, 255, 255, 0.42);
   color: #fff;
-  box-shadow: 0 4px 12px rgba(20, 20, 19, 0.16);
+  box-shadow: 0 6px 18px color-mix(in srgb, var(--rule-color, var(--red)) 34%, transparent), 0 1px 3px rgba(0, 0, 0, 0.14);
+  z-index: 2;
 }
 
 .el-cell.banned:hover {
   border-color: var(--ink);
-  filter: brightness(0.94);
+  filter: brightness(0.95);
+  transform: translateY(-2px);
 }
 
 /* Gentle spotlight ONLY triggered by Family Legend hover (never by grid hover!) */
@@ -669,12 +709,20 @@ body.family-spotlight .el-cell.is-fam-hit {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 0.6rem;
   margin-bottom: 5px;
   font-family: var(--font-mono);
-  font-size: 0.58rem;
+  font-size: 0.56rem;
   font-weight: 700;
   letter-spacing: 0.08em;
   color: var(--ink-3);
+}
+
+.lanth-axis-l {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-width: 0;
 }
 
 .hover-readout {
@@ -776,16 +824,26 @@ body.family-spotlight .el-cell.is-fam-hit {
 }
 
 .preset-btn.included {
-  background: var(--red-tint);
-  border-color: var(--red);
-  color: var(--red-dark);
+  background: var(--paper);
+  border-color: rgba(20, 20, 19, 0.34);
+  color: var(--ink);
   font-weight: 700;
 }
 
-.preset-btn.included:hover {
+.preset-btn.included::before {
+  content: '';
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
   background: var(--red);
+  margin-right: 5px;
+  vertical-align: 1px;
+}
+
+.preset-btn.included:hover {
   border-color: var(--red);
-  color: #fff;
+  color: var(--red-dark);
 }
 
 .preset-btn:disabled {
@@ -1583,13 +1641,12 @@ body.family-spotlight .el-cell.is-fam-hit {
   .el-sym { font-size: clamp(1.65rem, 2.5vw, 2.1rem); }
   .el-name { font-size: 0.74rem; font-weight: 700; }
   .el-mass { display: none; }
-  .va-spdx { max-width: 185px; }
-  .family-legend { display: grid; grid-template-columns: repeat(3, auto); gap: 0.14rem 0.7rem; justify-content: center; }
-  .fam-chip { font-size: 0.59rem; padding: 1px 2px; gap: 0.24rem; }
+  .fam-chip { font-size: 0.56rem; padding: 1px 2px; gap: 0.22rem; }
 }
 
 @media (max-width: 980px) {
   .va-spdx { display: none; }
+  .family-legend { display: none; }
   .base-nav { gap: 0.55rem; }
   .base-link { font-size: 0.66rem; }
   .col-headers, .ptable, .lanth-grid { gap: 4px; }
@@ -1600,13 +1657,11 @@ body.family-spotlight .el-cell.is-fam-hit {
   .el-num { font-size: 0.54rem; }
   .el-sym { font-size: clamp(1.56rem, 3.2vw, 1.95rem); line-height: 0.92; }
   .el-name { font-size: clamp(0.66rem, 1.35vw, 0.75rem); letter-spacing: -0.02em; }
-  .eq-base { font-size: clamp(2.85rem, 6.6vw, 3.9rem); }
-  .eq-op { height: 27px; padding: 0 0.5rem; font-size: 0.8rem; }
-  .eq-el { height: 32px; min-width: 28px; padding: 0 0.38rem; font-size: 1.15rem; }
-  .valley-mid { gap: 0.32rem; padding: 0.1rem 0.2rem; }
-  .va-primary, .va-accent { height: 29px; padding: 0 0.65rem; font-size: 0.7rem; }
-  .family-legend { gap: 0.1rem 0.55rem; }
-  .fam-dot { width: 7px; height: 7px; }
+  .eq-base { font-size: clamp(3.1rem, 7vw, 4.3rem); }
+  .eq-op { height: 28px; padding: 0 0.56rem; font-size: 0.84rem; }
+  .eq-el { height: 34px; min-width: 30px; padding: 0 0.4rem; font-size: 1.22rem; }
+  .valley-mid { padding-top: 0.45rem; }
+  .va-primary, .va-accent { height: 29px; padding: 0 0.68rem; font-size: 0.7rem; }
   .sim-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
