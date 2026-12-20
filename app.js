@@ -1,4 +1,4 @@
-import { buildRegistry, PRESETS } from './src/companies.js';
+import { BASE_LICENSE_MAP, buildRegistry, PRESETS } from './src/companies.js';
 import {
   buildChoiceIssueUrl,
   buildCompactCode,
@@ -21,24 +21,26 @@ import { BRAND_VISUALS, FALLBACK_SVG } from './src/icons.js';
 const RAW_DATA_BASE =
   'https://raw.githubusercontent.com/CTanNH/mit-minus/main/data';
 
-// ---------- State (defaults to CGMO) ----------
+// ---------- State (Neutral 0-selected Pure MIT by default!) ----------
 
 const hasQueryParams = window.location.search.length > 1;
 const parsed = hasQueryParams ? parseShareParams(window.location.search) : {};
-const defaultIds = ['anthropic', 'google', 'microsoft', 'openai'];
+const initialIds = hasQueryParams ? parsed.selectedIds || [] : [];
 
 const state = {
-  selectedIds: new Set(hasQueryParams ? parsed.selectedIds || [] : defaultIds),
+  base: parsed.base || 'mit',
+  selectedIds: new Set(initialIds),
   customEntities: parsed.customEntities || [],
   holder: parsed.holder || '',
   year: parsed.year || String(new Date().getFullYear()),
   scope: parsed.scope || 'full',
+  legalMode: parsed.legalMode || 'concise',
   strictTools: Boolean(parsed.strictTools),
   includeTdm: parsed.includeTdm !== false,
   githubCarveout:
     parsed.githubCarveout !== undefined
       ? parsed.githubCarveout
-      : (hasQueryParams ? parsed.selectedIds || [] : defaultIds).includes('microsoft'),
+      : initialIds.includes('microsoft'),
   githubCarveoutTouched: parsed.githubCarveout !== undefined,
   blockSearchBots: Boolean(parsed.blockSearchBots),
   activeTab: 'license',
@@ -50,12 +52,15 @@ const state = {
 // ---------- Elements ----------
 
 const el = {
+  ambientGlow: document.getElementById('ambient-glow'),
   btnRecordTop: document.getElementById('btn-record-top'),
   topStatsLabel: document.getElementById('top-stats-label'),
   themeToggle: document.getElementById('theme-toggle'),
+  heroBase: document.getElementById('hero-base'),
   exceptWord: document.getElementById('except-word'),
   exceptChips: document.getElementById('except-chips'),
   formulaBadge: document.getElementById('formula-badge'),
+  fbBase: document.getElementById('fb-base'),
   fbOp: document.getElementById('fb-op'),
   fbLetters: document.getElementById('fb-letters'),
   fbSpdx: document.getElementById('fb-spdx'),
@@ -64,14 +69,13 @@ const el = {
   brandGrid: document.getElementById('brand-grid'),
   customForm: document.getElementById('custom-form'),
   customInput: document.getElementById('custom-input'),
-  lampScope: document.getElementById('lamp-scope'),
-  lampScopeV: document.getElementById('lamp-scope-v'),
-  lampBots: document.getElementById('lamp-bots'),
-  lampBotsV: document.getElementById('lamp-bots-v'),
-  lampTdm: document.getElementById('lamp-tdm'),
-  lampTdmV: document.getElementById('lamp-tdm-v'),
-  lampGh: document.getElementById('lamp-gh'),
-  lampGhV: document.getElementById('lamp-gh-v'),
+  baseButtons: document.querySelectorAll('[data-base]'),
+  modeButtons: document.querySelectorAll('[data-mode]'),
+  scopeButtons: document.querySelectorAll('[data-scope]'),
+  togStrict: document.getElementById('tog-strict'),
+  togTdm: document.getElementById('tog-tdm'),
+  togGh: document.getElementById('tog-gh'),
+  togSearchBots: document.getElementById('tog-search-bots'),
   tabs: document.querySelectorAll('.s-tab'),
   btnCopy: document.getElementById('btn-copy'),
   btnDownload: document.getElementById('btn-download'),
@@ -80,10 +84,6 @@ const el = {
   inlineMeta: document.getElementById('inline-meta'),
   inputYear: document.getElementById('input-year'),
   inputHolder: document.getElementById('input-holder'),
-  strictToolToggle: document.getElementById('strict-tool-toggle'),
-  optStrictTools: document.getElementById('opt-strict-tools'),
-  searchBotToggle: document.getElementById('search-bot-toggle'),
-  optSearchBots: document.getElementById('opt-search-bots'),
   panelCode: document.getElementById('panel-code'),
   panelBadge: document.getElementById('panel-badge'),
   outputCode: document.getElementById('output-code'),
@@ -136,11 +136,13 @@ function currentConfig() {
   const orderedIds = list.map((c) => c.id).filter((id) => state.selectedIds.has(id));
   return normalizeConfig(
     {
+      base: state.base,
       selectedIds: orderedIds,
       customEntities: state.customEntities,
       holder: state.holder || '<COPYRIGHT HOLDER>',
       year: state.year || String(new Date().getFullYear()),
       scope: state.scope,
+      legalMode: state.legalMode,
       strictTools: state.strictTools,
       includeTdm: state.includeTdm,
       githubCarveout: state.githubCarveout,
@@ -210,20 +212,21 @@ function syncUrl(config) {
   }
 }
 
-function countBlockedBots(config) {
-  const excluded = resolveExcluded(config, state.communityEntities);
-  const bots = new Set();
-  for (const e of excluded) {
-    for (const b of e.trainingBots || []) bots.add(b);
-    if (config.blockSearchBots) {
-      for (const b of e.searchBots || []) bots.add(b);
-    }
-  }
-  return bots.size;
+function getBrandVisual(id) {
+  return BRAND_VISUALS[id] || { color: '#ff5266', svg: FALLBACK_SVG };
 }
 
-function getBrandVisual(id) {
-  return BRAND_VISUALS[id] || { color: '#ff334b', svg: FALLBACK_SVG };
+function applyPresetById(presetId) {
+  const { list } = getRegistry();
+  const preset = PRESETS.find((p) => p.id === presetId);
+  if (!preset) return;
+  const ids = preset.id === 'all' ? list.map((c) => c.id) : preset.ids;
+  state.selectedIds = new Set(ids);
+  if (ids.length === 0) state.customEntities = [];
+  if (!state.githubCarveoutTouched) {
+    state.githubCarveout = state.selectedIds.has('microsoft');
+  }
+  renderAll();
 }
 
 function openChoiceSubmission() {
@@ -233,6 +236,7 @@ function openChoiceSubmission() {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
+        base: cfg.base,
         ban: cfg.selectedIds,
         scope: cfg.scope,
         custom: cfg.customEntities
@@ -282,41 +286,18 @@ async function loadTelemetry() {
   renderAll();
 }
 
-// ---------- Presets (MITNC right up front!) ----------
-
-const QUICK_PRESETS = [
-  { id: 'mitnc', label: 'MITNC' },
-  { id: 'cgmo', label: 'CGMO' },
-  { id: 'gafam', label: 'GAFAM' },
-  { id: 'mag7', label: 'MAG7' },
-  { id: 'bigai', label: 'All AI' },
-  { id: 'oracle', label: 'Oracle' },
-  { id: 'all', label: 'All' },
-  { id: 'none', label: 'Clear' }
-];
+// ---------- Presets ----------
 
 function renderPresets() {
   el.presetsContainer.innerHTML = '';
-  const { list } = getRegistry();
-
-  for (const qp of QUICK_PRESETS) {
-    const full = PRESETS.find((p) => p.id === qp.id);
-    if (!full) continue;
+  for (const preset of PRESETS) {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'preset';
-    btn.dataset.preset = qp.id;
-    btn.title = full.description;
-    btn.textContent = qp.label;
-    btn.addEventListener('click', () => {
-      const ids = qp.id === 'all' ? list.map((c) => c.id) : full.ids;
-      state.selectedIds = new Set(ids);
-      if (ids.length === 0) state.customEntities = [];
-      if (!state.githubCarveoutTouched) {
-        state.githubCarveout = state.selectedIds.has('microsoft');
-      }
-      renderAll();
-    });
+    btn.dataset.preset = preset.id;
+    btn.title = preset.description;
+    btn.textContent = preset.label;
+    btn.addEventListener('click', () => applyPresetById(preset.id));
     el.presetsContainer.appendChild(btn);
   }
 }
@@ -325,36 +306,54 @@ function updatePresetHighlight() {
   const { list } = getRegistry();
   const currentArr = [...state.selectedIds].sort().join(',');
   for (const btn of el.presetsContainer.querySelectorAll('.preset')) {
-    const full = PRESETS.find((p) => p.id === btn.dataset.preset);
-    const targetIds = full?.id === 'all' ? list.map((c) => c.id) : full?.ids || [];
+    const preset = PRESETS.find((p) => p.id === btn.dataset.preset);
+    const targetIds = preset?.id === 'all' ? list.map((c) => c.id) : preset?.ids || [];
     const match =
-      full &&
+      preset &&
       state.customEntities.length === 0 &&
       [...targetIds].sort().join(',') === currentArr;
     btn.classList.toggle('active', Boolean(match));
   }
 }
 
-// ---------- Render Intuitive Hero Statement + Hover-Linked Code ----------
+// ---------- Hero Statement + Hover-Linked Formula ----------
 
 function renderStatement(config, excluded, compact, spdx) {
+  const baseInfo = BASE_LICENSE_MAP.get(config.base) || BASE_LICENSE_MAP.get('mit');
   const isPure = excluded.length === 0;
+
+  el.ambientGlow.classList.toggle('pure', isPure);
+  el.heroBase.textContent = baseInfo.label;
+  el.fbBase.textContent = baseInfo.label;
+
   el.exceptWord.classList.toggle('pure', isPure);
-  el.exceptWord.textContent = isPure ? 'NO BANS' : 'EXCEPT';
+  el.exceptWord.textContent = isPure ? 'NO EXCLUSIONS' : 'EXCEPT';
 
   el.exceptChips.innerHTML = '';
   if (isPure) {
-    const span = document.createElement('span');
-    span.className = 'ex-pure-text';
-    span.textContent = 'Pure OSI MIT License';
-    el.exceptChips.appendChild(span);
+    const prompt = document.createElement('span');
+    prompt.className = 'empty-prompt';
+    prompt.innerHTML = '<span>Click any company below — or try</span>';
+    for (const quick of [
+      { id: 'mitnc', label: 'MITNC' },
+      { id: 'cgmo', label: 'CGMO' },
+      { id: 'gafam', label: 'GAFAM' }
+    ]) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'try-pill';
+      b.textContent = quick.label;
+      b.addEventListener('click', () => applyPresetById(quick.id));
+      prompt.appendChild(b);
+    }
+    el.exceptChips.appendChild(prompt);
   } else {
     const maxVisible = 6;
     for (const item of excluded.slice(0, maxVisible)) {
       const chip = document.createElement('button');
       chip.type = 'button';
       chip.className = 'ex-chip';
-      chip.title = `Click to un-ban ${item.shortName || item.name}`;
+      chip.title = `Click to remove ${item.shortName || item.name}`;
       const vis = getBrandVisual(item.id);
       chip.innerHTML = `${vis.svg}<span>${escapeHtml(item.shortName || item.name)}</span><span class="ex-chip-x">×</span>`;
       chip.addEventListener('click', () => {
@@ -380,31 +379,25 @@ function renderStatement(config, excluded, compact, spdx) {
     }
   }
 
-  // Hover-linked compact code badge!
   el.fbOp.classList.toggle('pure', isPure);
-  el.fbOp.textContent = isPure ? '✓' : '\\';
+  el.fbOp.textContent = isPure ? '✓' : '−';
   el.fbLetters.classList.toggle('pure', isPure);
   el.fbLetters.innerHTML = '';
 
   if (isPure) {
     el.fbLetters.textContent = 'PURE';
   } else {
-    // Map single-letter code back to entity ID for hover linkage
-    const codeToId = new Map();
-    for (const item of excluded) {
-      if (!item.isCustom && item.code.length === 1) {
-        codeToId.set(item.code, item.id);
-      }
-    }
-
-    for (const ch of compact.code) {
+    for (const tok of compact.tokens || []) {
       const span = document.createElement('span');
       span.className = 'fb-char';
-      span.textContent = ch;
-      const targetId = codeToId.get(ch);
-      if (targetId) {
-        span.addEventListener('mouseenter', () => highlightTile(targetId, true));
-        span.addEventListener('mouseleave', () => highlightTile(targetId, false));
+      span.textContent = tok.text;
+      if (tok.ids && tok.ids.length > 0) {
+        span.addEventListener('mouseenter', () => {
+          for (const id of tok.ids) highlightTile(id, true);
+        });
+        span.addEventListener('mouseleave', () => {
+          for (const id of tok.ids) highlightTile(id, false);
+        });
       }
       el.fbLetters.appendChild(span);
     }
@@ -418,7 +411,7 @@ function highlightTile(companyId, on) {
   if (tile) tile.classList.toggle('linked-hover', on);
 }
 
-// ---------- Render Visual Brand Logo Matrix ----------
+// ---------- Visual Brand Grid (Real Company Identity, Zero *Bot Clutter!) ----------
 
 function renderBrandGrid() {
   const { list } = getRegistry();
@@ -427,7 +420,15 @@ function renderBrandGrid() {
 
   const filtered = list.filter((c) => {
     if (!q) return true;
-    const hay = [c.name, c.shortName, c.id, c.code, ...c.trainingBots, ...c.products]
+    const hay = [
+      c.name,
+      c.shortName,
+      c.subtitle,
+      c.id,
+      c.code,
+      ...c.legalEntities,
+      ...c.products
+    ]
       .join(' ')
       .toLowerCase();
     return hay.includes(q);
@@ -437,13 +438,10 @@ function renderBrandGrid() {
   if (filtered.length === 0) {
     const empty = document.createElement('div');
     empty.className = 'b-empty';
-    empty.textContent = `No match for "${state.searchQuery}" — press Enter below to ban it`;
+    empty.textContent = `No match for "${state.searchQuery}" — press Enter below to exclude it`;
     el.brandGrid.appendChild(empty);
     return;
   }
-
-  const slashSvg =
-    '<svg class="b-slash" viewBox="0 0 44 44" fill="none"><line x1="7" y1="37" x2="37" y2="7" stroke="rgba(255,255,255,0.45)" stroke-width="2.2" stroke-linecap="round"/></svg>';
 
   for (const company of filtered) {
     const banned = state.selectedIds.has(company.id);
@@ -470,7 +468,7 @@ function renderBrandGrid() {
 
     const iconWrap = document.createElement('span');
     iconWrap.className = 'b-icon';
-    iconWrap.innerHTML = vis.svg + slashSvg;
+    iconWrap.innerHTML = vis.svg;
 
     const body = document.createElement('span');
     body.className = 'b-body';
@@ -481,7 +479,7 @@ function renderBrandGrid() {
 
     const sub = document.createElement('span');
     sub.className = 'b-sub';
-    sub.textContent = company.trainingBots[0] || company.products[0] || company.id;
+    sub.textContent = company.subtitle || company.products[0] || '';
 
     body.append(name, sub);
 
@@ -505,7 +503,35 @@ function renderBrandGrid() {
   }
 }
 
-// ---------- Render Smart Lamps & Highlighted Output ----------
+// ---------- Sync Unified Control Dock ----------
+
+function renderControlDock() {
+  for (const b of el.baseButtons) {
+    b.classList.toggle('active', b.dataset.base === state.base);
+  }
+  for (const b of el.modeButtons) {
+    b.classList.toggle('active', b.dataset.mode === state.legalMode);
+  }
+  for (const b of el.scopeButtons) {
+    b.classList.toggle('active', b.dataset.scope === state.scope);
+  }
+
+  el.togStrict.classList.toggle('active-red', state.strictTools);
+  el.togStrict.setAttribute('aria-pressed', String(state.strictTools));
+
+  el.togTdm.classList.toggle('active-ok', state.includeTdm);
+  el.togTdm.setAttribute('aria-pressed', String(state.includeTdm));
+
+  const msftSelected = state.selectedIds.has('microsoft');
+  el.togGh.classList.toggle('active-ok', state.githubCarveout);
+  el.togGh.classList.toggle('active-red', msftSelected && !state.githubCarveout);
+  el.togGh.setAttribute('aria-pressed', String(state.githubCarveout));
+
+  el.togSearchBots.classList.toggle('active-red', state.blockSearchBots);
+  el.togSearchBots.setAttribute('aria-pressed', String(state.blockSearchBots));
+}
+
+// ---------- Render Live Highlighted Output ----------
 
 function renderHighlightedLicense(text, excluded, spdx) {
   let html = escapeHtml(text);
@@ -540,61 +566,28 @@ function renderOutputs() {
   const excluded = resolveExcluded(config, state.communityEntities);
   const compact = buildCompactCode(config, state.communityEntities);
   const spdx = buildSpdxId(config, state.communityEntities);
-  const botsCount = countBlockedBots(config);
   const shareUrl = buildShareUrl(config);
   const isPure = excluded.length === 0;
 
   renderStatement(config, excluded, compact, spdx);
+  renderControlDock();
 
-  // Smart Status Lamps
-  if (isPure) {
-    el.lampScope.className = 'lamp lamp-ok';
-    el.lampScopeV.textContent = '✓ Allowed';
-  } else if (config.scope === 'ai-only') {
-    el.lampScope.className = 'lamp lamp-ok';
-    el.lampScopeV.textContent = '✓ Allowed';
-  } else {
-    el.lampScope.className = 'lamp lamp-red';
-    el.lampScopeV.textContent = '⊘ Blocked';
-  }
-
-  el.lampBots.className = botsCount > 0 ? 'lamp lamp-red' : 'lamp';
-  el.lampBotsV.textContent = botsCount > 0 ? `⊘ ${botsCount} bots` : '0 bots';
-
-  el.lampTdm.className = config.includeTdm && !isPure ? 'lamp lamp-ok' : 'lamp';
-  el.lampTdmV.textContent = config.includeTdm ? '✓ Opt-out' : 'Off';
-
-  const msftChecked = state.selectedIds.has('microsoft');
-  if (config.githubCarveout) {
-    el.lampGh.className = 'lamp lamp-ok';
-    el.lampGhV.textContent = '✓ Safe';
-  } else if (msftChecked) {
-    el.lampGh.className = 'lamp lamp-red';
-    el.lampGhV.textContent = '! Conflict';
-  } else {
-    el.lampGh.className = 'lamp';
-    el.lampGhV.textContent = 'Auto';
-  }
-
-  // Sheet content
   const licenseText = generateLicense(config, state.communityEntities);
   const robotsText = generateRobotsTxt(config, state.communityEntities);
   const badge = generateBadge(config, state.communityEntities);
-  const cliText = generateCliCommand(config, state.communityEntities);
 
   const isBadgeTab = state.activeTab === 'badge';
   el.panelCode.hidden = isBadgeTab;
   el.panelBadge.hidden = !isBadgeTab;
-  el.inlineMeta.hidden = state.activeTab === 'badge' || state.activeTab === 'cli';
-  el.strictToolToggle.hidden = state.activeTab !== 'license' || isPure;
-  el.searchBotToggle.hidden = state.activeTab !== 'robots';
+  el.inlineMeta.hidden = state.activeTab === 'badge' || state.activeTab === 'setup';
+  el.togSearchBots.hidden = state.activeTab !== 'robots';
 
-  // Badge mockup
-  const ownerPreview = (state.holder || 'you')
-    .replace(/^@/, '')
-    .toLowerCase()
-    .replace(/[^a-z0-9-]+/g, '')
-    .slice(0, 18) || 'you';
+  const ownerPreview =
+    (state.holder || 'you')
+      .replace(/^@/, '')
+      .toLowerCase()
+      .replace(/[^a-z0-9-]+/g, '')
+      .slice(0, 18) || 'you';
   el.ghMockOwner.textContent = ownerPreview;
   el.badgePreviewLink.href = shareUrl;
   if (el.badgePreviewImg.getAttribute('src') !== badge.imgUrl) {
@@ -610,7 +603,7 @@ function renderOutputs() {
     el.btnCopy.textContent = 'Copy';
     el.btnDownload.hidden = false;
     el.outputCode.textContent = robotsText;
-  } else if (state.activeTab === 'cli') {
+  } else if (state.activeTab === 'setup') {
     el.btnCopy.textContent = 'Copy';
     el.btnDownload.hidden = true;
     el.outputCode.textContent = generatePackageSnippets(config, state.communityEntities);
@@ -627,29 +620,26 @@ function renderOutputs() {
 
   const spoken = buildSpokenName(config, state.communityEntities);
   const xText = isPure
-    ? 'MIT License (0 companies banned):'
+    ? `${spoken}:`
     : `${buildEquation(config, state.communityEntities)} — ${spoken}:`;
   el.shareXLink.href = `https://x.com/intent/tweet?text=${encodeURIComponent(xText)}&url=${encodeURIComponent(shareUrl)}`;
 
   syncUrl(config);
 }
 
-// ---------- Community Stats Pulse ----------
+// ---------- Community Stats (Hidden when 0 votes — zero dead space!) ----------
 
 function renderStatsStrip() {
   const stats = state.stats;
   const { map } = getRegistry();
 
   if (!stats || stats.totalSamples === 0) {
-    el.statsStrip.classList.add('pulse-compact');
-    el.statsMeta.textContent = '0 votes yet · Auto-promotes custom bans at 3 votes';
-    el.topStatsLabel.textContent = 'Record ban';
-    el.statsBars.innerHTML = '';
-    el.statsRisingInline.innerHTML = '';
+    el.statsStrip.hidden = true;
+    el.topStatsLabel.textContent = 'Record choice';
     return;
   }
 
-  el.statsStrip.classList.remove('pulse-compact');
+  el.statsStrip.hidden = false;
   el.statsMeta.textContent = `${stats.totalSamples} recorded`;
   el.topStatsLabel.textContent = `${stats.totalSamples} tallied`;
 
@@ -703,16 +693,19 @@ function drawStampCard() {
   const canvas = el.stampCanvas;
   const ctx = canvas.getContext('2d');
   const config = currentConfig();
+  const baseInfo = BASE_LICENSE_MAP.get(config.base) || BASE_LICENSE_MAP.get('mit');
   const excluded = resolveExcluded(config, state.communityEntities);
   const compact = buildCompactCode(config, state.communityEntities);
   const spdx = buildSpdxId(config, state.communityEntities);
-  const botsCount = countBlockedBots(config);
 
   ctx.fillStyle = '#09090B';
   ctx.fillRect(0, 0, 1200, 630);
 
   const grad = ctx.createRadialGradient(600, 0, 40, 600, 0, 680);
-  grad.addColorStop(0, 'rgba(255, 51, 75, 0.25)');
+  grad.addColorStop(
+    0,
+    excluded.length === 0 ? 'rgba(52, 211, 117, 0.22)' : 'rgba(217, 30, 54, 0.28)'
+  );
   grad.addColorStop(1, 'rgba(9, 9, 11, 0)');
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, 1200, 630);
@@ -721,25 +714,27 @@ function drawStampCard() {
   ctx.lineWidth = 2;
   ctx.strokeRect(32, 32, 1136, 566);
 
-  ctx.fillStyle = '#F4F4F6';
-  ctx.font = '400 112px "Instrument Serif", Georgia, serif';
-  ctx.fillText('MIT', 76, 180);
+  ctx.fillStyle = '#F4F5F7';
+  ctx.font = '400 106px "Instrument Serif", Georgia, serif';
+  ctx.fillText(baseInfo.label, 76, 178);
+  const baseW = ctx.measureText(baseInfo.label).width;
 
-  ctx.fillStyle = '#9CA0AD';
-  ctx.font = '500 44px "Plus Jakarta Sans", sans-serif';
-  ctx.fillText('Free for everyone.', 266, 168);
+  ctx.fillStyle = '#B4B9C8';
+  ctx.font = '500 40px "Plus Jakarta Sans", sans-serif';
+  ctx.fillText('Free for everyone.', 76 + baseW + 28, 166);
 
-  const opText = excluded.length === 0 ? 'NO BANS' : 'EXCEPT';
-  ctx.fillStyle = excluded.length === 0 ? '#22C55E' : '#FF334B';
-  ctx.fillRect(76, 224, 152, 48);
-  ctx.fillStyle = '#FFFFFF';
+  const opText = excluded.length === 0 ? 'NO EXCLUSIONS' : 'EXCEPT';
   ctx.font = '700 22px "JetBrains Mono", monospace';
-  ctx.fillText(opText, 104, 256);
+  const opW = ctx.measureText(opText).width + 44;
+  ctx.fillStyle = excluded.length === 0 ? '#15803D' : '#D91E36';
+  ctx.fillRect(76, 224, opW, 48);
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillText(opText, 98, 256);
 
   if (compact.code) {
-    ctx.fillStyle = '#FF334B';
-    ctx.font = '700 72px "JetBrains Mono", monospace';
-    ctx.fillText(`\\ ${compact.code}`, 254, 270);
+    ctx.fillStyle = '#FF5266';
+    ctx.font = '700 68px "JetBrains Mono", monospace';
+    ctx.fillText(`\\ ${compact.code}`, 76 + opW + 24, 268);
   }
 
   let x = 76;
@@ -753,12 +748,12 @@ function drawStampCard() {
       y += 56;
       if (y > 460) break;
     }
-    ctx.fillStyle = 'rgba(255, 51, 75, 0.14)';
+    ctx.fillStyle = 'rgba(217, 30, 54, 0.16)';
     ctx.fillRect(x, y, boxW, 44);
-    ctx.strokeStyle = 'rgba(255, 51, 75, 0.5)';
+    ctx.strokeStyle = 'rgba(255, 82, 102, 0.52)';
     ctx.lineWidth = 1.5;
     ctx.strokeRect(x, y, boxW, 44);
-    ctx.fillStyle = '#F4F4F6';
+    ctx.fillStyle = '#F4F5F7';
     ctx.fillText(label, x + 17, y + 29);
     x += boxW + 12;
   }
@@ -769,11 +764,11 @@ function drawStampCard() {
   ctx.lineTo(1124, 524);
   ctx.stroke();
 
-  ctx.fillStyle = '#9CA0AD';
+  ctx.fillStyle = '#B4B9C8';
   ctx.font = '600 18px "JetBrains Mono", monospace';
-  ctx.fillText(`ctannh.github.io/mit-minus  •  ${botsCount} bots blocked`, 76, 562);
+  ctx.fillText('ctannh.github.io/mit-minus', 76, 562);
 
-  ctx.fillStyle = '#FF334B';
+  ctx.fillStyle = excluded.length === 0 ? '#34D375' : '#FF5266';
   ctx.textAlign = 'right';
   ctx.font = '700 18px "JetBrains Mono", monospace';
   ctx.fillText(spdx, 1124, 562);
@@ -805,49 +800,59 @@ el.customForm.addEventListener('submit', (e) => {
         .filter(Boolean)
     : [];
   if (state.customEntities.some((c) => c.name.toLowerCase() === name.toLowerCase())) {
-    showToast('Already banned');
+    showToast('Already excluded');
     return;
   }
   state.customEntities.push({ name, bots });
   el.customInput.value = '';
   renderAll();
-  showToast(`Banned ${name}`);
+  showToast(`Excluded ${name}`);
 });
 
-// Interactive Status Lamps
-el.lampScope.addEventListener('click', () => {
-  state.scope = state.scope === 'full' ? 'ai-only' : 'full';
+for (const btn of el.baseButtons) {
+  btn.addEventListener('click', () => {
+    state.base = btn.dataset.base;
+    renderOutputs();
+  });
+}
+
+for (const btn of el.modeButtons) {
+  btn.addEventListener('click', () => {
+    state.legalMode = btn.dataset.mode;
+    renderOutputs();
+  });
+}
+
+for (const btn of el.scopeButtons) {
+  btn.addEventListener('click', () => {
+    state.scope = btn.dataset.scope;
+    renderOutputs();
+  });
+}
+
+el.togStrict.addEventListener('click', () => {
+  state.strictTools = !state.strictTools;
   renderOutputs();
-  showToast(state.scope === 'ai-only' ? 'Engineers allowed · AI training banned' : 'Full entity ban');
 });
 
-el.lampBots.addEventListener('click', () => {
-  switchTab('robots');
-});
-
-el.lampTdm.addEventListener('click', () => {
+el.togTdm.addEventListener('click', () => {
   state.includeTdm = !state.includeTdm;
   renderOutputs();
-  showToast(state.includeTdm ? 'EU TDM opt-out enabled' : 'EU TDM opt-out disabled');
 });
 
-el.lampGh.addEventListener('click', () => {
+el.togGh.addEventListener('click', () => {
   state.githubCarveout = !state.githubCarveout;
   state.githubCarveoutTouched = true;
   renderOutputs();
-  showToast(state.githubCarveout ? 'GitHub hosting carve-out enabled' : 'GitHub hosting carve-out disabled');
+});
+
+el.togSearchBots.addEventListener('click', () => {
+  state.blockSearchBots = !state.blockSearchBots;
+  renderOutputs();
 });
 
 el.inputHolder.value = state.holder;
 el.inputYear.value = state.year;
-el.optStrictTools.checked = state.strictTools;
-el.optSearchBots.checked = state.blockSearchBots;
-
-el.optStrictTools.addEventListener('change', (e) => {
-  state.strictTools = e.target.checked;
-  renderOutputs();
-  showToast(state.strictTools ? 'Strict mode: excluded AI tools blocked' : 'Independent users keep their tools');
-});
 
 el.inputHolder.addEventListener('input', (e) => {
   state.holder = e.target.value;
@@ -856,11 +861,6 @@ el.inputHolder.addEventListener('input', (e) => {
 
 el.inputYear.addEventListener('input', (e) => {
   state.year = e.target.value;
-  renderOutputs();
-});
-
-el.optSearchBots.addEventListener('change', (e) => {
-  state.blockSearchBots = e.target.checked;
   renderOutputs();
 });
 
@@ -874,8 +874,8 @@ el.btnCopy.addEventListener('click', () => {
     copyText(generateBadge(cfg, state.communityEntities).markdown, 'Copied badge MD');
   } else if (state.activeTab === 'robots') {
     copyText(generateRobotsTxt(cfg, state.communityEntities), 'Copied robots.txt');
-  } else if (state.activeTab === 'cli') {
-    copyText(generateCliCommand(cfg, state.communityEntities), 'Copied CLI');
+  } else if (state.activeTab === 'setup') {
+    copyText(generatePackageSnippets(cfg, state.communityEntities), 'Copied setup snippets');
   } else {
     copyText(generateLicense(cfg, state.communityEntities), 'Copied LICENSE');
   }
@@ -914,7 +914,9 @@ el.cardModal.addEventListener('click', (e) => {
 el.btnDownloadPng.addEventListener('click', () => {
   const link = document.createElement('a');
   const compact = buildCompactCode(currentConfig(), state.communityEntities);
-  link.download = compact.code ? `mit-no-${compact.code.toLowerCase()}.png` : 'mit-license.png';
+  link.download = compact.code
+    ? `${state.base}-no-${compact.code.toLowerCase()}.png`
+    : `${state.base}-license.png`;
   link.href = el.stampCanvas.toDataURL('image/png');
   link.click();
   showToast('Saved PNG');
@@ -930,8 +932,7 @@ el.btnCopyPng.addEventListener('click', async () => {
   }
 });
 
-// Default dark obsidian studio; allow switching to crisp light studio
-const savedTheme = localStorage.getItem('mit-minus-theme-v2') || 'dark';
+const savedTheme = localStorage.getItem('mit-minus-theme-v3') || 'dark';
 document.documentElement.setAttribute('data-theme', savedTheme);
 el.themeToggle.textContent = savedTheme === 'dark' ? '☀' : '◐';
 
@@ -940,7 +941,7 @@ el.themeToggle.addEventListener('click', () => {
   const next = cur === 'dark' ? 'light' : 'dark';
   document.documentElement.setAttribute('data-theme', next);
   el.themeToggle.textContent = next === 'dark' ? '☀' : '◐';
-  localStorage.setItem('mit-minus-theme-v2', next);
+  localStorage.setItem('mit-minus-theme-v3', next);
 });
 
 // ---------- Boot ----------

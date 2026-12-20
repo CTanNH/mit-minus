@@ -46,10 +46,12 @@ Usage:
   mit-minus [options]
 
 Options:
+  --base <license>        Base license: "mit" (default), "apache-2.0", or "bsd-3"
   --ban <ids>             Comma-separated company IDs (e.g. anthropic,google,microsoft,openai)
   --preset <name>         Apply a preset (${presetIds})
   --custom <name[|bots]>  Subtract a custom entity (repeatable), e.g. "Adobe Inc.|AdobeBot"
-  --scope <mode>          "full" (default, LicenseRef-MIT-NO-*) or "ai-only" (LicenseRef-MIT-NOAI-*)
+  --scope <mode>          "full" (default, LicenseRef-*-NO-*) or "ai-only" (LicenseRef-*-NOAI-*)
+  --hardened              Use Hardened legal draft (global TDM JP/SG/US, patents, CMI/RMI)
   --strict-tools          Also disallow processing via excluded AI models/agents (e.g. Claude Code)
   --holder <name>         Copyright holder name
   --year <yyyy>           Copyright year (default: current year)
@@ -100,6 +102,9 @@ function parseArgs(argv) {
       case '--list':
         flags.list = true;
         break;
+      case '--base':
+        raw.base = next().trim();
+        break;
       case '--ban':
         raw.selectedIds.push(
           ...next()
@@ -136,6 +141,9 @@ function parseArgs(argv) {
       }
       case '--scope':
         raw.scope = next().trim();
+        break;
+      case '--hardened':
+        raw.legalMode = 'hardened';
         break;
       case '--strict-tools':
         raw.strictTools = true;

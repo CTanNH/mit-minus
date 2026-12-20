@@ -112,45 +112,14 @@ export function parseChoicePayload(body) {
 }
 
 /**
- * Assign a clean, collision-free 2-letter code for a newly promoted entity.
+ * Assign the true first uppercase initial for a newly promoted entity so it
+ * compresses seamlessly with algebraic counts (e.g. Adobe + Apple => 2A).
  */
-export function assignPromotedCode(name, usedCodes) {
-  const stripped = name
-    .replace(LEGAL_SUFFIX_RE, ' ')
+export function assignPromotedCode(name) {
+  const m = String(name || '')
     .toUpperCase()
-    .replace(/[^A-Z0-9 ]+/g, '')
-    .trim();
-  const letters =
-    stripped ||
-    name
-      .toUpperCase()
-      .replace(/[^A-Z0-9 ]+/g, '')
-      .trim();
-  const words = letters.split(/\s+/).filter(Boolean);
-
-  const candidates = [];
-  if (words.length >= 2) {
-    candidates.push(words[0][0] + words[1][0]);
-  }
-  const flat = letters.replace(/\s+/g, '');
-  if (flat.length >= 2) {
-    candidates.push(flat.slice(0, 2));
-    for (let i = 2; i < flat.length; i++) {
-      candidates.push(flat[0] + flat[i]);
-    }
-  }
-  candidates.push(flat.slice(0, 3));
-
-  for (const c of candidates) {
-    if (c && c.length >= 2 && !usedCodes.has(c)) {
-      return c;
-    }
-  }
-
-  let n = 1;
-  const base = (flat[0] || 'C') + (flat[1] || 'X');
-  while (usedCodes.has(`${base}${n}`)) n++;
-  return `${base}${n}`;
+    .match(/[A-Z0-9]/);
+  return m ? m[0] : 'X';
 }
 
 /**
@@ -378,25 +347,36 @@ export function computeStatsAndPromotions({
 }
 
 /**
- * Decode a LicenseRef-MIT-NO-<CODE> string back into built-in entity IDs
- * for GitHub Code Search repository adoption scanning.
+ * Decode a LICENSE header snippet (`Subtracted Entities:` or `LicenseRef-*-NO-*`)
+ * back into built-in entity IDs for GitHub Code Search adoption scanning.
  */
-export function decodeSpdxToIds(spdxLine, communityEntities = []) {
-  const match = String(spdxLine).match(
-    /LicenseRef-MIT-(NOAI|NO)-([A-Z0-9-]+)/i
-  );
+export function decodeSpdxToIds(snippet, communityEntities = []) {
+  const text = String(snippet || '');
+  const match = text.match(/LicenseRef-[A-Za-z0-9.]+-(noAI|minus|NOAI|NO)-([A-Z0-9-]+)/i);
   if (!match) return null;
-  const scope = match[1].toUpperCase() === 'NOAI' ? 'ai-only' : 'full';
+  const verb = match[1].toUpperCase();
+  const scope = verb === 'NOAI' ? 'ai-only' : 'full';
   const rawCode = match[2].toUpperCase();
 
   const { list } = buildRegistry(communityEntities);
-  const singleMap = new Map(
-    list.filter((e) => e.code.length === 1).map((e) => [e.code, e.id])
-  );
 
-  if (rawCode === 'ALL') {
-    return { scope, ban: list.map((e) => e.id) };
+  // Prefer explicit `Subtracted Entities:` line if present in text fragment
+  const subMatch = text.match(/Subtracted Entities:\s*([^\n]+)/i);
+  if (subMatch) {
+    const nameToId = new Map();
+    for (const e of list) {
+      nameToId.set((e.shortName || e.name).toLowerCase(), e.id);
+      nameToId.set(e.name.toLowerCase(), e.id);
+    }
+    const ids = [];
+    for (const part of subMatch[1].split(',')) {
+      const name = (part.split('=')[1] || '').trim().toLowerCase();
+      if (nameToId.has(name)) ids.push(nameToId.get(name));
+    }
+    if (ids.length > 0) return { scope, ban: [...new Set(ids)] };
   }
+
+  if (rawCode === 'ALL') return { scope, ban: list.map((e) => e.id) };
   if (rawCode === 'GAFAM') {
     return { scope, ban: ['google', 'apple', 'meta', 'amazon', 'microsoft'] };
   }
@@ -417,6 +397,7 @@ export function decodeSpdxToIds(spdxLine, communityEntities = []) {
         'xai',
         'mistral',
         'deepseek',
+        'alibaba',
         'perplexity',
         'cohere',
         'bytedance',
@@ -425,12 +406,23 @@ export function decodeSpdxToIds(spdxLine, communityEntities = []) {
     };
   }
 
-  const firstSegment = rawCode.split('-')[0];
-  const ids = [];
-  for (const ch of firstSegment) {
-    if (singleMap.has(ch)) ids.push(singleMap.get(ch));
+  // Fallback: map unambiguous single-letter initials (e.g. CGMO -> C, G, M, O)
+  const byLetter = new Map();
+  for (const e of list) {
+    if (!byLetter.has(e.code)) byLetter.set(e.code, []);
+    byLetter.get(e.code).push(e.id);
   }
-  return ids.length > 0 ? { scope, ban: ids } : null;
+  const ids = [];
+  const tokenRe = /(\d*)([A-Z])/g;
+  let m;
+  while ((m = tokenRe.exec(rawCode)) !== null) {
+    const count = m[1] ? Number(m[1]) : 1;
+    const candidates = byLetter.get(m[2]) || [];
+    for (let i = 0; i < Math.min(count, candidates.length); i++) {
+      ids.push(candidates[i]);
+    }
+  }
+  return ids.length > 0 ? { scope, ban: [...new Set(ids)] } : null;
 }
 
 // ---------- GitHub API Fetchers ----------
