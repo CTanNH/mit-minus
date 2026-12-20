@@ -1,14 +1,28 @@
-import { BASE_LICENSE_MAP, buildRegistry, PRESETS } from './src/companies.js';
+import {
+  BASE_LICENSES,
+  BASE_LICENSE_MAP,
+  buildRegistry,
+  COLUMN_GROUPS,
+  FAMILIES,
+  FAMILY_MAP,
+  PERMISSION_MAP,
+  PERMISSION_MODES,
+  PRESETS
+} from './src/companies.js';
 import {
   buildChoiceIssueUrl,
   buildCompactCode,
   buildEquation,
+  buildGitHubNewFileUrl,
   buildShareUrl,
   buildSpdxId,
   buildSpokenName,
   DEFAULT_SITE_URL,
+  evaluateCompliance,
   formatValuationShort,
+  generateAgentGuard,
   generateBadge,
+  generateCliCommand,
   generateLicense,
   generatePackageSnippets,
   generateRobotsTxt,
@@ -18,6 +32,7 @@ import {
   sumValuationB
 } from './src/generator.js';
 import { BRAND_VISUALS, FALLBACK_SVG } from './src/icons.js';
+import { createZipBlob } from './src/zip.js';
 
 const RAW_DATA_BASE =
   'https://raw.githubusercontent.com/CTanNH/mit-minus/main/data';
@@ -33,6 +48,7 @@ const state = {
   base: parsed.base || 'mit',
   selectedIds: new Set(initialIds),
   customEntities: parsed.customEntities || [],
+  entityRules: parsed.entityRules || {},
   holder: parsed.holder || '',
   year: parsed.year || String(new Date().getFullYear()),
   scope: parsed.scope || 'full',
@@ -45,8 +61,11 @@ const state = {
       : initialIds.includes('microsoft'),
   githubCarveoutTouched: parsed.githubCarveout !== undefined,
   blockSearchBots: Boolean(parsed.blockSearchBots),
+  soundOn: false,
   showCap: rawParams.get('cap') === '1', // Opt-in only, OFF by default
   activeTab: 'license',
+  catalogQuery: '',
+  editingRuleKey: null,
   communityEntities: [],
   stats: null
 };
@@ -54,22 +73,26 @@ const state = {
 // ---------- Elements ----------
 
 const el = {
+  baseNav: document.getElementById('base-nav'),
+  btnCatalog: document.getElementById('btn-catalog'),
+  colHeaders: document.getElementById('col-headers'),
   ptable: document.getElementById('ptable'),
+  lanthRow: document.getElementById('lanth-row'),
   customRow: document.getElementById('custom-row'),
+  familyLegend: document.getElementById('family-legend'),
   btnRecordTop: document.getElementById('btn-record-top'),
   topStatsLabel: document.getElementById('top-stats-label'),
   heroBase: document.getElementById('hero-base'),
   heroMinus: document.getElementById('hero-minus'),
   heroTerms: document.getElementById('hero-terms'),
-  heroSummary: document.getElementById('hero-summary'),
   btnCopyHero: document.getElementById('btn-copy-hero'),
-  btnDownloadHero: document.getElementById('btn-download-hero'),
+  btnDeploy: document.getElementById('btn-deploy'),
   spdxPill: document.getElementById('spdx-pill'),
   spdxText: document.getElementById('spdx-text'),
   presetsContainer: document.getElementById('presets-container'),
+  btnRandom: document.getElementById('btn-random'),
   customForm: document.getElementById('custom-form'),
   customInput: document.getElementById('custom-input'),
-  baseButtons: document.querySelectorAll('[data-base]'),
   modeButtons: document.querySelectorAll('[data-mode]'),
   scopeButtons: document.querySelectorAll('[data-scope]'),
   btnMore: document.getElementById('btn-more'),
@@ -78,6 +101,7 @@ const el = {
   chkStrict: document.getElementById('chk-strict'),
   chkTdm: document.getElementById('chk-tdm'),
   chkGh: document.getElementById('chk-gh'),
+  chkSound: document.getElementById('chk-sound'),
   chkCap: document.getElementById('chk-cap'),
   hoverReadout: document.getElementById('hover-readout'),
   togSearchBots: document.getElementById('tog-search-bots'),
@@ -90,6 +114,8 @@ const el = {
   inputYear: document.getElementById('input-year'),
   inputHolder: document.getElementById('input-holder'),
   panelCode: document.getElementById('panel-code'),
+  panelSim: document.getElementById('panel-sim'),
+  simGrid: document.getElementById('sim-grid'),
   panelBadge: document.getElementById('panel-badge'),
   outputCode: document.getElementById('output-code'),
   ghMockOwner: document.getElementById('gh-mock-owner'),
@@ -108,6 +134,31 @@ const el = {
   statsRisingInline: document.getElementById('stats-rising-inline'),
   statsBars: document.getElementById('stats-bars'),
   btnRecordBottom: document.getElementById('btn-record-bottom'),
+  // Per-Company Rule Editor Popover
+  rulePopover: document.getElementById('rule-popover'),
+  rpSym: document.getElementById('rp-sym'),
+  rpName: document.getElementById('rp-name'),
+  rpLegal: document.getElementById('rp-legal'),
+  rpModes: document.getElementById('rp-modes'),
+  rpCustomWrap: document.getElementById('rp-custom-wrap'),
+  rpCustomText: document.getElementById('rp-custom-text'),
+  rpRemove: document.getElementById('rp-remove'),
+  rpDone: document.getElementById('rp-done'),
+  rpClose: document.getElementById('rp-close'),
+  // 1-Click Deploy Modal
+  deployModal: document.getElementById('deploy-modal'),
+  deployClose: document.getElementById('deploy-close'),
+  deployGhForm: document.getElementById('deploy-gh-form'),
+  deployRepo: document.getElementById('deploy-repo'),
+  deployBranch: document.getElementById('deploy-branch'),
+  btnDeployZip: document.getElementById('btn-deploy-zip'),
+  deployCliCode: document.getElementById('deploy-cli-code'),
+  btnDeployCli: document.getElementById('btn-deploy-cli'),
+  // Catalog & Poster Modals
+  catalogModal: document.getElementById('catalog-modal'),
+  catalogSearch: document.getElementById('catalog-search'),
+  catalogList: document.getElementById('catalog-list'),
+  catalogClose: document.getElementById('catalog-close'),
   cardModal: document.getElementById('card-modal'),
   modalClose: document.getElementById('modal-close'),
   stampCanvas: document.getElementById('stamp-canvas'),
@@ -116,6 +167,31 @@ const el = {
   hoverTooltip: document.getElementById('hover-tooltip'),
   toast: document.getElementById('toast')
 };
+
+// ---------- Optional Subtle Audio ----------
+
+let audioCtx = null;
+function playClick(active) {
+  if (!state.soundOn) return;
+  try {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return;
+    if (!audioCtx) audioCtx = new Ctx();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(active ? 500 : 320, audioCtx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(active ? 210 : 170, audioCtx.currentTime + 0.045);
+    gain.gain.setValueAtTime(0.055, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.048);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start();
+    osc.stop(audioCtx.currentTime + 0.05);
+  } catch {
+    // ignore
+  }
+}
 
 // ---------- Helpers ----------
 
@@ -138,6 +214,12 @@ function getRegistry() {
   return buildRegistry(state.communityEntities);
 }
 
+function getEffectiveRule(key) {
+  const custom = state.entityRules[key];
+  if (custom) return custom;
+  return { mode: state.scope, customText: '' };
+}
+
 function currentConfig() {
   const { list } = getRegistry();
   const orderedIds = list.map((c) => c.id).filter((id) => state.selectedIds.has(id));
@@ -146,6 +228,7 @@ function currentConfig() {
       base: state.base,
       selectedIds: orderedIds,
       customEntities: state.customEntities,
+      entityRules: state.entityRules,
       holder: state.holder || '<COPYRIGHT HOLDER>',
       year: state.year || String(new Date().getFullYear()),
       scope: state.scope,
@@ -185,8 +268,7 @@ async function copyText(text, label = 'Copied') {
   }
 }
 
-function downloadFile(filename, content) {
-  const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+function downloadBlob(filename, blob) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
@@ -196,6 +278,10 @@ function downloadFile(filename, content) {
   document.body.removeChild(a);
   URL.revokeObjectURL(url);
   showToast(`Saved ${filename}`);
+}
+
+function downloadFile(filename, content) {
+  downloadBlob(filename, new Blob([content], { type: 'text/plain;charset=utf-8' }));
 }
 
 function escapeHtml(str) {
@@ -216,7 +302,7 @@ function syncUrl(config) {
     if (state.showCap) urlObj.searchParams.set('cap', '1');
     window.history.replaceState(null, '', urlObj.pathname + urlObj.search);
   } catch {
-    // Ignore on file://
+    // ignore
   }
 }
 
@@ -224,15 +310,7 @@ function getBrandVisual(id) {
   return BRAND_VISUALS[id] || { color: '#52504a', svg: FALLBACK_SVG };
 }
 
-function formatHumanNames(names) {
-  if (names.length === 0) return '';
-  if (names.length === 1) return names[0];
-  if (names.length === 2) return `${names[0]} and ${names[1]}`;
-  if (names.length <= 4) return `${names.slice(0, -1).join(', ')}, and ${names[names.length - 1]}`;
-  return `${names.slice(0, 3).join(', ')}, and ${names.length - 3} others`;
-}
-
-// ---------- Bi-Directional Hover Spotlight + Tooltip ----------
+// ---------- Tooltip & Non-Intrusive Highlights (NEVER dims grid on tile hover!) ----------
 
 function showTooltip(anchor, title, subtitle) {
   el.hoverTooltip.innerHTML = `<strong>${escapeHtml(title)}</strong>${subtitle ? `<span>${escapeHtml(subtitle)}</span>` : ''}`;
@@ -251,29 +329,48 @@ function hideTooltip() {
   el.hoverTooltip.hidden = true;
 }
 
-function setSpotlight(companyIds = []) {
-  const activeSet = new Set(companyIds);
-  const on = activeSet.size > 0;
-  el.ptable.classList.toggle('has-spotlight', on);
-  for (const tile of el.ptable.querySelectorAll('.el-cell[data-company-id]')) {
-    tile.classList.toggle('is-spotlight', activeSet.has(tile.dataset.companyId));
+function highlightChipTargets(ids = []) {
+  const set = new Set(ids);
+  for (const tile of document.querySelectorAll('.el-cell[data-company-id]')) {
+    tile.classList.toggle('chip-ring', set.has(tile.dataset.companyId));
   }
-  for (const chip of el.heroTerms.querySelectorAll('[data-token-ids]')) {
-    const ids = chip.dataset.tokenIds.split(',').filter(Boolean);
-    chip.classList.toggle('is-spotlight', on && ids.some((id) => activeSet.has(id)));
+}
+
+function highlightFamily(familyId) {
+  const on = Boolean(familyId);
+  document.body.classList.toggle('family-spotlight', on);
+  for (const tile of document.querySelectorAll('.el-cell[data-family]')) {
+    tile.classList.toggle('is-fam-hit', on && tile.dataset.family === familyId);
   }
+}
+
+function toggleCompany(id) {
+  const adding = !state.selectedIds.has(id);
+  if (adding) {
+    state.selectedIds.add(id);
+  } else {
+    state.selectedIds.delete(id);
+    delete state.entityRules[id];
+  }
+  if (id === 'microsoft' && !state.githubCarveoutTouched) {
+    state.githubCarveout = adding;
+  }
+  playClick(adding);
+  closeRulePopover();
+  renderAll();
 }
 
 function applyPresetById(presetId) {
   const preset = PRESETS.find((p) => p.id === presetId);
   if (!preset) return;
   state.selectedIds = new Set(preset.ids);
+  state.entityRules = {};
   if (preset.ids.length === 0) state.customEntities = [];
   if (!state.githubCarveoutTouched) {
     state.githubCarveout = state.selectedIds.has('microsoft');
   }
-  setSpotlight([]);
-  hideTooltip();
+  playClick(preset.ids.length > 0);
+  closeRulePopover();
   renderAll();
 }
 
@@ -292,7 +389,81 @@ function openChoiceSubmission() {
     }).catch(() => {});
   }
   window.open(buildChoiceIssueUrl(cfg, state.communityEntities), '_blank', 'noopener,noreferrer');
-  showToast('Opened 1-click GitHub tally');
+  showToast('Opened GitHub tally');
+}
+
+// ---------- Per-Company Permission Editor Popover ----------
+
+function openRulePopover(entity, anchorEl) {
+  const key = entity.isCustom ? entity.name.toLowerCase() : entity.id;
+  state.editingRuleKey = key;
+  const rule = getEffectiveRule(key);
+  const modeMeta = PERMISSION_MAP.get(rule.mode) || PERMISSION_MODES[0];
+
+  el.rpSym.textContent = entity.code;
+  el.rpSym.style.background = modeMeta.color;
+  el.rpName.textContent = entity.shortName || entity.name;
+  el.rpLegal.textContent = entity.legalEntities?.[0] || entity.name;
+
+  el.rpModes.innerHTML = '';
+  for (const m of PERMISSION_MODES) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `rp-mode-btn${rule.mode === m.id ? ' active' : ''}`;
+    btn.style.setProperty('--mode-c', m.color);
+    btn.innerHTML = `<strong>${escapeHtml(m.short)}</strong><small>${escapeHtml(m.desc)}</small>`;
+    btn.addEventListener('click', () => {
+      const prevText = state.entityRules[key]?.customText || '';
+      if (m.id === state.scope && m.id !== 'custom') {
+        delete state.entityRules[key];
+      } else {
+        state.entityRules[key] = { mode: m.id, customText: prevText };
+      }
+      renderAll();
+      openRulePopover(entity, anchorEl);
+      if (m.id === 'custom') el.rpCustomText.focus();
+    });
+    el.rpModes.appendChild(btn);
+  }
+
+  const isCustom = rule.mode === 'custom';
+  el.rpCustomWrap.hidden = !isCustom;
+  el.rpCustomText.value = rule.customText || '';
+  el.rpCustomText.oninput = () => {
+    state.entityRules[key] = { mode: 'custom', customText: el.rpCustomText.value };
+    renderOutputs();
+  };
+
+  el.rpRemove.onclick = () => {
+    if (entity.isCustom) {
+      state.customEntities = state.customEntities.filter(
+        (c) => c.name.toLowerCase() !== entity.name.toLowerCase()
+      );
+      delete state.entityRules[key];
+      closeRulePopover();
+      renderAll();
+    } else {
+      toggleCompany(entity.id);
+    }
+  };
+
+  el.rulePopover.hidden = false;
+  if (anchorEl) {
+    const r = anchorEl.getBoundingClientRect();
+    const pr = el.rulePopover.getBoundingClientRect();
+    const left = Math.max(12, Math.min(window.innerWidth - pr.width - 12, r.left + r.width / 2 - pr.width / 2));
+    const top =
+      r.bottom + pr.height + 16 < window.innerHeight
+        ? r.bottom + 8
+        : Math.max(12, r.top - pr.height - 8);
+    el.rulePopover.style.left = `${left}px`;
+    el.rulePopover.style.top = `${top}px`;
+  }
+}
+
+function closeRulePopover() {
+  state.editingRuleKey = null;
+  el.rulePopover.hidden = true;
 }
 
 // ---------- Telemetry Loader ----------
@@ -334,7 +505,72 @@ async function loadTelemetry() {
   renderAll();
 }
 
-// ---------- Presets ----------
+// ---------- Static Scaffolding Renderers ----------
+
+function renderBaseNav() {
+  el.baseNav.innerHTML = '';
+  for (const b of BASE_LICENSES) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `base-link${b.id === state.base ? ' active' : ''}`;
+    btn.dataset.base = b.id;
+    btn.title = b.summary;
+    btn.textContent = b.label;
+    btn.addEventListener('click', () => {
+      state.base = b.id;
+      playClick(true);
+      renderAll();
+    });
+    el.baseNav.appendChild(btn);
+  }
+}
+
+function renderColumnHeaders() {
+  el.colHeaders.innerHTML = '';
+  for (const g of COLUMN_GROUPS) {
+    const fam = FAMILY_MAP.get(g.family);
+    const div = document.createElement('div');
+    div.className = 'col-h';
+    if (fam) div.style.setProperty('--fam', fam.color);
+    div.innerHTML = `<strong>${g.roman}</strong><span>${g.label}</span>`;
+    el.colHeaders.appendChild(div);
+  }
+}
+
+function renderFamilyLegend() {
+  el.familyLegend.innerHTML = '';
+  const { list } = getRegistry();
+  for (const fam of FAMILIES) {
+    const famIds = list.filter((c) => c.family === fam.id).map((c) => c.id);
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'fam-chip';
+    btn.style.setProperty('--fam', fam.color);
+    btn.title = `Toggle all ${famIds.length} ${fam.label}`;
+    btn.innerHTML = `<span class="fam-dot"></span><span>${escapeHtml(fam.label)}</span>`;
+
+    btn.addEventListener('mouseenter', () => highlightFamily(fam.id));
+    btn.addEventListener('mouseleave', () => highlightFamily(null));
+    btn.addEventListener('click', () => {
+      const allSelected = famIds.every((id) => state.selectedIds.has(id));
+      for (const id of famIds) {
+        if (allSelected) {
+          state.selectedIds.delete(id);
+          delete state.entityRules[id];
+        } else {
+          state.selectedIds.add(id);
+        }
+      }
+      if (!state.githubCarveoutTouched) {
+        state.githubCarveout = state.selectedIds.has('microsoft');
+      }
+      playClick(!allSelected);
+      highlightFamily(null);
+      renderAll();
+    });
+    el.familyLegend.appendChild(btn);
+  }
+}
 
 function renderPresets() {
   el.presetsContainer.innerHTML = '';
@@ -367,70 +603,98 @@ function updatePresetHighlight() {
   }
 }
 
-// ---------- Periodic Table Element Renderer ----------
+// ---------- 40-Element 2D Periodic Table Renderer ----------
+
+function buildElementCell(company, idx) {
+  const banned = state.selectedIds.has(company.id);
+  const vis = getBrandVisual(company.id);
+  const fam = FAMILY_MAP.get(company.family);
+  const rule = getEffectiveRule(company.id);
+  const modeMeta = PERMISSION_MAP.get(rule.mode) || PERMISSION_MODES[0];
+
+  const tile = document.createElement('div');
+  tile.role = 'button';
+  tile.tabIndex = 0;
+  tile.className = `el-cell${banned ? ' banned' : ''}`;
+  tile.dataset.companyId = company.id;
+  tile.dataset.family = company.family || 'tools';
+  tile.setAttribute('aria-pressed', String(banned));
+  if (fam) tile.style.setProperty('--fam', fam.color);
+  if (banned) tile.style.setProperty('--rule-color', modeMeta.color);
+  if (company.gridRow && company.gridRow <= 4) {
+    tile.style.gridColumn = String(company.gridCol);
+    tile.style.gridRow = String(company.gridRow);
+  }
+
+  const num = String(company.atomic || idx + 1).padStart(2, '0');
+  const topRight = banned
+    ? `<button type="button" class="el-rule-btn" title="Edit permission for ${escapeHtml(company.shortName)}">${escapeHtml(modeMeta.tag)} ▾</button>`
+    : `<span class="el-glyph">${vis.svg}</span>`;
+
+  tile.innerHTML = `
+    <span class="el-top">
+      <span class="el-num">${num}</span>
+      ${topRight}
+    </span>
+    <span class="el-sym">${escapeHtml(company.code)}</span>
+    <span class="el-bot">
+      <span class="el-name">${escapeHtml(company.shortName || company.name)}</span>
+      <span class="el-mass">${escapeHtml(company.mass || '')}</span>
+    </span>
+  `;
+
+  tile.addEventListener('click', (e) => {
+    if (e.target.closest('.el-rule-btn')) {
+      e.stopPropagation();
+      openRulePopover(company, tile);
+      return;
+    }
+    toggleCompany(company.id);
+  });
+
+  tile.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      toggleCompany(company.id);
+    }
+  });
+
+  // Right-click any selected tile to edit its individual permission!
+  tile.addEventListener('contextmenu', (e) => {
+    e.preventDefault();
+    if (!state.selectedIds.has(company.id)) {
+      state.selectedIds.add(company.id);
+      renderAll();
+    }
+    const freshTile = document.querySelector(`.el-cell[data-company-id="${company.id}"]`) || tile;
+    openRulePopover(company, freshTile);
+  });
+
+  // Clean status readout on hover — ZERO dimming of neighbor cells!
+  tile.addEventListener('mouseenter', () => {
+    const ruleLabel = banned ? ` · [${modeMeta.short}]` : '';
+    el.hoverReadout.textContent = `${company.code} · ${company.legalEntities[0]}${ruleLabel}`;
+  });
+  tile.addEventListener('mouseleave', () => {
+    el.hoverReadout.textContent = '';
+  });
+
+  return tile;
+}
 
 function renderPeriodicTable(excluded) {
   const { list } = getRegistry();
-  const entityStats = state.stats?.entities || {};
 
-  // Remove previous element tiles while keeping the 2 valley slots intact
-  for (const old of el.ptable.querySelectorAll('.el-cell')) {
-    old.remove();
-  }
+  for (const old of el.ptable.querySelectorAll('.el-cell')) old.remove();
+  el.lanthRow.innerHTML = '';
 
-  const builtin = list.slice(0, 18);
-  const extraCommunity = list.slice(18);
+  const main30 = list.filter((c) => c.gridRow && c.gridRow <= 4);
+  const lanth10 = list.filter((c) => c.gridRow === 5);
+  const extraCommunity = list.filter((c) => !c.gridRow);
 
-  builtin.forEach((company, idx) => {
-    const banned = state.selectedIds.has(company.id);
-    const stat = entityStats[company.id];
-    const vis = getBrandVisual(company.id);
+  main30.forEach((company, idx) => el.ptable.appendChild(buildElementCell(company, idx)));
+  lanth10.forEach((company, idx) => el.lanthRow.appendChild(buildElementCell(company, 30 + idx)));
 
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = `el-cell${banned ? ' banned' : ''}`;
-    btn.dataset.companyId = company.id;
-    btn.setAttribute('aria-pressed', String(banned));
-    if (company.gridCol) btn.style.gridColumn = String(company.gridCol);
-    if (company.gridRow) btn.style.gridRow = String(company.gridRow);
-
-    const num = String(company.atomic || idx + 1).padStart(2, '0');
-    btn.innerHTML = `
-      <span class="el-top">
-        <span class="el-num">${banned ? `−${num}` : num}</span>
-        <span class="el-glyph">${vis.svg}</span>
-      </span>
-      <span class="el-sym">${escapeHtml(company.code)}</span>
-      <span class="el-name">${escapeHtml(company.shortName || company.name)}</span>
-      ${stat && stat.count > 0 ? `<span class="el-stat">${stat.percent}%</span>` : ''}
-    `;
-
-    btn.addEventListener('click', () => {
-      if (state.selectedIds.has(company.id)) state.selectedIds.delete(company.id);
-      else state.selectedIds.add(company.id);
-      if (company.id === 'microsoft' && !state.githubCarveoutTouched) {
-        state.githubCarveout = state.selectedIds.has('microsoft');
-      }
-      setSpotlight([]);
-      hideTooltip();
-      renderAll();
-    });
-
-    btn.addEventListener('mouseenter', () => {
-      el.hoverReadout.textContent = `${company.code} · ${company.legalEntities[0]}`;
-      if (state.selectedIds.has(company.id)) {
-        setSpotlight([company.id]);
-      }
-    });
-    btn.addEventListener('mouseleave', () => {
-      el.hoverReadout.textContent = '';
-      setSpotlight([]);
-    });
-
-    el.ptable.appendChild(btn);
-  });
-
-  // Render Lanthanide-style custom / community promoted row when present
   const customItems = excluded.filter((e) => e.isCustom);
   const showCustomRow = customItems.length > 0 || extraCommunity.length > 0;
   el.customRow.hidden = !showCustomRow;
@@ -444,99 +708,107 @@ function renderPeriodicTable(excluded) {
     if (!banned) {
       btn.style.background = '#fff';
       btn.style.color = '#141413';
-      btn.style.borderColor = 'rgba(20,20,19,0.2)';
     }
     btn.innerHTML = `<strong>${escapeHtml(c.code)}</strong><span>${escapeHtml(c.shortName)}</span>`;
-    btn.addEventListener('click', () => {
-      if (state.selectedIds.has(c.id)) state.selectedIds.delete(c.id);
-      else state.selectedIds.add(c.id);
-      renderAll();
-    });
+    btn.addEventListener('click', () => toggleCompany(c.id));
     el.customRow.appendChild(btn);
   }
 
-  for (const item of customItems) {
+  customItems.forEach((item, idx) => {
+    const key = item.name.toLowerCase();
+    const rule = getEffectiveRule(key);
+    const modeMeta = PERMISSION_MAP.get(rule.mode) || PERMISSION_MODES[0];
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'custom-el-tag';
-    btn.title = `Remove ${item.name}`;
-    btn.innerHTML = `<strong>${escapeHtml(item.code)}</strong><span>${escapeHtml(item.name)}</span><span>×</span>`;
-    btn.addEventListener('click', () => {
-      state.customEntities = state.customEntities.filter(
-        (c) => c.name.toLowerCase() !== item.name.toLowerCase()
-      );
-      renderAll();
-    });
+    btn.style.setProperty('--rule-color', modeMeta.color);
+    btn.title = 'Click to edit permission or remove';
+    btn.innerHTML = `<span>${41 + idx}</span><strong>${escapeHtml(item.code)}</strong><span>${escapeHtml(item.name)}</span><span>${escapeHtml(modeMeta.tag)} ▾</span>`;
+    btn.addEventListener('click', () => openRulePopover(item, btn));
     el.customRow.appendChild(btn);
-  }
+  });
 }
 
-// ---------- Valley Formula Renderer ----------
+// ---------- Valley Formula (ALWAYS keeps "minus", click chip to edit per-company rule!) ----------
 
 function renderHero(config, excluded, compact, spdx) {
   const baseInfo = BASE_LICENSE_MAP.get(config.base) || BASE_LICENSE_MAP.get('mit');
   const isPure = excluded.length === 0;
+  const { map } = getRegistry();
 
   document.body.classList.toggle('is-pure', isPure);
   el.heroBase.textContent = baseInfo.label;
-
   el.heroMinus.classList.toggle('pure', isPure);
-  el.heroMinus.textContent = isPure
-    ? 'pure'
-    : config.scope === 'ai-only'
-      ? 'no-AI'
-      : 'minus';
+  el.heroMinus.textContent = isPure ? 'pure' : 'minus';
 
   el.heroTerms.classList.toggle('pure', isPure);
   el.heroTerms.innerHTML = '';
 
-  if (isPure) {
-    el.heroSummary.textContent = `Free for everyone. Click any element to subtract it from ${baseInfo.label}.`;
-  } else {
-    const names = compact.legend.map((x) => x.name);
-    const lead = config.scope === 'ai-only' ? 'No AI training for' : 'Free for everyone except';
-    el.heroSummary.innerHTML = `${lead} <strong>${escapeHtml(formatHumanNames(names))}</strong>.`;
-
-    for (const tok of compact.tokens || []) {
+  if (!isPure) {
+    const tokens = compact.tokens || [];
+    const maxVisible = 10;
+    for (const tok of tokens.slice(0, maxVisible)) {
       const chip = document.createElement('button');
       chip.type = 'button';
       chip.className = 'eq-el';
       chip.dataset.tokenIds = (tok.ids || []).join(',');
-      chip.textContent = tok.text;
+
+      const singleId = tok.ids?.length === 1 ? tok.ids[0] : null;
+      const singleEntity = singleId
+        ? map.get(singleId)
+        : tok.isCustom
+          ? excluded.find((x) => x.isCustom && x.name === tok.names[0])
+          : null;
+      const ruleKey = singleEntity
+        ? singleEntity.isCustom
+          ? singleEntity.name.toLowerCase()
+          : singleEntity.id
+        : null;
+      const rule = ruleKey ? getEffectiveRule(ruleKey) : { mode: config.scope };
+      const modeMeta = PERMISSION_MAP.get(rule.mode) || PERMISSION_MODES[0];
+      chip.style.setProperty('--rule-color', modeMeta.color);
+
+      const subBadge = rule.mode !== 'full' ? `<sub>${escapeHtml(modeMeta.tag)}</sub>` : '';
+      chip.innerHTML = `${escapeHtml(tok.text)}${subBadge}`;
 
       const tipTitle = tok.label
         ? `${tok.text} (${tok.tickers.join(' · ')})`
-        : `${tok.text} — ${tok.names.join(', ')}`;
-      const tipSub = tok.label
-        ? tok.names.join(', ')
-        : tok.legal && tok.legal !== tok.names[0]
-          ? `${tok.legal} · Click to remove`
-          : 'Click to remove';
+        : `${tok.text} · ${tok.names.join(', ')}`;
+      const tipSub = singleEntity
+        ? `${modeMeta.short} · Click to edit rule`
+        : tok.names.join(', ');
 
       chip.addEventListener('mouseenter', () => {
-        setSpotlight(tok.ids || []);
+        highlightChipTargets(tok.ids || []);
         showTooltip(chip, tipTitle, tipSub);
       });
       chip.addEventListener('mouseleave', () => {
-        setSpotlight([]);
+        highlightChipTargets([]);
         hideTooltip();
       });
-      chip.addEventListener('click', () => {
-        if (tok.isCustom) {
-          state.customEntities = state.customEntities.filter(
-            (c) => c.name.toLowerCase() !== tok.names[0].toLowerCase()
-          );
-        } else {
-          for (const id of tok.ids || []) state.selectedIds.delete(id);
-          if ((tok.ids || []).includes('microsoft') && !state.githubCarveoutTouched) {
-            state.githubCarveout = false;
-          }
-        }
-        setSpotlight([]);
+      chip.addEventListener('click', (e) => {
+        e.stopPropagation();
         hideTooltip();
-        renderAll();
+        highlightChipTargets([]);
+        if (singleEntity) {
+          openRulePopover(singleEntity, chip);
+        } else {
+          // Bloc chip (GAFAM / MAG7): clear bloc
+          for (const id of tok.ids || []) {
+            state.selectedIds.delete(id);
+            delete state.entityRules[id];
+          }
+          renderAll();
+        }
       });
       el.heroTerms.appendChild(chip);
+    }
+
+    if (tokens.length > maxVisible) {
+      const more = document.createElement('span');
+      more.className = 'eq-el eq-el-more';
+      more.textContent = `+${tokens.length - maxVisible}`;
+      el.heroTerms.appendChild(more);
     }
   }
 
@@ -544,24 +816,94 @@ function renderHero(config, excluded, compact, spdx) {
   el.spdxPill.dataset.spdx = spdx;
 }
 
-// ---------- Controls & Document Output ----------
+// ---------- Searchable Catalog Modal ----------
+
+function renderCatalogModal() {
+  const { list } = getRegistry();
+  const q = state.catalogQuery.trim().toLowerCase();
+  const filtered = list.filter((c) => {
+    if (!q) return true;
+    const hay = [
+      c.code,
+      c.name,
+      c.shortName,
+      c.subtitle,
+      c.family,
+      ...c.legalEntities,
+      ...(c.products || []),
+      ...(c.trainingBots || [])
+    ]
+      .join(' ')
+      .toLowerCase();
+    return hay.includes(q);
+  });
+
+  el.catalogList.innerHTML = '';
+  for (const company of filtered) {
+    const banned = state.selectedIds.has(company.id);
+    const fam = FAMILY_MAP.get(company.family);
+    const row = document.createElement('button');
+    row.type = 'button';
+    row.className = `cat-row${banned ? ' banned' : ''}`;
+    if (fam) row.style.setProperty('--fam', fam.color);
+
+    const bots = company.trainingBots?.length ? ` · ${company.trainingBots.join(', ')}` : '';
+    row.innerHTML = `
+      <span class="cat-sym">${escapeHtml(company.code)}</span>
+      <span class="cat-info">
+        <strong>${escapeHtml(company.name)}</strong>
+        <small>${escapeHtml(company.legalEntities[0])}${escapeHtml(bots)}</small>
+      </span>
+    `;
+    row.addEventListener('click', () => {
+      toggleCompany(company.id);
+      renderCatalogModal();
+    });
+    el.catalogList.appendChild(row);
+  }
+}
+
+// ---------- Compliance Simulator & Document ----------
+
+function renderSimulator(config) {
+  const scenarios = evaluateCompliance(config, state.communityEntities);
+  const labels = { allow: '✓ ALLOW', deny: '✕ DENY', warn: '⚠ WARN' };
+  el.simGrid.innerHTML = '';
+  for (const s of scenarios) {
+    const card = document.createElement('div');
+    card.className = 'sim-card';
+    card.innerHTML = `
+      <div class="sim-top">
+        <span class="sim-actor">${escapeHtml(s.actor)}</span>
+        <span class="sim-verdict ${s.verdict}">${labels[s.verdict]}</span>
+      </div>
+      <div class="sim-action">${escapeHtml(s.action)}</div>
+      <div class="sim-reason">${escapeHtml(s.reason)}</div>
+    `;
+    el.simGrid.appendChild(card);
+  }
+}
 
 function renderControls() {
-  for (const b of el.baseButtons) b.classList.toggle('active', b.dataset.base === state.base);
+  for (const b of el.baseNav.querySelectorAll('.base-link')) {
+    b.classList.toggle('active', b.dataset.base === state.base);
+  }
   for (const b of el.modeButtons) b.classList.toggle('active', b.dataset.mode === state.legalMode);
   for (const b of el.scopeButtons) b.classList.toggle('active', b.dataset.scope === state.scope);
 
   el.chkStrict.checked = state.strictTools;
   el.chkTdm.checked = state.includeTdm;
   el.chkGh.checked = state.githubCarveout;
+  el.chkSound.checked = state.soundOn;
   el.chkCap.checked = state.showCap;
 
-  const hasNonDefault =
+  const hasCustomOpt =
     state.legalMode === 'hardened' ||
     state.strictTools ||
     !state.includeTdm ||
+    state.soundOn ||
     state.showCap;
-  el.moreDot.hidden = !hasNonDefault;
+  el.moreDot.hidden = !hasCustomOpt;
 
   el.togSearchBots.classList.toggle('on', state.blockSearchBots);
   el.togSearchBots.setAttribute('aria-pressed', String(state.blockSearchBots));
@@ -606,15 +948,18 @@ function renderOutputs() {
   renderPeriodicTable(excluded);
   renderHero(config, excluded, compact, spdx);
   renderControls();
+  renderSimulator(config);
 
   const licenseText = generateLicense(config, state.communityEntities);
   const robotsText = generateRobotsTxt(config, state.communityEntities);
   const badge = generateBadge(config, state.communityEntities);
 
   const isBadgeTab = state.activeTab === 'badge';
-  el.panelCode.hidden = isBadgeTab;
+  const isSimTab = state.activeTab === 'sim';
+  el.panelCode.hidden = isBadgeTab || isSimTab;
+  el.panelSim.hidden = !isSimTab;
   el.panelBadge.hidden = !isBadgeTab;
-  el.inlineMeta.hidden = state.activeTab === 'badge' || state.activeTab === 'setup';
+  el.inlineMeta.hidden = isBadgeTab || isSimTab || state.activeTab === 'setup';
   el.togSearchBots.hidden = state.activeTab !== 'robots';
 
   const ownerPreview =
@@ -634,6 +979,9 @@ function renderOutputs() {
   if (isBadgeTab) {
     el.btnCopy.textContent = 'Copy MD';
     el.btnDownload.hidden = true;
+  } else if (isSimTab) {
+    el.btnCopy.textContent = 'Copy';
+    el.btnDownload.hidden = false;
   } else if (state.activeTab === 'robots') {
     el.btnCopy.textContent = 'Copy';
     el.btnDownload.hidden = false;
@@ -650,12 +998,9 @@ function renderOutputs() {
       : renderHighlightedLicense(licenseText, excluded, spdx);
   }
 
-  el.osiIndicator.textContent = isPure
-    ? 'OSI Open Source'
-    : `Source-Available · ${excluded.length}`;
+  el.osiIndicator.textContent = isPure ? 'OSI' : `−${excluded.length}`;
   el.osiIndicator.classList.toggle('pure', isPure);
 
-  // Quiet opt-in corner valuation (OFF by default, zero explanatory text)
   const capVal = state.showCap ? formatValuationShort(sumValuationB(excluded)) : '';
   el.capCorner.textContent = capVal;
   el.capCorner.hidden = !capVal;
@@ -677,13 +1022,13 @@ function renderStatsStrip() {
 
   if (!stats || stats.totalSamples === 0) {
     el.statsStrip.hidden = true;
-    el.topStatsLabel.textContent = 'Record choice';
+    el.topStatsLabel.textContent = '';
     return;
   }
 
   el.statsStrip.hidden = false;
   el.statsMeta.textContent = `${stats.totalSamples} recorded`;
-  el.topStatsLabel.textContent = `${stats.totalSamples} tallied`;
+  el.topStatsLabel.textContent = String(stats.totalSamples);
 
   el.statsBars.innerHTML = '';
   const ranked = Object.entries(stats.entities || {})
@@ -728,7 +1073,7 @@ function renderAll() {
   renderStatsStrip();
 }
 
-// ---------- Share Card Canvas (Periodic Table Style!) ----------
+// ---------- Share Poster Canvas ----------
 
 function drawStampCard() {
   const canvas = el.stampCanvas;
@@ -742,68 +1087,172 @@ function drawStampCard() {
 
   ctx.fillStyle = '#F3F1EB';
   ctx.fillRect(0, 0, 1200, 630);
-
   ctx.strokeStyle = 'rgba(20, 20, 19, 0.14)';
   ctx.lineWidth = 2;
-  ctx.strokeRect(36, 36, 1128, 558);
+  ctx.strokeRect(32, 32, 1136, 566);
 
-  // Header
-  ctx.fillStyle = '#838078';
-  ctx.font = '600 16px "JetBrains Mono", monospace';
-  ctx.fillText('MIT-MINUS  ·  PERIODIC TABLE OF LICENSE EXCLUSIONS', 76, 86);
+  ctx.fillStyle = '#868279';
+  ctx.font = '600 14px "JetBrains Mono", monospace';
+  ctx.fillText('MIT-MINUS  ·  PERIODIC TABLE OF LICENSE EXCLUSIONS', 68, 78);
 
-  // Main Formula
   ctx.fillStyle = '#141413';
-  ctx.font = '400 112px "Instrument Serif", Georgia, serif';
-  ctx.fillText(baseInfo.label, 76, 224);
+  ctx.font = '400 108px "Instrument Serif", Georgia, serif';
+  ctx.fillText(baseInfo.label, 68, 206);
+  const baseW = ctx.measureText(baseInfo.label).width;
 
-  const op = isPure ? 'pure' : config.scope === 'ai-only' ? 'no-AI' : 'minus';
-  ctx.font = '700 28px "JetBrains Mono", monospace';
-  const opW = ctx.measureText(op).width + 38;
+  const op = isPure ? 'pure' : 'minus';
+  ctx.font = '700 26px "JetBrains Mono", monospace';
+  const opW = ctx.measureText(op).width + 36;
+  const opX = Math.min(480, 68 + baseW + 22);
   ctx.fillStyle = isPure ? '#147A42' : '#D9291C';
-  ctx.fillRect(280, 166, opW, 50);
+  ctx.fillRect(opX, 148, opW, 48);
   ctx.fillStyle = '#FFFFFF';
-  ctx.fillText(op, 299, 200);
+  ctx.fillText(op, opX + 18, 181);
 
   if (compact.code) {
     ctx.fillStyle = '#D9291C';
-    ctx.font = '700 72px "Space Grotesk", sans-serif';
-    ctx.fillText(compact.code, 280 + opW + 24, 218);
+    ctx.font = '700 58px "Space Grotesk", sans-serif';
+    ctx.fillText(compact.code.slice(0, 16), opX + opW + 20, 196);
   }
 
-  // Element squares row
-  let x = 76;
-  const y = 278;
+  let x = 68;
+  const y = 262;
   for (const item of compact.legend.slice(0, 7)) {
     ctx.fillStyle = '#D9291C';
-    ctx.fillRect(x, y, 138, 138);
-    ctx.fillStyle = 'rgba(255,255,255,0.75)';
-    ctx.font = '600 14px "JetBrains Mono", monospace';
+    ctx.fillRect(x, y, 142, 142);
+    ctx.fillStyle = 'rgba(255,255,255,0.78)';
+    ctx.font = '600 13px "JetBrains Mono", monospace';
     ctx.fillText('−', x + 14, y + 26);
     ctx.fillStyle = '#FFFFFF';
     ctx.font = '700 48px "Space Grotesk", sans-serif';
-    ctx.fillText(item.code, x + 14, y + 84);
+    ctx.fillText(item.code, x + 14, y + 86);
     ctx.font = '600 15px "Space Grotesk", sans-serif';
-    ctx.fillText(item.name.slice(0, 14), x + 14, y + 118);
-    x += 150;
+    ctx.fillText(item.name.slice(0, 14), x + 14, y + 122);
+    x += 153;
   }
 
   ctx.strokeStyle = 'rgba(20, 20, 19, 0.14)';
   ctx.beginPath();
-  ctx.moveTo(76, 502);
-  ctx.lineTo(1124, 502);
+  ctx.moveTo(68, 504);
+  ctx.lineTo(1132, 504);
   ctx.stroke();
 
   ctx.fillStyle = '#52504A';
-  ctx.font = '600 19px "JetBrains Mono", monospace';
-  ctx.fillText('ctannh.github.io/mit-minus', 76, 548);
+  ctx.font = '600 18px "JetBrains Mono", monospace';
+  ctx.fillText('ctannh.github.io/mit-minus', 68, 550);
   ctx.fillStyle = '#141413';
   ctx.textAlign = 'right';
-  ctx.fillText(spdx, 1124, 548);
+  ctx.fillText(spdx.slice(0, 52), 1132, 550);
   ctx.textAlign = 'left';
 }
 
-// ---------- Event Listeners ----------
+// ---------- 1-Click Deploy Actions ----------
+
+function openDeployModal() {
+  const cfg = currentConfig();
+  el.deployCliCode.textContent = generateCliCommand(cfg, state.communityEntities);
+  el.deployModal.showModal();
+}
+
+el.btnDeploy.addEventListener('click', openDeployModal);
+el.deployClose.addEventListener('click', () => el.deployModal.close());
+el.deployModal.addEventListener('click', (e) => {
+  if (e.target === el.deployModal) el.deployModal.close();
+});
+
+el.deployGhForm.addEventListener('submit', (e) => {
+  e.preventDefault();
+  const cfg = currentConfig();
+  const license = generateLicense(cfg, state.communityEntities);
+  const url = buildGitHubNewFileUrl(el.deployRepo.value, license, el.deployBranch.value || 'main');
+  if (!url) {
+    showToast('Enter owner/repo (e.g. CTanNH/my-app)');
+    return;
+  }
+  window.open(url, '_blank', 'noopener,noreferrer');
+  showToast('Opened GitHub LICENSE commit');
+});
+
+el.btnDeployZip.addEventListener('click', () => {
+  const cfg = currentConfig();
+  const compact = buildCompactCode(cfg, state.communityEntities);
+  const spdx = buildSpdxId(cfg, state.communityEntities);
+  const files = [
+    { name: 'LICENSE', content: generateLicense(cfg, state.communityEntities) },
+    { name: 'AGENTS.md', content: generateAgentGuard(cfg, state.communityEntities) },
+    {
+      name: '.well-known/tdmrep.json',
+      content: JSON.stringify([{ location: '/', 'tdm-reservation': 1 }], null, 2) + '\n'
+    },
+    { name: 'robots.txt', content: generateRobotsTxt(cfg, state.communityEntities) },
+    { name: 'SETUP.md', content: generatePackageSnippets(cfg, state.communityEntities) }
+  ];
+  const blob = createZipBlob(files);
+  downloadBlob(`mit-minus-${compact.code || 'pure'}-${spdx.slice(-8)}.zip`, blob);
+});
+
+el.btnDeployCli.addEventListener('click', () => {
+  copyText(el.deployCliCode.textContent, 'Copied CLI command');
+});
+
+// ---------- General Events ----------
+
+el.rpClose.addEventListener('click', closeRulePopover);
+el.rpDone.addEventListener('click', closeRulePopover);
+
+el.btnRandom.addEventListener('click', () => {
+  const { list } = getRegistry();
+  const count = 3 + Math.floor(Math.random() * 4);
+  const shuffled = [...list].sort(() => Math.random() - 0.5).slice(0, count);
+  state.selectedIds = new Set(shuffled.map((c) => c.id));
+  state.entityRules = {};
+  state.customEntities = [];
+  if (!state.githubCarveoutTouched) {
+    state.githubCarveout = state.selectedIds.has('microsoft');
+  }
+  playClick(true);
+  renderAll();
+});
+
+el.btnCatalog.addEventListener('click', () => {
+  renderCatalogModal();
+  el.catalogModal.showModal();
+  el.catalogSearch.focus();
+});
+el.catalogClose.addEventListener('click', () => el.catalogModal.close());
+el.catalogModal.addEventListener('click', (e) => {
+  if (e.target === el.catalogModal) el.catalogModal.close();
+});
+el.catalogSearch.addEventListener('input', () => {
+  state.catalogQuery = el.catalogSearch.value;
+  renderCatalogModal();
+});
+
+document.addEventListener('keydown', (e) => {
+  if (
+    e.key === '/' &&
+    !['INPUT', 'TEXTAREA'].includes(document.activeElement?.tagName) &&
+    !el.catalogModal.open
+  ) {
+    e.preventDefault();
+    renderCatalogModal();
+    el.catalogModal.showModal();
+    el.catalogSearch.focus();
+  }
+  if (e.key === 'Escape') {
+    if (!el.morePopover.hidden) setPopover(false);
+    if (!el.rulePopover.hidden) closeRulePopover();
+  }
+});
+
+document.addEventListener('click', (e) => {
+  if (!el.morePopover.hidden && !el.morePopover.contains(e.target) && !el.btnMore.contains(e.target)) {
+    setPopover(false);
+  }
+  if (!el.rulePopover.hidden && !el.rulePopover.contains(e.target) && !e.target.closest('.el-rule-btn') && !e.target.closest('.eq-el') && !e.target.closest('.custom-el-tag')) {
+    closeRulePopover();
+  }
+});
 
 el.customForm.addEventListener('submit', (e) => {
   e.preventDefault();
@@ -822,16 +1271,10 @@ el.customForm.addEventListener('submit', (e) => {
     state.customEntities.push({ name, bots });
   }
   el.customInput.value = '';
+  playClick(true);
   renderAll();
-  showToast(`Excluded ${name}`);
+  showToast(`Added ${name}`);
 });
-
-for (const btn of el.baseButtons) {
-  btn.addEventListener('click', () => {
-    state.base = btn.dataset.base;
-    renderAll();
-  });
-}
 
 for (const btn of el.modeButtons) {
   btn.addEventListener('click', () => {
@@ -857,35 +1300,11 @@ el.btnMore.addEventListener('click', (e) => {
   setPopover(el.morePopover.hidden);
 });
 
-document.addEventListener('click', (e) => {
-  if (!el.morePopover.hidden && !el.morePopover.contains(e.target) && !el.btnMore.contains(e.target)) {
-    setPopover(false);
-  }
-});
-
-document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' && !el.morePopover.hidden) {
-    setPopover(false);
-  }
-});
-
-el.chkStrict.addEventListener('change', () => {
-  state.strictTools = el.chkStrict.checked;
-  renderOutputs();
-});
-el.chkTdm.addEventListener('change', () => {
-  state.includeTdm = el.chkTdm.checked;
-  renderOutputs();
-});
-el.chkGh.addEventListener('change', () => {
-  state.githubCarveoutTouched = true;
-  state.githubCarveout = el.chkGh.checked;
-  renderOutputs();
-});
-el.chkCap.addEventListener('change', () => {
-  state.showCap = el.chkCap.checked;
-  renderOutputs();
-});
+el.chkStrict.addEventListener('change', () => { state.strictTools = el.chkStrict.checked; renderOutputs(); });
+el.chkTdm.addEventListener('change', () => { state.includeTdm = el.chkTdm.checked; renderOutputs(); });
+el.chkGh.addEventListener('change', () => { state.githubCarveoutTouched = true; state.githubCarveout = el.chkGh.checked; renderOutputs(); });
+el.chkSound.addEventListener('change', () => { state.soundOn = el.chkSound.checked; if (state.soundOn) playClick(true); renderControls(); });
+el.chkCap.addEventListener('change', () => { state.showCap = el.chkCap.checked; renderOutputs(); });
 
 el.togSearchBots.addEventListener('click', () => {
   state.blockSearchBots = !state.blockSearchBots;
@@ -894,39 +1313,24 @@ el.togSearchBots.addEventListener('click', () => {
 
 el.inputYear.value = state.year;
 el.inputHolder.value = state.holder;
-el.inputYear.addEventListener('input', () => {
-  state.year = el.inputYear.value;
-  renderOutputs();
-});
-el.inputHolder.addEventListener('input', () => {
-  state.holder = el.inputHolder.value;
-  renderOutputs();
-});
+el.inputYear.addEventListener('input', () => { state.year = el.inputYear.value; renderOutputs(); });
+el.inputHolder.addEventListener('input', () => { state.holder = el.inputHolder.value; renderOutputs(); });
 
 for (const tab of el.tabs) {
   tab.addEventListener('click', () => switchTab(tab.dataset.tab));
 }
 
-el.spdxPill.addEventListener('click', () => {
-  copyText(el.spdxPill.dataset.spdx || 'MIT', 'Copied SPDX ID');
-});
-
-el.btnCopyHero.addEventListener('click', () => {
-  copyText(generateLicense(currentConfig(), state.communityEntities), 'Copied LICENSE');
-});
-
-el.btnDownloadHero.addEventListener('click', () => {
-  downloadFile('LICENSE', generateLicense(currentConfig(), state.communityEntities));
-});
+el.spdxPill.addEventListener('click', () => copyText(el.spdxPill.dataset.spdx || 'MIT', 'Copied SPDX ID'));
+el.btnCopyHero.addEventListener('click', () => copyText(generateLicense(currentConfig(), state.communityEntities), 'Copied LICENSE'));
 
 el.btnCopy.addEventListener('click', () => {
   const cfg = currentConfig();
   if (state.activeTab === 'badge') {
-    copyText(generateBadge(cfg, state.communityEntities).markdown, 'Copied badge Markdown');
+    copyText(generateBadge(cfg, state.communityEntities).markdown, 'Copied badge MD');
   } else if (state.activeTab === 'robots') {
     copyText(generateRobotsTxt(cfg, state.communityEntities), 'Copied robots.txt');
   } else if (state.activeTab === 'setup') {
-    copyText(generatePackageSnippets(cfg, state.communityEntities), 'Copied setup snippets');
+    copyText(generatePackageSnippets(cfg, state.communityEntities), 'Copied setup');
   } else {
     copyText(generateLicense(cfg, state.communityEntities), 'Copied LICENSE');
   }
@@ -934,28 +1338,17 @@ el.btnCopy.addEventListener('click', () => {
 
 el.btnDownload.addEventListener('click', () => {
   const cfg = currentConfig();
-  if (state.activeTab === 'robots') {
-    downloadFile('robots.txt', generateRobotsTxt(cfg, state.communityEntities));
-  } else {
-    downloadFile('LICENSE', generateLicense(cfg, state.communityEntities));
-  }
+  if (state.activeTab === 'robots') downloadFile('robots.txt', generateRobotsTxt(cfg, state.communityEntities));
+  else downloadFile('LICENSE', generateLicense(cfg, state.communityEntities));
 });
 
-el.btnCopyLink.addEventListener('click', () => {
-  copyText(buildShareUrl(currentConfig()), 'Copied permalink');
-});
-
-el.btnCopyMd.addEventListener('click', () => copyText(el.badgeMd.textContent, 'Copied Markdown'));
+el.btnCopyLink.addEventListener('click', () => copyText(buildShareUrl(currentConfig()), 'Copied permalink'));
+el.btnCopyMd.addEventListener('click', () => copyText(el.badgeMd.textContent, 'Copied MD'));
 el.btnCopyHtml.addEventListener('click', () => copyText(el.badgeHtml.textContent, 'Copied HTML'));
 
-el.btnStampCard.addEventListener('click', () => {
-  drawStampCard();
-  el.cardModal.showModal();
-});
+el.btnStampCard.addEventListener('click', () => { drawStampCard(); el.cardModal.showModal(); });
 el.modalClose.addEventListener('click', () => el.cardModal.close());
-el.cardModal.addEventListener('click', (e) => {
-  if (e.target === el.cardModal) el.cardModal.close();
-});
+el.cardModal.addEventListener('click', (e) => { if (e.target === el.cardModal) el.cardModal.close(); });
 
 el.btnDownloadPng.addEventListener('click', () => {
   const cfg = currentConfig();
@@ -964,7 +1357,7 @@ el.btnDownloadPng.addEventListener('click', () => {
   a.download = `mit-minus-${compact.code || 'pure'}.png`;
   a.href = el.stampCanvas.toDataURL('image/png');
   a.click();
-  showToast('Saved share card');
+  showToast('Saved poster PNG');
 });
 
 el.btnCopyPng.addEventListener('click', async () => {
@@ -983,6 +1376,9 @@ el.btnRecordBottom.addEventListener('click', openChoiceSubmission);
 
 // ---------- Init ----------
 
+renderBaseNav();
+renderColumnHeaders();
+renderFamilyLegend();
 renderPresets();
 renderAll();
 loadTelemetry();

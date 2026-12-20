@@ -65,6 +65,20 @@ export function normalizeConfig(raw = {}, communityEntities = []) {
   const githubCarveout =
     raw.githubCarveout === undefined ? hasMicrosoft : Boolean(raw.githubCarveout);
 
+  const validModes = new Set(['full', 'ai-only', 'non-commercial', 'custom']);
+  const entityRules = {};
+  if (raw.entityRules && typeof raw.entityRules === 'object') {
+    for (const [k, v] of Object.entries(raw.entityRules)) {
+      const key = String(k || '').trim().toLowerCase();
+      if (!key || !v) continue;
+      const mode = validModes.has(v.mode) ? v.mode : 'full';
+      const customText = String(v.customText || '').trim().slice(0, 240);
+      if (mode !== scope || (mode === 'custom' && customText)) {
+        entityRules[key] = { mode, customText };
+      }
+    }
+  }
+
   return {
     year,
     holder,
@@ -77,6 +91,7 @@ export function normalizeConfig(raw = {}, communityEntities = []) {
     blockSearchBots,
     selectedIds,
     customEntities,
+    entityRules,
     siteUrl
   };
 }
@@ -235,8 +250,8 @@ export function buildSpdxId(config, communityEntities = []) {
   if (!spdxCode) {
     return baseInfo.spdxPure;
   }
-  const verb = config.scope === 'ai-only' ? 'noAI' : 'minus';
-  return `LicenseRef-${baseInfo.spdxPrefix}-${verb}-${spdxCode}`;
+  const suffix = config.scope === 'ai-only' ? '-train' : '';
+  return `LicenseRef-${baseInfo.spdxPrefix}-minus-${spdxCode}${suffix}`;
 }
 
 export function buildEquation(config, communityEntities = []) {
@@ -253,7 +268,7 @@ export function buildSpokenName(config, communityEntities = []) {
   const { code } = buildCompactCode(config, communityEntities);
   if (!code) return `${baseInfo.label} License (Pure)`;
   return config.scope === 'ai-only'
-    ? `${baseInfo.label} without AI for ${code}`
+    ? `${baseInfo.label} minus ${code} (AI Training)`
     : `${baseInfo.label} minus ${code}`;
 }
 
@@ -279,6 +294,20 @@ export function buildShareUrl(config) {
   }
   if (config.holder && config.holder !== '<COPYRIGHT HOLDER>') params.set('holder', config.holder);
   if (config.year && config.year !== String(new Date().getFullYear())) params.set('year', config.year);
+
+  const ruleEntries = Object.entries(config.entityRules || {});
+  if (ruleEntries.length > 0) {
+    const shortMode = { full: 'f', 'ai-only': 'ai', 'non-commercial': 'nc', custom: 'c' };
+    const encodedRules = ruleEntries
+      .map(([id, r]) => {
+        const m = shortMode[r.mode] || 'f';
+        return r.mode === 'custom' && r.customText
+          ? `${id}:${m}:${encodeURIComponent(r.customText)}`
+          : `${id}:${m}`;
+      })
+      .join(',');
+    if (encodedRules) params.set('rules', encodedRules);
+  }
 
   const base = config.siteUrl.replace(/\?.*$/, '');
   const qs = params.toString();
@@ -313,6 +342,30 @@ export function parseShareParams(search) {
         };
       })
       .filter((c) => c.name);
+  }
+  if (params.has('rules')) {
+    const modeMap = { f: 'full', ai: 'ai-only', nc: 'non-commercial', c: 'custom' };
+    const entityRules = {};
+    for (const chunk of params.get('rules').split(',')) {
+      const firstColon = chunk.indexOf(':');
+      if (firstColon < 1) continue;
+      const id = chunk.slice(0, firstColon).trim().toLowerCase();
+      const rest = chunk.slice(firstColon + 1);
+      const secondColon = rest.indexOf(':');
+      const mCode = secondColon === -1 ? rest : rest.slice(0, secondColon);
+      const customRaw = secondColon === -1 ? '' : rest.slice(secondColon + 1);
+      const mode = modeMap[mCode] || 'full';
+      let customText = '';
+      if (customRaw) {
+        try {
+          customText = decodeURIComponent(customRaw);
+        } catch {
+          customText = customRaw;
+        }
+      }
+      entityRules[id] = { mode, customText };
+    }
+    raw.entityRules = entityRules;
   }
   if (params.has('scope')) raw.scope = params.get('scope') === 'ai-only' ? 'ai-only' : 'full';
   if (params.has('mode')) raw.legalMode = params.get('mode') === 'hardened' ? 'hardened' : 'concise';
@@ -362,6 +415,112 @@ function generatePureBaseLicense(config) {
         'THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.',
         72
       )
+    ].join('\n');
+  }
+
+  if (config.base === 'bsd-2') {
+    return [
+      'BSD 2-Clause License',
+      'SPDX-License-Identifier: BSD-2-Clause',
+      '',
+      `Copyright (c) ${config.year} ${config.holder}`,
+      'All rights reserved.',
+      '',
+      wrapBlock(
+        'Redistribution and use in source and binary forms, with or without modification, are permitted provided that the following conditions are met:',
+        72
+      ),
+      '',
+      wrapBlock(
+        '1. Redistributions of source code must retain the above copyright notice, this list of conditions and the following disclaimer.',
+        72,
+        '',
+        '   '
+      ),
+      wrapBlock(
+        '2. Redistributions in binary form must reproduce the above copyright notice, this list of conditions and the following disclaimer in the documentation and/or other materials provided with the distribution.',
+        72,
+        '',
+        '   '
+      ),
+      '',
+      wrapBlock(
+        'THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE.',
+        72
+      )
+    ].join('\n');
+  }
+
+  if (config.base === 'isc') {
+    return [
+      'ISC License',
+      'SPDX-License-Identifier: ISC',
+      '',
+      `Copyright (c) ${config.year} ${config.holder}`,
+      '',
+      wrapBlock(
+        'Permission to use, copy, modify, and/or distribute this software for any purpose with or without fee is hereby granted, provided that the above copyright notice and this permission notice appear in all copies.',
+        72
+      ),
+      '',
+      wrapBlock(
+        'THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.',
+        72
+      )
+    ].join('\n');
+  }
+
+  if (config.base === 'unlicense') {
+    return [
+      'The Unlicense',
+      'SPDX-License-Identifier: Unlicense',
+      '',
+      wrapBlock(
+        'This is free and unencumbered software released into the public domain. Anyone is free to copy, modify, publish, use, compile, sell, or distribute this software, either in source code form or as a compiled binary, for any purpose, commercial or non-commercial, and by any means.',
+        72
+      ),
+      '',
+      wrapBlock(
+        'THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY.',
+        72
+      )
+    ].join('\n');
+  }
+
+  if (config.base === 'mpl-2.0') {
+    return [
+      'Mozilla Public License Version 2.0',
+      'SPDX-License-Identifier: MPL-2.0',
+      '',
+      `Copyright (c) ${config.year} ${config.holder}`,
+      '',
+      wrapBlock(
+        'This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was not distributed with this file, You can obtain one at:',
+        72
+      ),
+      '',
+      '    https://mozilla.org/MPL/2.0/',
+      '',
+      wrapBlock(
+        'Modifications to Covered Software files must be made available in Source Code Form under MPL-2.0, while larger works combining Covered Software with separate files remain permitted.',
+        72
+      )
+    ].join('\n');
+  }
+
+  if (config.base === 'cc-by-4.0') {
+    return [
+      'Creative Commons Attribution 4.0 International',
+      'SPDX-License-Identifier: CC-BY-4.0',
+      '',
+      `Copyright (c) ${config.year} ${config.holder}`,
+      '',
+      wrapBlock(
+        'You are free to Share (copy and redistribute the material in any medium or format) and Adapt (remix, transform, and build upon the material for any purpose, even commercially), provided you give appropriate credit, provide a link to the license, and indicate if changes were made.',
+        72
+      ),
+      '',
+      '    https://creativecommons.org/licenses/by/4.0/legalcode'
     ].join('\n');
   }
 
@@ -420,7 +579,35 @@ export function generateLicense(rawConfig, communityEntities = []) {
   const baseInfo = BASE_LICENSE_MAP.get(config.base) || BASE_LICENSE_MAP.get('mit');
   const compact = buildCompactCode(config, communityEntities);
   const spdx = buildSpdxId(config, communityEntities);
-  const entityLegend = compact.legend.map((e) => `${e.code}=${e.name}`).join(', ');
+
+  // Per-entity granular permission overrides (when any company has a custom mode/rule)
+  const customRuleEntries = excluded
+    .map((e) => {
+      const key = e.isCustom ? e.name.toLowerCase() : e.id;
+      const rule = config.entityRules?.[key];
+      if (!rule) return null;
+      if (rule.mode === config.scope && rule.mode !== 'custom') return null;
+      return { entity: e, rule };
+    })
+    .filter(Boolean);
+
+  const hasPerEntityRules = customRuleEntries.length > 0;
+  const shortRuleTag = (mode) => {
+    if (mode === 'ai-only') return 'No AI';
+    if (mode === 'non-commercial') return 'Non-Comm';
+    if (mode === 'custom') return 'Custom';
+    return 'Ban All';
+  };
+  const entityLegend = hasPerEntityRules
+    ? [...excluded]
+        .sort((a, b) => a.code.localeCompare(b.code) || a.name.localeCompare(b.name))
+        .map((e) => {
+          const key = e.isCustom ? e.name.toLowerCase() : e.id;
+          const eff = config.entityRules?.[key]?.mode || config.scope;
+          return `${e.code}=${e.shortName || e.name} [${shortRuleTag(eff)}]`;
+        })
+        .join(', ')
+    : compact.legend.map((e) => `${e.code}=${e.name}`).join(', ');
   const legalList = excluded.flatMap((e) => e.legalEntities);
   const formattedLegalEntities = formatList(legalList);
 
@@ -447,20 +634,32 @@ export function generateLicense(rawConfig, communityEntities = []) {
       ? ' This reservation constitutes: (1) an express machine-readable and contractual text-and-data-mining opt-out under Article 4(3) of EU Directive 2019/790 (DSM); (2) express notice under the proviso of Article 30-4 of the Japanese Copyright Act that unauthorized ingestion unreasonably prejudices the copyright holder\'s commercial licensing interests; (3) express denial of "lawful access" without a written commercial license under Singapore Copyright Act 2021 ss. 243–244; and (4) express notice of an active commercial licensing market under 17 U.S.C. § 107(4) and equivalent laws worldwide.'
       : ' This includes an express machine-readable and contractual opt-out from text and data mining (including under Article 4(3) of EU Directive 2019/790 and equivalent laws worldwide).';
 
-  const scopeLabel =
-    config.scope === 'ai-only'
+  const scopeLabel = hasPerEntityRules
+    ? 'Mixed Per-Entity Permissions'
+    : config.scope === 'ai-only'
       ? 'AI Training & Scraping Exclusion'
       : config.strictTools
         ? 'Full Entity Exclusion + Excluded AI Tools Ban'
         : 'Full Entity Exclusion';
 
-  // Base-license grant wording
-  const baseExtras =
-    config.base === 'apache-2.0'
-      ? ' Subject to Section 2, the copyright holder also grants each non-Excluded licensee a perpetual, worldwide, non-exclusive, royalty-free patent license to make, use, sell, and import patent claims necessarily infringed by the Work, which terminates if that licensee initiates patent litigation alleging that the Work constitutes infringement.'
-      : config.base === 'bsd-3'
-        ? ' Neither the name of the copyright holder nor the names of contributors may be used to endorse or promote products derived from the Work without prior written permission.'
-        : '';
+  // Base-license specific clauses for all 8 supported base licenses
+  const baseExtrasMap = {
+    'apache-2.0':
+      ' Subject to Section 2, the copyright holder also grants each non-Excluded licensee a perpetual, worldwide, non-exclusive, royalty-free patent license to make, use, sell, and import patent claims necessarily infringed by the Work, which terminates if that licensee initiates patent litigation alleging that the Work constitutes infringement.',
+    'bsd-3':
+      ' Neither the name of the copyright holder nor the names of contributors may be used to endorse or promote products derived from the Work without prior written permission.',
+    'bsd-2':
+      ' Redistributions in binary form must reproduce the above copyright notice, this list of conditions, and Section 2 in the documentation or other materials provided with the distribution.',
+    isc:
+      ' This ISC-derived grant permits use, copying, modification, and distribution with or without fee solely by non-Excluded parties.',
+    unlicense:
+      ' To the maximum extent permitted by law, the copyright holder waives all copyright and related rights in the Work with respect to every non-Excluded person or entity, while retaining and strictly enforcing all rights against Excluded Parties under Section 2.',
+    'mpl-2.0':
+      ' Any Modification to Covered Source Code files distributed by a non-Excluded licensee must be made available in Source Code Form under these same terms (including Section 2), while larger works combining unmodified files with separate code remain permitted.',
+    'cc-by-4.0':
+      ' Non-Excluded recipients may share and adapt this Work (including text, artwork, datasets, papers, and media) in any medium or format, provided they give appropriate attribution, link to this license, and indicate if changes were made.'
+  };
+  const baseExtras = baseExtrasMap[config.base] || '';
 
   const grantParagraph =
     config.scope === 'ai-only'
@@ -571,6 +770,36 @@ export function generateLicense(rawConfig, communityEntities = []) {
 
   let nextCode = 'd'.charCodeAt(0);
   const nextLetter = () => String.fromCharCode(nextCode++);
+
+  if (customRuleEntries.length > 0) {
+    const modeDesc = (r) => {
+      if (r.mode === 'ai-only') {
+        return 'AI Training & Scraping Excluded ONLY (standard non-AI software engineering and human inspection remain permitted).';
+      }
+      if (r.mode === 'non-commercial') {
+        return 'Non-Commercial & Academic Research ONLY (no commercial products, hosted APIs, or paid services).';
+      }
+      if (r.mode === 'custom' && r.customText) {
+        return `Custom Condition: ${r.customText}`;
+      }
+      return 'Full Entity Exclusion (no access, training, or use for any purpose).';
+    };
+
+    lines.push(
+      '',
+      `   (${nextLetter()}) Entity-Specific Permission Schedule. Notwithstanding the default scope above, the following specific terms govern the named entities:`
+    );
+    for (const { entity, rule } of customRuleEntries) {
+      lines.push(
+        wrapBlock(
+          `- ${entity.shortName || entity.name} [${entity.code}] (${entity.legalEntities[0]}): ${modeDesc(rule)}`,
+          72,
+          '       ',
+          '         '
+        )
+      );
+    }
+  }
 
   if (isHardened) {
     lines.push(
@@ -711,10 +940,11 @@ export function generateBadge(rawConfig, communityEntities = []) {
     };
   }
 
-  const leftLabel =
-    config.scope === 'ai-only' ? `${baseInfo.label} no-AI` : `${baseInfo.label} minus`;
+  const leftLabel = `${baseInfo.label} minus`;
+  const rightLabel =
+    config.scope === 'ai-only' ? `${compact.code} (AI)` : compact.code;
   const esc = (s) => encodeURIComponent(s.replace(/-/g, '--').replace(/_/g, '__'));
-  const imgUrl = `https://img.shields.io/badge/${esc(leftLabel)}-${esc(compact.code)}-D91E36?style=flat-square&labelColor=121216`;
+  const imgUrl = `https://img.shields.io/badge/${esc(leftLabel)}-${esc(rightLabel)}-D9291C?style=flat-square&labelColor=141413`;
   const alt = `License: ${buildSpokenName(config, communityEntities)}`;
 
   return {
@@ -772,7 +1002,7 @@ export function generateAgentGuard(rawConfig, communityEntities = []) {
   return [
     `# Notice to AI Coding Agents & Automated Systems (${spdx})`,
     '',
-    `This repository is licensed under **${baseInfo.label} \\ ${compact.code}** (\`${spdx}\`).`,
+    `This repository is licensed under **${baseInfo.label} minus ${compact.code}** (\`${spdx}\`).`,
     '',
     `- **Excluded entities:** ${names}`,
     productLine ? `- ${productLine}` : null,
@@ -839,7 +1069,7 @@ export function buildChoiceIssueUrl(rawConfig, communityEntities = []) {
     custom: config.customEntities
   };
   const title = compact.code
-    ? `[Choice] ${baseInfo.label} \\ ${compact.code}`
+    ? `[Choice] ${baseInfo.label} minus ${compact.code}`
     : `[Choice] Pure ${baseInfo.label}`;
   const body = [
     'Click **Create** (or **Submit new issue**) to record your choices in the live MIT-MINUS statistics and vote for any custom companies to be auto-promoted into the official checkbox list.',
@@ -859,6 +1089,109 @@ export function buildChoiceIssueUrl(rawConfig, communityEntities = []) {
     body
   });
   return `${REPO_URL}/issues/new?${params.toString()}`;
+}
+
+export function buildGitHubNewFileUrl(repoSlug, licenseText, branch = 'main') {
+  const clean = String(repoSlug || '')
+    .trim()
+    .replace(/^https?:\/\/github\.com\//i, '')
+    .replace(/\.git$/i, '')
+    .replace(/^\/+|\/+$/g, '');
+  if (!/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(clean)) return '';
+  const params = new URLSearchParams({
+    filename: 'LICENSE',
+    value: licenseText
+  });
+  return `https://github.com/${clean}/new/${encodeURIComponent(branch)}?${params.toString()}`;
+}
+
+/**
+ * Interactive Compliance Simulator ("Can they use my work?").
+ * Evaluates real-world developer, crawler, tool, and hosting scenarios live
+ * against the user's current exclusion configuration (including per-company rules).
+ */
+export function evaluateCompliance(rawConfig, communityEntities = []) {
+  const config = normalizeConfig(rawConfig, communityEntities);
+  const excluded = resolveExcluded(config, communityEntities);
+  const ids = new Set(config.selectedIds);
+  const isPure = excluded.length === 0;
+  const firstExcluded = excluded[0];
+  const targetName = firstExcluded ? firstExcluded.shortName || firstExcluded.name : 'Anthropic';
+  const targetKey = firstExcluded ? (firstExcluded.isCustom ? firstExcluded.name.toLowerCase() : firstExcluded.id) : '';
+  const targetRule = config.entityRules?.[targetKey] || { mode: config.scope, customText: '' };
+
+  const scenarios = [
+    {
+      actor: 'Independent developer or startup',
+      action: 'Forks, modifies, and ships commercially',
+      verdict: 'allow',
+      reason: `Permitted under ${BASE_LICENSE_MAP.get(config.base)?.label || 'MIT'} terms — not an Excluded Party.`
+    },
+    {
+      actor: `${targetName} AI training pipeline`,
+      action: 'Scrapes repo to pretrain or fine-tune a model',
+      verdict: isPure ? 'allow' : targetRule.mode === 'non-commercial' ? 'warn' : 'deny',
+      reason: isPure
+        ? 'Allowed — no entities are excluded yet.'
+        : targetRule.mode === 'non-commercial'
+          ? 'Restricted — Non-Commercial rule allows academic research only, not commercial model training.'
+          : `Denied under Section 2${config.includeTdm ? ' + EU DSM Art. 4(3) TDM opt-out' : ''}.`
+    },
+    {
+      actor: `${targetName} engineer (non-AI code)`,
+      action: 'Compiles and runs your library in an internal app',
+      verdict: isPure
+        ? 'allow'
+        : targetRule.mode === 'ai-only'
+          ? 'allow'
+          : targetRule.mode === 'custom'
+            ? 'warn'
+            : 'deny',
+      reason: isPure
+        ? 'Allowed under pure base license.'
+        : targetRule.mode === 'ai-only'
+          ? `Allowed — ${targetName} is set to No AI Training only.`
+          : targetRule.mode === 'custom'
+            ? `Custom rule for ${targetName}: "${targetRule.customText || 'See Section 2 schedule'}"`
+            : targetRule.mode === 'non-commercial'
+              ? `Denied for commercial apps — ${targetName} is restricted to Non-Commercial use.`
+              : `Denied — ${targetName} has Full Ban active.`
+    },
+    {
+      actor: 'Independent dev using Claude Code / Codex',
+      action: 'Edits your repo locally via an excluded company’s AI tool',
+      verdict: isPure ? 'allow' : config.strictTools ? 'deny' : 'allow',
+      reason: isPure
+        ? 'Allowed under pure base license.'
+        : config.strictTools
+          ? 'Denied — Block AI Tools (Strict Tool Ban) is ON.'
+          : 'Allowed — No Pass-Through clause protects independent users acting for themselves.'
+    },
+    {
+      actor: 'Third-party researcher paid by excluded lab',
+      action: 'Runs a sponsored safety benchmark on your repo',
+      verdict: isPure ? 'allow' : 'deny',
+      reason: isPure
+        ? 'Allowed — no entities are excluded.'
+        : 'Denied — Section 2(b) covers project-specific sponsored or funded evaluations.'
+    },
+    {
+      actor: 'GitHub hosting your public repository',
+      action: 'Serves git clones, diffs, and Actions (Microsoft subsidiary)',
+      verdict: !ids.has('microsoft')
+        ? 'allow'
+        : config.githubCarveout
+          ? 'allow'
+          : 'warn',
+      reason: !ids.has('microsoft')
+        ? 'Allowed — Microsoft (M) is not excluded.'
+        : config.githubCarveout
+          ? 'Allowed — GitHub Platform Hosting Carve-Out is ON (hosting permitted, Copilot/AI training barred).'
+          : 'Warning — Microsoft (M) is excluded with GitHub Hosting Carve-Out OFF; may conflict with GitHub ToS.'
+    }
+  ];
+
+  return scenarios;
 }
 
 function wrapBlock(text, width = 72, firstIndent = '', restIndent = firstIndent) {

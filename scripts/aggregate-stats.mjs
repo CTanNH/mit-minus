@@ -351,8 +351,12 @@ export function decodeSpdxToIds(snippet, communityEntities = []) {
   const match = text.match(/LicenseRef-[A-Za-z0-9.]+-(noAI|minus|NOAI|NO)-([A-Z0-9-]+)/i);
   if (!match) return null;
   const verb = match[1].toUpperCase();
-  const scope = verb === 'NOAI' ? 'ai-only' : 'full';
-  const rawCodePreserve = match[2];
+  let rawCodePreserve = match[2];
+  let scope = verb === 'NOAI' ? 'ai-only' : 'full';
+  if (/-train$/i.test(rawCodePreserve)) {
+    scope = 'ai-only';
+    rawCodePreserve = rawCodePreserve.replace(/-train$/i, '');
+  }
   const rawCode = rawCodePreserve.toUpperCase();
 
   const { list } = buildRegistry(communityEntities);
@@ -379,7 +383,7 @@ export function decodeSpdxToIds(snippet, communityEntities = []) {
   if (rawCode === 'MAG7') {
     return {
       scope,
-      ban: ['apple', 'amazon', 'google', 'meta', 'microsoft', 'nvidia', 'xai']
+      ban: ['apple', 'amazon', 'google', 'meta', 'microsoft', 'nvidia', 'tesla']
     };
   }
 

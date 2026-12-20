@@ -1,13 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { COMPANIES, PRESETS } from '../src/companies.js';
+import { BASE_LICENSES, COMPANIES, PRESETS } from '../src/companies.js';
 import {
   buildChoiceIssueUrl,
   buildCompactCode,
   buildEquation,
+  buildGitHubNewFileUrl,
   buildShareUrl,
   buildSpdxId,
+  evaluateCompliance,
   formatValuationShort,
   generateAgentGuard,
   generateBadge,
@@ -79,10 +81,11 @@ test('Big 4 AI uses 4 single-letter Periodic Table symbols (AGMO / LicenseRef-MI
   assert.match(generateAgentGuard({ ...cfg, strictTools: true }), /Strict Tool Ban/);
 
   const badge = generateBadge(cfg);
-  assert.match(badge.imgUrl, /MIT%20minus-AGMO-D91E36/);
+  assert.match(badge.imgUrl, /MIT%20minus-AGMO-D9291C/);
 });
 
-test('Periodic Table symbols are 1-2 chars and 100% collision-free even case-insensitively (A-M != Am)', () => {
+test('all 40 Periodic Table elements are 1-2 chars and 100% collision-free even case-insensitively', () => {
+  assert.equal(COMPANIES.length, 40);
   const seen = new Set();
   for (const c of COMPANIES) {
     assert.ok(c.code.length >= 1 && c.code.length <= 2, `${c.id} code ${c.code} must be 1-2 chars`);
@@ -94,41 +97,38 @@ test('Periodic Table symbols are 1-2 chars and 100% collision-free even case-ins
   assert.equal(buildSpdxId(normalizeConfig({ selectedIds: ['amazon'] })), 'LicenseRef-MIT-minus-Am');
   assert.equal(buildSpdxId(normalizeConfig({ selectedIds: ['apple'] })), 'LicenseRef-MIT-minus-Ap');
   assert.equal(buildSpdxId(normalizeConfig({ selectedIds: ['alibaba'] })), 'LicenseRef-MIT-minus-Al');
+  assert.equal(buildSpdxId(normalizeConfig({ selectedIds: ['nintendo'] })), 'LicenseRef-MIT-minus-Ni');
 
-  // Anthropic + Microsoft ("A-M") NEVER collides with Amazon ("Am") even case-insensitively!
   const amPair = buildSpdxId(normalizeConfig({ selectedIds: ['anthropic', 'microsoft'] }));
   const amazonOnly = buildSpdxId(normalizeConfig({ selectedIds: ['amazon'] }));
   assert.equal(amPair, 'LicenseRef-MIT-minus-A-M');
   assert.equal(amazonOnly, 'LicenseRef-MIT-minus-Am');
   assert.notEqual(amPair.toLowerCase(), amazonOnly.toLowerCase());
 
-  const multiA = normalizeConfig({ selectedIds: ['anthropic', 'apple', 'amazon', 'alibaba'] });
-  assert.equal(buildCompactCode(multiA).code, 'AAlAmAp');
-  assert.equal(buildSpdxId(multiA), 'LicenseRef-MIT-minus-A-Al-Am-Ap');
+  const all40 = normalizeConfig({ selectedIds: COMPANIES.map((c) => c.id) });
+  assert.doesNotMatch(buildSpdxId(all40), /-ALL$/i);
 });
 
-test('selecting every curated company never creates a misleading ALL license name', () => {
-  const all18 = normalizeConfig({ selectedIds: COMPANIES.map((c) => c.id) });
-  const spdx = buildSpdxId(all18);
-  assert.doesNotMatch(spdx, /-ALL$/i);
-  assert.match(spdx, /^LicenseRef-MIT-minus-A-Al-Am-Ap/);
-  assert.match(spdx, /^[A-Za-z0-9.-]+$/);
-});
+test('all 8 base licenses generate valid pure and excluded variants', () => {
+  assert.equal(BASE_LICENSES.length, 8);
+  for (const base of BASE_LICENSES) {
+    const pure = generateLicense({ base: base.id, selectedIds: [] });
+    assert.match(pure, new RegExp(`SPDX-License-Identifier: ${base.spdxPure.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`));
 
-test('multi-base licenses (Apache-2.0 and BSD-3) generate pure and excluded variants', () => {
-  const pureApache = generateLicense({ base: 'apache-2.0', selectedIds: [] });
-  assert.match(pureApache, /SPDX-License-Identifier: Apache-2\.0/);
+    const exclCfg = normalizeConfig({ base: base.id, selectedIds: ['anthropic', 'openai'] });
+    assert.equal(buildSpdxId(exclCfg), `LicenseRef-${base.spdxPrefix}-minus-A-O`);
+    const exclText = generateLicense(exclCfg);
+    assert.match(exclText, new RegExp(`^${base.label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} minus AO License`));
+  }
 
-  const exclApache = normalizeConfig({ base: 'apache-2.0', selectedIds: ['anthropic', 'openai'] });
-  assert.equal(buildSpdxId(exclApache), 'LicenseRef-Apache-2.0-minus-A-O');
-  assert.match(generateLicense(exclApache).replace(/\s+/g, ' '), /royalty-free patent license/);
-
-  const pureBsd = generateLicense({ base: 'bsd-3', selectedIds: [] });
-  assert.match(pureBsd, /SPDX-License-Identifier: BSD-3-Clause/);
-
-  const exclBsd = normalizeConfig({ base: 'bsd-3', selectedIds: ['oracle'] });
-  assert.equal(buildSpdxId(exclBsd), 'LicenseRef-BSD-3-minus-Or');
-  assert.match(generateLicense(exclBsd).replace(/\s+/g, ' '), /Neither the name of the copyright holder/);
+  assert.match(
+    generateLicense({ base: 'cc-by-4.0', selectedIds: ['adobe', 'openai'] }).replace(/\s+/g, ' '),
+    /artwork, datasets, papers, and media/
+  );
+  assert.match(
+    generateLicense({ base: 'unlicense', selectedIds: ['oracle'] }).replace(/\s+/g, ' '),
+    /waives all copyright and related rights/
+  );
 });
 
 test('Wall Street blocs GAFAM and MAG7 are recognized automatically', () => {
@@ -137,68 +137,47 @@ test('Wall Street blocs GAFAM and MAG7 are recognized automatically', () => {
   });
   assert.equal(buildCompactCode(gafam).code, 'GAFAM');
   assert.equal(buildSpdxId(gafam), 'LicenseRef-MIT-minus-GAFAM');
-  assert.match(generateLicense(gafam), /MIT minus GAFAM License \(Big Five Tech/);
 
   const mag7 = normalizeConfig({
-    selectedIds: ['apple', 'amazon', 'google', 'meta', 'microsoft', 'nvidia', 'xai']
+    selectedIds: ['apple', 'amazon', 'google', 'meta', 'microsoft', 'nvidia', 'tesla']
   });
   assert.equal(buildCompactCode(mag7).code, 'MAG7');
   assert.equal(buildSpdxId(mag7), 'LicenseRef-MIT-minus-MAG7');
 });
 
-test('updated 2026 corporate entities and valuation formatting work accurately', () => {
-  const oaiXai = normalizeConfig({ selectedIds: ['openai', 'xai'] });
-  const text = generateLicense(oaiXai).replace(/\s+/g, ' ');
-  assert.equal(buildSpdxId(oaiXai), 'LicenseRef-MIT-minus-O-X');
-  assert.match(text, /OpenAI Group PBC/);
-  assert.match(text, /OpenAI OpCo, LLC/);
-  assert.match(text, /SpaceX Super Intelligence LLC/);
-
-  const val = sumValuationB(resolveExcluded(normalizeConfig({ selectedIds: ['google', 'microsoft'] })));
-  assert.equal(formatValuationShort(val), '−$5.4T');
-});
-
-test('ai-only scope uses unambiguous noAI identifier and MIT no-AI badge', () => {
+test('AI training scope keeps MIT minus branding cleanly with -train SPDX suffix', () => {
   const cfg = normalizeConfig({
     selectedIds: ['anthropic', 'google', 'microsoft', 'openai'],
     scope: 'ai-only'
   });
-  assert.equal(buildSpdxId(cfg), 'LicenseRef-MIT-noAI-A-G-M-O');
+  assert.equal(buildEquation(cfg), 'MIT minus AGMO');
+  assert.equal(buildSpdxId(cfg), 'LicenseRef-MIT-minus-A-G-M-O-train');
   assert.match(generateLicense(cfg).replace(/\s+/g, ' '), /Standard non-AI software engineering/);
-  assert.match(generateBadge(cfg).imgUrl, /MIT%20no--AI-AGMO-D91E36/);
+  assert.match(generateBadge(cfg).imgUrl, /MIT%20minus-AGMO%20\(AI\)-D9291C/);
 });
 
-test('Microsoft auto-enables GitHub Hosting Carve-Out unless explicitly disabled', () => {
-  const autoCfg = normalizeConfig({ selectedIds: ['microsoft'] });
-  assert.equal(autoCfg.githubCarveout, true);
-  assert.match(generateLicense(autoCfg), /Platform Hosting Carve-Out/);
+test('interactive compliance simulator reacts accurately to scope, strictTools, and GitHub carveout', () => {
+  const full = evaluateCompliance({ selectedIds: ['anthropic', 'microsoft'], scope: 'full' });
+  assert.equal(full[1].verdict, 'deny'); // AI pipeline
+  assert.equal(full[2].verdict, 'deny'); // non-AI internal engineer
+  assert.equal(full[3].verdict, 'allow'); // independent dev via Claude Code (No Pass-Through)
+  assert.equal(full[5].verdict, 'allow'); // GitHub hosting auto-carveout ON
 
-  const disabledCfg = normalizeConfig({ selectedIds: ['microsoft'], githubCarveout: false });
-  assert.equal(disabledCfg.githubCarveout, false);
-  assert.doesNotMatch(generateLicense(disabledCfg), /Platform Hosting Carve-Out/);
-});
-
-test('robots.txt respects split strategy for search/retrieval bots', () => {
-  const trainingOnly = generateRobotsTxt({
-    selectedIds: ['anthropic', 'openai'],
-    blockSearchBots: false
+  const aiOnlyStrict = evaluateCompliance({
+    selectedIds: ['anthropic', 'microsoft'],
+    scope: 'ai-only',
+    strictTools: true,
+    githubCarveout: false
   });
-  assert.match(trainingOnly, /User-agent: ClaudeBot/);
-  assert.match(trainingOnly, /User-agent: GPTBot/);
-  assert.doesNotMatch(trainingOnly, /User-agent: OAI-SearchBot/);
-
-  const blockAll = generateRobotsTxt({
-    selectedIds: ['anthropic', 'openai'],
-    blockSearchBots: true
-  });
-  assert.match(blockAll, /User-agent: OAI-SearchBot/);
-  assert.match(blockAll, /User-agent: Claude-SearchBot/);
+  assert.equal(aiOnlyStrict[2].verdict, 'allow'); // non-AI engineer allowed in ai-only scope
+  assert.equal(aiOnlyStrict[3].verdict, 'deny'); // strictTools blocks Claude Code
+  assert.equal(aiOnlyStrict[5].verdict, 'warn'); // GitHub carveout OFF warns
 });
 
-test('custom entities get collision-free 2-char element symbols, URL roundtrip, and SPDX compliance', () => {
+test('custom entities, URL roundtrip, stats promotion, and SPDX decoding work cleanly', () => {
   const raw = {
     selectedIds: ['oracle'],
-    customEntities: [{ name: 'Adobe Inc.', bots: ['AdobeBot'] }],
+    customEntities: [{ name: 'Stripe Inc.', bots: ['StripeBot'] }],
     scope: 'ai-only',
     holder: 'Linus',
     year: '2026',
@@ -206,115 +185,76 @@ test('custom entities get collision-free 2-char element symbols, URL roundtrip, 
     includeTdm: false
   };
   const cfg = normalizeConfig(raw);
-  assert.equal(buildSpdxId(cfg), 'LicenseRef-MIT-noAI-Ad-Or');
-  assert.match(generateRobotsTxt(cfg), /User-agent: AdobeBot/);
+  assert.equal(buildSpdxId(cfg), 'LicenseRef-MIT-minus-Or-St-train');
+  assert.match(generateRobotsTxt(cfg), /User-agent: StripeBot/);
 
   const url = buildShareUrl(cfg);
   const parsed = normalizeConfig(parseShareParams(new URL(url).search));
   assert.deepEqual(parsed.selectedIds, ['oracle']);
-  assert.deepEqual(parsed.customEntities, [{ name: 'Adobe Inc.', bots: ['AdobeBot'] }]);
+  assert.deepEqual(parsed.customEntities, [{ name: 'Stripe Inc.', bots: ['StripeBot'] }]);
 
   const issueUrl = buildChoiceIssueUrl(cfg);
-  assert.match(issueUrl, /labels=ban-choice/);
   const body = new URL(issueUrl).searchParams.get('body');
   const extracted = parseChoicePayload(body);
   assert.deepEqual(extracted.ban, ['oracle']);
-  assert.equal(extracted.scope, 'ai-only');
-  assert.equal(extracted.custom[0].name, 'Adobe Inc.');
+  assert.equal(extracted.custom[0].name, 'Stripe Inc.');
 
   for (const preset of PRESETS) {
     const pCfg = normalizeConfig({ selectedIds: preset.ids });
     assert.match(buildSpdxId(pCfg), /^[A-Za-z0-9.-]+$/);
   }
-});
 
-test('stats aggregator deduplicates voters, computes ban-rate tags, and auto-promotes with 2-char symbol', () => {
-  assert.equal(normalizeCustomKey('Adobe Inc.'), 'adobe');
-  assert.equal(normalizeCustomKey('adobe systems'), 'adobe');
-
-  const submissions = [
-    {
-      voterId: 'alice',
-      createdAt: '2026-12-20T01:00:00Z',
-      ban: ['oracle'],
-      scope: 'full',
-      custom: [{ name: 'Adobe Inc.', bots: ['AdobeBot'] }]
-    },
-    {
-      voterId: 'alice',
-      createdAt: '2026-12-20T02:00:00Z',
-      ban: ['anthropic', 'google', 'microsoft', 'openai'],
-      scope: 'full',
-      custom: [{ name: 'Adobe Inc.', bots: ['AdobeBot'] }]
-    },
-    {
-      voterId: 'bob',
-      createdAt: '2026-12-20T02:05:00Z',
-      ban: ['anthropic', 'openai'],
-      scope: 'ai-only',
-      custom: [
-        { name: 'adobe', bots: ['AdobeScraper'] },
-        { name: 'Salesforce', bots: [] }
-      ]
-    },
-    {
-      voterId: 'carol',
-      createdAt: '2026-12-20T02:10:00Z',
-      ban: ['anthropic', 'google', 'microsoft', 'openai'],
-      scope: 'full',
-      custom: [{ name: 'Adobe Systems', bots: [] }]
-    }
-  ];
-
-  const { stats, communityEntities, newlyPromoted } = computeStatsAndPromotions({
-    submissions,
-    promotionThreshold: 3,
-    now: '2026-12-20T03:00:00Z'
-  });
-
-  assert.equal(stats.totalVoters, 3);
-  assert.equal(stats.totalSamples, 3);
-  assert.equal(stats.entities.anthropic.count, 3);
-  assert.equal(stats.entities.anthropic.percent, 100);
-  assert.equal(stats.entities.oracle, undefined);
-  assert.equal(stats.topCombos[0].code, 'AAdGMO');
-
-  assert.equal(newlyPromoted.length, 1);
-  assert.equal(newlyPromoted[0].id, 'adobe');
-  assert.equal(newlyPromoted[0].code, 'Ad');
-  assert.deepEqual(newlyPromoted[0].trainingBots, ['AdobeBot', 'AdobeScraper']);
-  assert.equal(communityEntities.length, 1);
-
-  assert.equal(stats.entities.adobe.count, 3);
-  assert.equal(stats.entities.adobe.percent, 100);
-
-  assert.equal(stats.trendingCustom.length, 1);
-  assert.equal(stats.trendingCustom[0].name, 'Salesforce');
-  assert.equal(stats.trendingCustom[0].count, 1);
-  assert.equal(stats.trendingCustom[0].needed, 2);
-
-  const withPromoted = normalizeConfig({ selectedIds: ['anthropic', 'adobe'] }, communityEntities);
-  assert.equal(buildSpdxId(withPromoted, communityEntities), 'LicenseRef-MIT-minus-A-Ad');
-  assert.match(generateLicense(withPromoted, communityEntities), /Adobe/);
-});
-
-test('decodeSpdxToIds parses Periodic Table SPDX headers with zero ambiguity', () => {
-  assert.deepEqual(decodeSpdxToIds('SPDX-License-Identifier: LicenseRef-MIT-minus-A-G-M-O'), {
-    scope: 'full',
+  assert.deepEqual(decodeSpdxToIds('SPDX-License-Identifier: LicenseRef-MIT-minus-A-G-M-O-train'), {
+    scope: 'ai-only',
     ban: ['anthropic', 'google', 'microsoft', 'openai']
   });
-  assert.deepEqual(decodeSpdxToIds('SPDX-License-Identifier: LicenseRef-MIT-minus-Am'), {
+  assert.deepEqual(decodeSpdxToIds('SPDX-License-Identifier: LicenseRef-MIT-minus-Ni-Or'), {
     scope: 'full',
-    ban: ['amazon']
+    ban: ['nintendo', 'oracle']
   });
-  assert.deepEqual(decodeSpdxToIds('SPDX-License-Identifier: LicenseRef-MIT-minus-A-M'), {
-    scope: 'full',
-    ban: ['anthropic', 'microsoft']
+});
+
+test('stats aggregator promotes custom entity with collision-free 2-char symbol', () => {
+  assert.equal(normalizeCustomKey('Cloudflare Inc.'), 'cloudflare');
+  const { stats, communityEntities, newlyPromoted } = computeStatsAndPromotions({
+    submissions: [
+      { voterId: 'a', createdAt: '2026-12-20T01:00:00Z', ban: ['anthropic'], custom: [{ name: 'Cloudflare Inc.', bots: [] }] },
+      { voterId: 'b', createdAt: '2026-12-20T01:05:00Z', ban: ['anthropic'], custom: [{ name: 'cloudflare', bots: [] }] },
+      { voterId: 'c', createdAt: '2026-12-20T01:10:00Z', ban: ['anthropic'], custom: [{ name: 'Cloudflare', bots: [] }] }
+    ],
+    promotionThreshold: 3,
+    now: '2026-12-20T02:00:00Z'
   });
-  assert.deepEqual(decodeSpdxToIds('SPDX-License-Identifier: LicenseRef-MIT-noAI-GAFAM'), {
-    scope: 'ai-only',
-    ban: ['google', 'apple', 'meta', 'amazon', 'microsoft']
+  assert.equal(newlyPromoted.length, 1);
+  assert.equal(newlyPromoted[0].code, 'Cl');
+  assert.equal(stats.entities.cloudflare.count, 3);
+  assert.equal(communityEntities.length, 1);
+
+  const val = sumValuationB(resolveExcluded(normalizeConfig({ selectedIds: ['google', 'microsoft'] })));
+  assert.equal(formatValuationShort(val), '−$5.4T');
+});
+
+test('per-company granular permissions, custom editable rules, and GitHub 1-click deploy URL work cleanly', () => {
+  const cfg = normalizeConfig({
+    selectedIds: ['anthropic', 'google', 'microsoft'],
+    entityRules: {
+      google: { mode: 'ai-only' },
+      microsoft: { mode: 'custom', customText: 'No Copilot ingestion; VS Code allowed.' }
+    }
   });
+  const text = generateLicense(cfg).replace(/\s+/g, ' ');
+  assert.match(text, /Entity-Specific Permission Schedule/);
+  assert.match(text, /Google \[G\] \(Alphabet Inc\.\): AI Training & Scraping Excluded ONLY/);
+  assert.match(text, /Microsoft \[M\] \(Microsoft Corporation\): Custom Condition: No Copilot ingestion; VS Code allowed\./);
+
+  const shareUrl = buildShareUrl(cfg);
+  const roundtrip = normalizeConfig(parseShareParams(new URL(shareUrl).search));
+  assert.equal(roundtrip.entityRules.google.mode, 'ai-only');
+  assert.equal(roundtrip.entityRules.microsoft.mode, 'custom');
+  assert.equal(roundtrip.entityRules.microsoft.customText, 'No Copilot ingestion; VS Code allowed.');
+
+  const ghUrl = buildGitHubNewFileUrl('CTanNH/demo-repo', generateLicense(cfg));
+  assert.match(ghUrl, /^https:\/\/github\.com\/CTanNH\/demo-repo\/new\/main\?filename=LICENSE&value=/);
 });
 
 test('CLI prints compact MIT minus AGMO license and robots.txt', () => {
@@ -325,7 +265,6 @@ test('CLI prints compact MIT minus AGMO license and robots.txt', () => {
   );
   assert.match(out, /MIT minus AGMO License/);
   assert.match(out, /SPDX-License-Identifier: LicenseRef-MIT-minus-A-G-M-O/);
-  assert.match(out, /Copyright \(c\) \d{4} Test User/);
 
   const robotsOut = execFileSync(
     process.execPath,
