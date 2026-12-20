@@ -50,6 +50,7 @@ Options:
   --preset <name>         Apply a preset (${presetIds})
   --custom <name[|bots]>  Subtract a custom entity (repeatable), e.g. "Adobe Inc.|AdobeBot"
   --scope <mode>          "full" (default, LicenseRef-MIT-NO-*) or "ai-only" (LicenseRef-MIT-NOAI-*)
+  --strict-tools          Also disallow processing via excluded AI models/agents (e.g. Claude Code)
   --holder <name>         Copyright holder name
   --year <yyyy>           Copyright year (default: current year)
   --no-tdm                Omit EU Directive 2019/790 Art. 4(3) TDM opt-out clause
@@ -135,6 +136,9 @@ function parseArgs(argv) {
       }
       case '--scope':
         raw.scope = next().trim();
+        break;
+      case '--strict-tools':
+        raw.strictTools = true;
         break;
       case '--holder':
         raw.holder = next();

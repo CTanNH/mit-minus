@@ -137,6 +137,10 @@
             <span class="im-prefix">©</span>
             <input id="input-year" class="im-year" type="text" value="2026" maxlength="10" aria-label="Copyright year" />
             <input id="input-holder" class="im-holder" type="text" placeholder="Your Name or @github-handle" maxlength="100" aria-label="Copyright holder" />
+            <label id="strict-tool-toggle" class="im-check" title="Also disallow processing this repo through excluded models/agents like Claude Code or Codex (MITNC #4/#15)">
+              <input id="opt-strict-tools" type="checkbox" />
+              <span>Block AI tools</span>
+            </label>
             <label id="search-bot-toggle" class="im-check" hidden title="Also block AI search/citation bots (OAI-SearchBot, Claude-SearchBot, etc.)">
               <input id="opt-search-bots" type="checkbox" />
               <span>+ Search bots</span>

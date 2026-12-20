@@ -8,6 +8,7 @@ import {
   buildEquation,
   buildShareUrl,
   buildSpdxId,
+  generateAgentGuard,
   generateBadge,
   generateCliCommand,
   generateLicense,
@@ -44,16 +45,30 @@ test('Claude + Google + Microsoft + OpenAI yields compact non-redundant CGMO nam
   assert.equal(buildSpdxId(cfg), 'LicenseRef-MIT-NO-CGMO');
 
   const text = generateLicense(cfg);
+  const flat = text.replace(/\s+/g, ' ');
   assert.match(text, /^MIT \\ CGMO License \(MIT minus Anthropic, Google, Microsoft, OpenAI\)/);
   assert.match(text, /SPDX-License-Identifier: LicenseRef-MIT-NO-CGMO/);
-  assert.match(text, /No Pass-Through; Independent Users/);
-  assert.match(text, /Platform Hosting Carve-Out/);
-  assert.match(text, /Termination and Severability/);
+  assert.match(flat, /project-specific funding, compute credits/);
+  assert.match(flat, /17 U\.S\.C\. § 107\(4\)/);
+  assert.match(flat, /Article 30-4 of the Japanese Copyright Act/);
+  assert.match(flat, /Singapore Copyright Act 2021/);
+  assert.match(flat, /17 U\.S\.C\. § 1202/);
+  assert.match(flat, /No Pass-Through; Independent Users/);
+  assert.match(flat, /Platform Hosting Carve-Out/);
+  assert.match(flat, /Prior Notices, Termination & Severability/);
+
+  const strict = generateLicense({ ...cfg, strictTools: true }).replace(/\s+/g, ' ');
+  assert.match(strict, /regardless of on whose behalf it operates/);
+  assert.match(strict, /through any model, coding agent, API, or service operated by an Excluded Party/);
 
   const snippets = generatePackageSnippets(cfg);
   assert.match(snippets, /"license": "SEE LICENSE IN LICENSE"/);
   assert.match(snippets, /license-file = "LICENSE"/);
   assert.match(snippets, /license = "LicenseRef-MIT-NO-CGMO"/);
+  assert.match(snippets, /"tdm-reservation": 1/);
+  assert.match(snippets, /X-Robots-Tag: noai, noimageai/);
+  assert.match(snippets, /Notice to AI Coding Agents/);
+  assert.match(generateAgentGuard({ ...cfg, strictTools: true }), /Strict Tool Ban/);
 
   const badge = generateBadge(cfg);
   assert.match(badge.imgUrl, /MIT%20minus-CGMO-CE2424/);

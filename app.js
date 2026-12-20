@@ -33,6 +33,7 @@ const state = {
   holder: parsed.holder || '',
   year: parsed.year || String(new Date().getFullYear()),
   scope: parsed.scope || 'full',
+  strictTools: Boolean(parsed.strictTools),
   includeTdm: parsed.includeTdm !== false,
   githubCarveout:
     parsed.githubCarveout !== undefined
@@ -79,6 +80,8 @@ const el = {
   inlineMeta: document.getElementById('inline-meta'),
   inputYear: document.getElementById('input-year'),
   inputHolder: document.getElementById('input-holder'),
+  strictToolToggle: document.getElementById('strict-tool-toggle'),
+  optStrictTools: document.getElementById('opt-strict-tools'),
   searchBotToggle: document.getElementById('search-bot-toggle'),
   optSearchBots: document.getElementById('opt-search-bots'),
   panelCode: document.getElementById('panel-code'),
@@ -138,6 +141,7 @@ function currentConfig() {
       holder: state.holder || '<COPYRIGHT HOLDER>',
       year: state.year || String(new Date().getFullYear()),
       scope: state.scope,
+      strictTools: state.strictTools,
       includeTdm: state.includeTdm,
       githubCarveout: state.githubCarveout,
       blockSearchBots: state.blockSearchBots,
@@ -582,6 +586,7 @@ function renderOutputs() {
   el.panelCode.hidden = isBadgeTab;
   el.panelBadge.hidden = !isBadgeTab;
   el.inlineMeta.hidden = state.activeTab === 'badge' || state.activeTab === 'cli';
+  el.strictToolToggle.hidden = state.activeTab !== 'license' || isPure;
   el.searchBotToggle.hidden = state.activeTab !== 'robots';
 
   // Badge mockup
@@ -835,7 +840,14 @@ el.lampGh.addEventListener('click', () => {
 
 el.inputHolder.value = state.holder;
 el.inputYear.value = state.year;
+el.optStrictTools.checked = state.strictTools;
 el.optSearchBots.checked = state.blockSearchBots;
+
+el.optStrictTools.addEventListener('change', (e) => {
+  state.strictTools = e.target.checked;
+  renderOutputs();
+  showToast(state.strictTools ? 'Strict mode: excluded AI tools blocked' : 'Independent users keep their tools');
+});
 
 el.inputHolder.addEventListener('input', (e) => {
   state.holder = e.target.value;
