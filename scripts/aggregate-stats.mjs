@@ -371,7 +371,10 @@ export function decodeSpdxToIds(snippet, communityEntities = []) {
     }
     const ids = [];
     for (const part of subMatch[1].split(',')) {
-      const name = (part.split('=')[1] || '').trim().toLowerCase();
+      const name = (part.split('=')[1] || '')
+        .replace(/\s*\[[^\]]+\]\s*$/, '')
+        .trim()
+        .toLowerCase();
       if (nameToId.has(name)) ids.push(nameToId.get(name));
     }
     if (ids.length > 0) return { scope, ban: [...new Set(ids)] };
@@ -385,6 +388,12 @@ export function decodeSpdxToIds(snippet, communityEntities = []) {
       scope,
       ban: ['apple', 'amazon', 'google', 'meta', 'microsoft', 'nvidia', 'tesla']
     };
+  }
+
+  // Chemical-formula compressed SPDX (9+ entities, e.g. "6A2B3C...-a3f9") cannot be
+  // unambiguously decoded without the `Subtracted Entities:` line above.
+  if (/\d[A-Z]/i.test(rawCodePreserve) && /-[0-9a-f]{4}$/i.test(rawCodePreserve)) {
+    return null;
   }
 
   // Exact hyphenated or CamelCase element-symbol parser (e.g. "A-G-M-O", "Am", "A-M")

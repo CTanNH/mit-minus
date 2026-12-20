@@ -170,17 +170,41 @@ export function formatValuationShort(billions) {
   return `−$${Math.round(b)}B`;
 }
 
+export const CHEMICAL_FORMULA_THRESHOLD = 8;
+
+function shortEntityHash(sortedEntities) {
+  const input = sortedEntities
+    .map((e) => (e.isCustom ? `custom:${e.name.toLowerCase()}` : e.id))
+    .sort()
+    .join('|');
+  let h = 0x811c9dc5;
+  for (let i = 0; i < input.length; i++) {
+    h ^= input.charCodeAt(i);
+    h = Math.imul(h, 0x01000193) >>> 0;
+  }
+  return h.toString(16).padStart(8, '0').slice(0, 4);
+}
+
 /**
- * Periodic-table style 1–2 char element notation (An, Oa, G, Ms, Ap, Am, Al, N, D, X...).
- * - Compact (<=2 chars per company, zero hyphens needed: "AnGMsOa" instead of "ANTH-GOOG-MSFT-OAI")
- * - Prefix-free & collision-free: Anthropic ("An") != Amazon ("Am") != Apple ("Ap") != Alibaba ("Al")
- * - Never invents a misleading "ALL" alias.
+ * Periodic-table element notation for 1–8 exclusions (zero-ambiguity 1–2 char symbols:
+ * "AGMO", "AAp", "OOr", SPDX "A-G-M-O", "A-Ap") + automatic front-multiplier chemical
+ * formula (no subscripts) for 9+ exclusions ("6A2B3C2DG2H2I5M3N2O2PR4S2TWXZ", SPDX with
+ * 4-hex deterministic fingerprint to prevent collisions).
+ * Never invents a misleading "ALL" alias.
  */
 export function buildCompactCode(config, communityEntities = []) {
   const excluded = resolveExcluded(config, communityEntities);
 
   if (excluded.length === 0) {
-    return { code: '', spdxCode: '', shortAlias: '', blocLabel: null, tokens: [], legend: [] };
+    return {
+      code: '',
+      spdxCode: '',
+      shortAlias: '',
+      blocLabel: null,
+      isFormula: false,
+      tokens: [],
+      legend: []
+    };
   }
 
   const builtin = excluded.filter((e) => !e.isCustom);
@@ -198,6 +222,7 @@ export function buildCompactCode(config, communityEntities = []) {
           spdxCode: bloc.code,
           shortAlias: `${baseInfo.label} minus ${bloc.code}`,
           blocLabel: bloc.label,
+          isFormula: false,
           tokens: [
             {
               text: bloc.code,
@@ -213,7 +238,50 @@ export function buildCompactCode(config, communityEntities = []) {
     }
   }
 
-  const sorted = [...excluded].sort((a, b) => a.code.localeCompare(b.code));
+  const sorted = [...excluded].sort((a, b) => a.code.localeCompare(b.code) || a.name.localeCompare(b.name));
+
+  // 9+ exclusions -> front-multiplier chemical formula without subscripts (e.g. 6A2B3C...Z)
+  if (sorted.length > CHEMICAL_FORMULA_THRESHOLD) {
+    const groups = new Map();
+    for (const e of sorted) {
+      const letter = (e.code?.[0] || e.name?.[0] || 'X').toUpperCase();
+      if (!groups.has(letter)) groups.set(letter, []);
+      groups.get(letter).push(e);
+    }
+
+    const letters = [...groups.keys()].sort((a, b) => a.localeCompare(b));
+    const tokens = letters.map((letter) => {
+      const items = groups.get(letter);
+      const count = items.length;
+      return {
+        text: count > 1 ? `${count}${letter}` : letter,
+        letter,
+        count,
+        names: items.map((x) => x.shortName || x.name),
+        tickers: items.map((x) => x.code),
+        ids: items.filter((x) => !x.isCustom).map((x) => x.id),
+        customNames: items.filter((x) => x.isCustom).map((x) => x.name),
+        isGroup: count > 1,
+        isCustom: count === 1 && Boolean(items[0].isCustom)
+      };
+    });
+
+    const code = tokens.map((t) => t.text).join('');
+    const hash = shortEntityHash(sorted);
+    const spdxCode = `${code}-${hash}`;
+    const shortAlias = `${baseInfo.label} minus ${code}`;
+
+    return {
+      code,
+      spdxCode,
+      shortAlias,
+      blocLabel: null,
+      isFormula: true,
+      tokens,
+      legend: sorted.map((e) => ({ code: e.code, name: e.shortName || e.name }))
+    };
+  }
+
   const tokens = sorted.map((e) => ({
     text: e.code,
     letter: e.code,
@@ -239,6 +307,7 @@ export function buildCompactCode(config, communityEntities = []) {
     spdxCode,
     shortAlias,
     blocLabel: null,
+    isFormula: false,
     tokens,
     legend: sorted.map((e) => ({ code: e.code, name: e.shortName || e.name }))
   };
@@ -692,7 +761,9 @@ export function generateLicense(rawConfig, communityEntities = []) {
 
   const titleLine = compact.blocLabel
     ? `${baseInfo.label} minus ${compact.code} License (${compact.blocLabel})`
-    : `${baseInfo.label} minus ${compact.code} License (${compact.legend.map((x) => x.name).join(', ')})`;
+    : compact.isFormula
+      ? `${baseInfo.label} minus ${compact.code} License (${excluded.length} Excluded Entities)`
+      : `${baseInfo.label} minus ${compact.code} License (${compact.legend.map((x) => x.name).join(', ')})`;
 
   const lines = [
     titleLine,

@@ -744,19 +744,23 @@ function renderHero(config, excluded, compact, spdx) {
   el.heroTerms.classList.toggle('pure', isPure);
   el.heroTerms.innerHTML = '';
 
+  const tokens = !isPure ? compact.tokens || [] : [];
+  const isCompactFormula = Boolean(compact.isFormula && tokens.length > 8);
+  el.heroTerms.classList.toggle('is-formula', isCompactFormula);
+  el.heroBase.parentElement?.classList.toggle('is-formula', isCompactFormula);
+
   if (!isPure) {
-    const tokens = compact.tokens || [];
-    const maxVisible = 10;
+    const maxVisible = compact.isFormula ? 26 : 10;
     for (const tok of tokens.slice(0, maxVisible)) {
       const chip = document.createElement('button');
       chip.type = 'button';
       chip.className = 'eq-el';
       chip.dataset.tokenIds = (tok.ids || []).join(',');
 
-      const singleId = tok.ids?.length === 1 ? tok.ids[0] : null;
+      const singleId = !tok.isGroup && tok.ids?.length === 1 ? tok.ids[0] : null;
       const singleEntity = singleId
         ? map.get(singleId)
-        : tok.isCustom
+        : !tok.isGroup && tok.isCustom
           ? excluded.find((x) => x.isCustom && x.name === tok.names[0])
           : null;
       const ruleKey = singleEntity
@@ -768,15 +772,17 @@ function renderHero(config, excluded, compact, spdx) {
       const modeMeta = PERMISSION_MAP.get(rule.mode) || PERMISSION_MODES[0];
       chip.style.setProperty('--rule-color', modeMeta.color);
 
-      const subBadge = rule.mode !== 'full' ? `<sub>${escapeHtml(modeMeta.tag)}</sub>` : '';
+      const subBadge = singleEntity && rule.mode !== 'full' ? `<sub>${escapeHtml(modeMeta.tag)}</sub>` : '';
       chip.innerHTML = `${escapeHtml(tok.text)}${subBadge}`;
 
       const tipTitle = tok.label
         ? `${tok.text} (${tok.tickers.join(' · ')})`
-        : `${tok.text} · ${tok.names.join(', ')}`;
+        : tok.isGroup
+          ? `${tok.text} (${tok.tickers.join(' · ')})`
+          : `${tok.text} · ${tok.names.join(', ')}`;
       const tipSub = singleEntity
         ? `${modeMeta.short} · Click to edit rule`
-        : tok.names.join(', ');
+        : `${tok.names.join(', ')} · Click to remove`;
 
       chip.addEventListener('mouseenter', () => {
         highlightChipTargets(tok.ids || []);
@@ -793,10 +799,15 @@ function renderHero(config, excluded, compact, spdx) {
         if (singleEntity) {
           openRulePopover(singleEntity, chip);
         } else {
-          // Bloc chip (GAFAM / MAG7): clear bloc
+          // Bloc or chemical-formula group chip: remove all members in this group
           for (const id of tok.ids || []) {
             state.selectedIds.delete(id);
             delete state.entityRules[id];
+          }
+          if (tok.customNames?.length) {
+            const drop = new Set(tok.customNames.map((n) => n.toLowerCase()));
+            state.customEntities = state.customEntities.filter((c) => !drop.has(c.name.toLowerCase()));
+            for (const key of drop) delete state.entityRules[key];
           }
           renderAll();
         }

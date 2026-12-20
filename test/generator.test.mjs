@@ -257,6 +257,34 @@ test('per-company granular permissions, custom editable rules, and GitHub 1-clic
   assert.match(ghUrl, /^https:\/\/github\.com\/CTanNH\/demo-repo\/new\/main\?filename=LICENSE&value=/);
 });
 
+test('9+ exclusions switch to front-multiplier chemical formula (no subscripts) with deterministic SPDX hash', () => {
+  const all40 = normalizeConfig({ selectedIds: COMPANIES.map((c) => c.id) });
+  const compact40 = buildCompactCode(all40);
+  assert.equal(compact40.isFormula, true);
+  assert.equal(compact40.code, '6A2B3C2DG2H2I5M3N2O2PR4S2TWXZ');
+  assert.equal(buildEquation(all40), 'MIT minus 6A2B3C2DG2H2I5M3N2O2PR4S2TWXZ');
+  const spdx40 = buildSpdxId(all40);
+  assert.match(spdx40, /^LicenseRef-MIT-minus-6A2B3C2DG2H2I5M3N2O2PR4S2TWXZ-[0-9a-f]{4}$/);
+  assert.ok(spdx40.length < 60, `SPDX should stay compact (got ${spdx40.length})`);
+
+  const license40 = generateLicense(all40);
+  assert.match(license40, /^MIT minus 6A2B3C2DG2H2I5M3N2O2PR4S2TWXZ License \(40 Excluded Entities\)/);
+  assert.equal(decodeSpdxToIds(license40).ban.length, 40);
+  assert.equal(decodeSpdxToIds(`SPDX-License-Identifier: ${spdx40}`), null);
+
+  // Two distinct 9-entity subsets with identical initial counts produce identical readable formula
+  // but distinct 4-hex SPDX hashes (zero SPDX registry collision)
+  const setA = normalizeConfig({
+    selectedIds: ['anthropic', 'apple', 'bytedance', 'cohere', 'deepseek', 'google', 'meta', 'microsoft', 'openai']
+  });
+  const setB = normalizeConfig({
+    selectedIds: ['alibaba', 'adobe', 'bytedance', 'cohere', 'deepseek', 'google', 'meta', 'microsoft', 'openai']
+  });
+  assert.equal(buildCompactCode(setA).code, '2ABCDG2MO');
+  assert.equal(buildCompactCode(setB).code, '2ABCDG2MO');
+  assert.notEqual(buildSpdxId(setA), buildSpdxId(setB));
+});
+
 test('CLI prints compact MIT minus AGMO license and robots.txt', () => {
   const out = execFileSync(
     process.execPath,
