@@ -31,23 +31,23 @@ test('empty selection outputs pure OSI MIT license', () => {
   assert.match(text, /Copyright \(c\) 2026 Ada Lovelace/);
   assert.doesNotMatch(text, /Excluded Party/);
   assert.equal(buildSpdxId(cfg), 'MIT');
-  assert.equal(buildEquation(cfg), 'MIT − ∅');
+  assert.equal(buildEquation(cfg), 'MIT (Pure)');
 });
 
-test('Anthropic + Google + Microsoft + OpenAI yields compact MIT − AGMO naming', () => {
+test('Anthropic + Google + Microsoft + OpenAI yields explicit MIT minus A-G-M-O naming', () => {
   const cfg = normalizeConfig({
     selectedIds: ['anthropic', 'google', 'microsoft', 'openai'],
     holder: 'Jane Doe',
     year: '2026'
   });
-  assert.equal(buildCompactCode(cfg).code, 'AGMO');
-  assert.equal(buildEquation(cfg), 'MIT − AGMO');
-  assert.equal(buildSpdxId(cfg), 'LicenseRef-MIT-minus-AGMO');
+  assert.equal(buildCompactCode(cfg).code, 'A-G-M-O');
+  assert.equal(buildEquation(cfg), 'MIT minus A-G-M-O');
+  assert.equal(buildSpdxId(cfg), 'LicenseRef-MIT-minus-A-G-M-O');
 
   const text = generateLicense(cfg);
   const flat = text.replace(/\s+/g, ' ');
-  assert.match(text, /^MIT − AGMO License \(MIT minus Anthropic, Google, Microsoft, OpenAI\)/);
-  assert.match(text, /SPDX-License-Identifier: LicenseRef-MIT-minus-AGMO/);
+  assert.match(text, /^MIT minus A-G-M-O License \(Anthropic, Google, Microsoft, OpenAI\)/);
+  assert.match(text, /SPDX-License-Identifier: LicenseRef-MIT-minus-A-G-M-O/);
   assert.match(flat, /project-specific funding, compute credits/);
   assert.match(flat, /No Pass-Through; Independent Users/);
   assert.match(flat, /Platform Hosting Carve-Out/);
@@ -68,32 +68,30 @@ test('Anthropic + Google + Microsoft + OpenAI yields compact MIT − AGMO naming
   const snippets = generatePackageSnippets(cfg);
   assert.match(snippets, /"license": "SEE LICENSE IN LICENSE"/);
   assert.match(snippets, /license-file = "LICENSE"/);
-  assert.match(snippets, /license = "LicenseRef-MIT-minus-AGMO"/);
+  assert.match(snippets, /license = "LicenseRef-MIT-minus-A-G-M-O"/);
   assert.match(snippets, /"tdm-reservation": 1/);
   assert.match(snippets, /X-Robots-Tag: noai, noimageai/);
   assert.match(snippets, /Notice to AI Coding Agents/);
   assert.match(generateAgentGuard({ ...cfg, strictTools: true }), /Strict Tool Ban/);
 
   const badge = generateBadge(cfg);
-  assert.match(badge.imgUrl, /MIT%20minus-AGMO-D91E36/);
+  assert.match(badge.imgUrl, /MIT%20minus-A--G--M--O-D91E36/);
 });
 
-test('repeated true initials compress cleanly like algebraic formulas (e.g. 4ACG2O)', () => {
-  // 4 A's (Anthropic, Apple, Amazon, Alibaba) + C (Cohere) + G (Google) + 2 O's (OpenAI, Oracle)
+test('repeated true initials compress cleanly like algebraic formulas (e.g. 4A-C-G-2O)', () => {
   const cfg = normalizeConfig({
     selectedIds: ['anthropic', 'apple', 'amazon', 'alibaba', 'cohere', 'google', 'openai', 'oracle']
   });
-  assert.equal(buildCompactCode(cfg).code, '4ACG2O');
-  assert.equal(buildEquation(cfg), 'MIT − 4ACG2O');
-  assert.equal(buildSpdxId(cfg), 'LicenseRef-MIT-minus-4ACG2O');
+  assert.equal(buildCompactCode(cfg).code, '4A-C-G-2O');
+  assert.equal(buildEquation(cfg), 'MIT minus 4A-C-G-2O');
+  assert.equal(buildSpdxId(cfg), 'LicenseRef-MIT-minus-4A-C-G-2O');
 
-  // Custom entity merges into the same initial count (DeepSeek + Databricks => 2D)
   const withCustom = normalizeConfig({
     selectedIds: ['deepseek', 'google'],
     customEntities: [{ name: 'Databricks', bots: [] }]
   });
-  assert.equal(buildCompactCode(withCustom).code, '2DG');
-  assert.equal(buildSpdxId(withCustom), 'LicenseRef-MIT-minus-2DG');
+  assert.equal(buildCompactCode(withCustom).code, '2D-G');
+  assert.equal(buildSpdxId(withCustom), 'LicenseRef-MIT-minus-2D-G');
 });
 
 test('multi-base licenses (Apache-2.0 and BSD-3) generate pure and excluded variants', () => {
@@ -101,7 +99,7 @@ test('multi-base licenses (Apache-2.0 and BSD-3) generate pure and excluded vari
   assert.match(pureApache, /SPDX-License-Identifier: Apache-2\.0/);
 
   const exclApache = normalizeConfig({ base: 'apache-2.0', selectedIds: ['anthropic', 'openai'] });
-  assert.equal(buildSpdxId(exclApache), 'LicenseRef-Apache-2.0-minus-AO');
+  assert.equal(buildSpdxId(exclApache), 'LicenseRef-Apache-2.0-minus-A-O');
   assert.match(generateLicense(exclApache).replace(/\s+/g, ' '), /royalty-free patent license/);
 
   const pureBsd = generateLicense({ base: 'bsd-3', selectedIds: [] });
@@ -118,7 +116,7 @@ test('famous blocs GAFAM and MAG7 are recognized automatically', () => {
   });
   assert.equal(buildCompactCode(gafam).code, 'GAFAM');
   assert.equal(buildSpdxId(gafam), 'LicenseRef-MIT-minus-GAFAM');
-  assert.match(generateLicense(gafam), /MIT − GAFAM License \(MIT minus Big Five Tech/);
+  assert.match(generateLicense(gafam), /MIT minus GAFAM License \(Big Five Tech/);
 
   const mag7 = normalizeConfig({
     selectedIds: ['apple', 'amazon', 'google', 'meta', 'microsoft', 'nvidia', 'xai']
@@ -130,11 +128,11 @@ test('famous blocs GAFAM and MAG7 are recognized automatically', () => {
 test('single entity exclusion uses true initial A for Anthropic and updated 2026 entities', () => {
   const cfg = normalizeConfig({ selectedIds: ['anthropic'] });
   assert.equal(buildSpdxId(cfg), 'LicenseRef-MIT-minus-A');
-  assert.equal(buildEquation(cfg), 'MIT − A');
+  assert.equal(buildEquation(cfg), 'MIT minus A');
 
   const oaiXai = normalizeConfig({ selectedIds: ['openai', 'xai'] });
   const text = generateLicense(oaiXai).replace(/\s+/g, ' ');
-  assert.equal(buildSpdxId(oaiXai), 'LicenseRef-MIT-minus-OX');
+  assert.equal(buildSpdxId(oaiXai), 'LicenseRef-MIT-minus-O-X');
   assert.match(text, /OpenAI Group PBC/);
   assert.match(text, /OpenAI OpCo, LLC/);
   assert.match(text, /SpaceX Super Intelligence LLC/);
@@ -145,9 +143,9 @@ test('ai-only scope uses unambiguous noAI identifier and MIT no-AI badge', () =>
     selectedIds: ['anthropic', 'google', 'microsoft', 'openai'],
     scope: 'ai-only'
   });
-  assert.equal(buildSpdxId(cfg), 'LicenseRef-MIT-noAI-AGMO');
+  assert.equal(buildSpdxId(cfg), 'LicenseRef-MIT-noAI-A-G-M-O');
   assert.match(generateLicense(cfg).replace(/\s+/g, ' '), /Standard non-AI software engineering/);
-  assert.match(generateBadge(cfg).imgUrl, /MIT%20no--AI-AGMO-D91E36/);
+  assert.match(generateBadge(cfg).imgUrl, /MIT%20no--AI-A--G--M--O-D91E36/);
 });
 
 test('Microsoft auto-enables GitHub Hosting Carve-Out unless explicitly disabled', () => {
@@ -188,7 +186,7 @@ test('custom entities, URL roundtrip, choice issue URL, and SPDX compliance', ()
     includeTdm: false
   };
   const cfg = normalizeConfig(raw);
-  assert.equal(buildSpdxId(cfg), 'LicenseRef-MIT-noAI-AO');
+  assert.equal(buildSpdxId(cfg), 'LicenseRef-MIT-noAI-A-O');
   assert.match(generateRobotsTxt(cfg), /User-agent: AdobeBot/);
 
   const url = buildShareUrl(cfg);
@@ -263,7 +261,7 @@ test('stats aggregator deduplicates voters, computes ban-rate tags, and auto-pro
   assert.equal(stats.entities.anthropic.count, 3);
   assert.equal(stats.entities.anthropic.percent, 100);
   assert.equal(stats.entities.oracle, undefined); // replaced by alice's newer vote!
-  assert.equal(stats.topCombos[0].code, '2AGMO');
+  assert.equal(stats.topCombos[0].code, '2A-G-M-O');
 
   // Adobe hit 3/3 unique voters -> AUTO-PROMOTED into communityEntities!
   assert.equal(newlyPromoted.length, 1);
@@ -289,7 +287,7 @@ test('stats aggregator deduplicates voters, computes ban-rate tags, and auto-pro
 });
 
 test('decodeSpdxToIds parses GitHub repo adoption SPDX headers accurately', () => {
-  assert.deepEqual(decodeSpdxToIds('SPDX-License-Identifier: LicenseRef-MIT-minus-AGMO'), {
+  assert.deepEqual(decodeSpdxToIds('SPDX-License-Identifier: LicenseRef-MIT-minus-A-G-M-O'), {
     scope: 'full',
     ban: ['anthropic', 'google', 'microsoft', 'openai']
   });
@@ -299,14 +297,14 @@ test('decodeSpdxToIds parses GitHub repo adoption SPDX headers accurately', () =
   });
 });
 
-test('CLI prints compact MIT − AGMO license and robots.txt', () => {
+test('CLI prints compact MIT minus A-G-M-O license and robots.txt', () => {
   const out = execFileSync(
     process.execPath,
     ['bin/mit-minus.mjs', '--preset', 'agmo', '--holder', 'Test User'],
     { encoding: 'utf8' }
   );
-  assert.match(out, /MIT − AGMO License/);
-  assert.match(out, /SPDX-License-Identifier: LicenseRef-MIT-minus-AGMO/);
+  assert.match(out, /MIT minus A-G-M-O License/);
+  assert.match(out, /SPDX-License-Identifier: LicenseRef-MIT-minus-A-G-M-O/);
   assert.match(out, /Copyright \(c\) \d{4} Test User/);
 
   const robotsOut = execFileSync(

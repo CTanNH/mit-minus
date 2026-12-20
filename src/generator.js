@@ -136,7 +136,7 @@ export function buildCompactCode(config, communityEntities = []) {
       return {
         code: 'ALL',
         spdxCode: 'ALL',
-        shortAlias: `${baseInfo.label} − ALL`,
+        shortAlias: `${baseInfo.label} minus ALL`,
         blocLabel: 'All Listed Entities',
         tokens: [{ text: 'ALL', ids: builtin.map((e) => e.id) }],
         legend: builtin.map((e) => ({ code: e.code, name: e.shortName || e.name }))
@@ -148,7 +148,7 @@ export function buildCompactCode(config, communityEntities = []) {
         return {
           code: bloc.code,
           spdxCode: bloc.code,
-          shortAlias: `${baseInfo.label} − ${bloc.code}`,
+          shortAlias: `${baseInfo.label} minus ${bloc.code}`,
           blocLabel: bloc.label,
           tokens: [{ text: bloc.code, ids: builtin.map((e) => e.id) }],
           legend: builtin.map((e) => ({ code: e.code, name: e.shortName || e.name }))
@@ -177,9 +177,13 @@ export function buildCompactCode(config, communityEntities = []) {
     };
   });
 
-  const code = tokens.map((t) => t.text).join('');
+  const code = tokens.map((t) => t.text).join('-');
   const spdxCode = code.replace(/[^A-Za-z0-9.-]+/g, '').toUpperCase();
-  const shortAlias = `${baseInfo.label} − ${code}`;
+  const shortAlias = `${baseInfo.label} minus ${code}`;
+
+  const orderedLegend = sortedLetters.flatMap((letter) =>
+    groups.get(letter).map((e) => ({ code: letter, name: e.shortName || e.name }))
+  );
 
   return {
     code,
@@ -187,7 +191,7 @@ export function buildCompactCode(config, communityEntities = []) {
     shortAlias,
     blocLabel: null,
     tokens,
-    legend: excluded.map((e) => ({ code: firstInitial(e.code || e.name), name: e.shortName || e.name }))
+    legend: orderedLegend
   };
 }
 
@@ -205,9 +209,9 @@ export function buildEquation(config, communityEntities = []) {
   const baseInfo = BASE_LICENSE_MAP.get(config.base) || BASE_LICENSE_MAP.get('mit');
   const { code } = buildCompactCode(config, communityEntities);
   if (!code) {
-    return `${baseInfo.label} − ∅`;
+    return `${baseInfo.label} (Pure)`;
   }
-  return `${baseInfo.label} − ${code}`;
+  return `${baseInfo.label} minus ${code}`;
 }
 
 export function buildSpokenName(config, communityEntities = []) {
@@ -382,7 +386,7 @@ export function generateLicense(rawConfig, communityEntities = []) {
   const baseInfo = BASE_LICENSE_MAP.get(config.base) || BASE_LICENSE_MAP.get('mit');
   const compact = buildCompactCode(config, communityEntities);
   const spdx = buildSpdxId(config, communityEntities);
-  const entityLegend = excluded.map((e) => `${e.code}=${e.shortName || e.name}`).join(', ');
+  const entityLegend = compact.legend.map((e) => `${e.code}=${e.name}`).join(', ');
   const legalList = excluded.flatMap((e) => e.legalEntities);
   const formattedLegalEntities = formatList(legalList);
 
@@ -454,8 +458,8 @@ export function generateLicense(rawConfig, communityEntities = []) {
     : '';
 
   const titleLine = compact.blocLabel
-    ? `${baseInfo.label} − ${compact.code} License (${baseInfo.label} minus ${compact.blocLabel})`
-    : `${baseInfo.label} − ${compact.code} License (${baseInfo.label} minus ${excluded.map((e) => e.shortName || e.name).join(', ')})`;
+    ? `${baseInfo.label} minus ${compact.code} License (${compact.blocLabel})`
+    : `${baseInfo.label} minus ${compact.code} License (${compact.legend.map((x) => x.name).join(', ')})`;
 
   const lines = [
     titleLine,

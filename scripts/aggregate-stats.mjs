@@ -406,7 +406,7 @@ export function decodeSpdxToIds(snippet, communityEntities = []) {
     };
   }
 
-  // Fallback: map unambiguous single-letter initials (e.g. CGMO -> C, G, M, O)
+  // Fallback: map unambiguous single-letter initials (e.g. A-G-M-O or 3A-2O)
   const byLetter = new Map();
   for (const e of list) {
     if (!byLetter.has(e.code)) byLetter.set(e.code, []);
@@ -415,7 +415,7 @@ export function decodeSpdxToIds(snippet, communityEntities = []) {
   const ids = [];
   const tokenRe = /(\d*)([A-Z])/g;
   let m;
-  while ((m = tokenRe.exec(rawCode)) !== null) {
+  while ((m = tokenRe.exec(rawCode.replace(/-/g, ''))) !== null) {
     const count = m[1] ? Number(m[1]) : 1;
     const candidates = byLetter.get(m[2]) || [];
     for (let i = 0; i < Math.min(count, candidates.length); i++) {

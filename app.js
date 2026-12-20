@@ -8,7 +8,6 @@ import {
   buildSpokenName,
   DEFAULT_SITE_URL,
   generateBadge,
-  generateCliCommand,
   generateLicense,
   generatePackageSnippets,
   generateRobotsTxt,
@@ -21,7 +20,7 @@ import { BRAND_VISUALS, FALLBACK_SVG } from './src/icons.js';
 const RAW_DATA_BASE =
   'https://raw.githubusercontent.com/CTanNH/mit-minus/main/data';
 
-// ---------- State (Neutral 0-selected Pure MIT by default!) ----------
+// ---------- Neutral Initial State (Pure MIT unless ?ban=... URL params exist) ----------
 
 const hasQueryParams = window.location.search.length > 1;
 const parsed = hasQueryParams ? parseShareParams(window.location.search) : {};
@@ -46,7 +45,8 @@ const state = {
   activeTab: 'license',
   searchQuery: '',
   communityEntities: [],
-  stats: null
+  stats: null,
+  lastStampKey: ''
 };
 
 // ---------- Elements ----------
@@ -55,15 +55,12 @@ const el = {
   ambientGlow: document.getElementById('ambient-glow'),
   btnRecordTop: document.getElementById('btn-record-top'),
   topStatsLabel: document.getElementById('top-stats-label'),
-  themeToggle: document.getElementById('theme-toggle'),
   heroBase: document.getElementById('hero-base'),
-  exceptWord: document.getElementById('except-word'),
-  exceptChips: document.getElementById('except-chips'),
-  formulaBadge: document.getElementById('formula-badge'),
-  fbBase: document.getElementById('fb-base'),
-  fbOp: document.getElementById('fb-op'),
-  fbLetters: document.getElementById('fb-letters'),
-  fbSpdx: document.getElementById('fb-spdx'),
+  heroMinus: document.getElementById('hero-minus'),
+  heroTerms: document.getElementById('hero-terms'),
+  spdxPill: document.getElementById('spdx-pill'),
+  spdxText: document.getElementById('spdx-text'),
+  heroSubrow: document.getElementById('hero-subrow'),
   presetsContainer: document.getElementById('presets-container'),
   companySearch: document.getElementById('company-search'),
   brandGrid: document.getElementById('brand-grid'),
@@ -76,7 +73,7 @@ const el = {
   togTdm: document.getElementById('tog-tdm'),
   togGh: document.getElementById('tog-gh'),
   togSearchBots: document.getElementById('tog-search-bots'),
-  tabs: document.querySelectorAll('.s-tab'),
+  tabs: document.querySelectorAll('.p-tab'),
   btnCopy: document.getElementById('btn-copy'),
   btnDownload: document.getElementById('btn-download'),
   btnCopyLink: document.getElementById('btn-copy-link'),
@@ -86,6 +83,11 @@ const el = {
   inputHolder: document.getElementById('input-holder'),
   panelCode: document.getElementById('panel-code'),
   panelBadge: document.getElementById('panel-badge'),
+  paperSheet: document.querySelector('.paper-sheet'),
+  rubberStamp: document.getElementById('rubber-stamp'),
+  stampTop: document.getElementById('stamp-top'),
+  stampMid: document.getElementById('stamp-mid'),
+  stampBot: document.getElementById('stamp-bot'),
   outputCode: document.getElementById('output-code'),
   ghMockOwner: document.getElementById('gh-mock-owner'),
   badgePreviewLink: document.getElementById('badge-preview-link'),
@@ -213,7 +215,7 @@ function syncUrl(config) {
 }
 
 function getBrandVisual(id) {
-  return BRAND_VISUALS[id] || { color: '#ff5266', svg: FALLBACK_SVG };
+  return BRAND_VISUALS[id] || { color: '#ff455b', svg: FALLBACK_SVG };
 }
 
 function applyPresetById(presetId) {
@@ -316,46 +318,91 @@ function updatePresetHighlight() {
   }
 }
 
-// ---------- Hero Statement + Hover-Linked Formula ----------
+// ---------- Billboard Hero Equation (Unmistakable "MIT minus A − G − M − O") ----------
 
-function renderStatement(config, excluded, compact, spdx) {
+function renderHero(config, excluded, compact, spdx) {
   const baseInfo = BASE_LICENSE_MAP.get(config.base) || BASE_LICENSE_MAP.get('mit');
   const isPure = excluded.length === 0;
 
   el.ambientGlow.classList.toggle('pure', isPure);
   el.heroBase.textContent = baseInfo.label;
-  el.fbBase.textContent = baseInfo.label;
 
-  el.exceptWord.classList.toggle('pure', isPure);
-  el.exceptWord.textContent = isPure ? 'NO EXCLUSIONS' : 'EXCEPT';
+  el.heroMinus.classList.toggle('pure', isPure);
+  el.heroMinus.textContent = isPure
+    ? 'PURE'
+    : config.scope === 'ai-only'
+      ? 'no-AI'
+      : 'minus';
 
-  el.exceptChips.innerHTML = '';
+  el.heroTerms.classList.toggle('pure', isPure);
+  el.heroTerms.innerHTML = '';
+
   if (isPure) {
-    const prompt = document.createElement('span');
-    prompt.className = 'empty-prompt';
-    prompt.innerHTML = '<span>Click any company below — or try</span>';
-    for (const quick of [
+    el.heroTerms.textContent = 'Free for everyone.';
+  } else {
+    const tokens = compact.tokens || [];
+    tokens.forEach((tok, idx) => {
+      if (idx > 0) {
+        const sep = document.createElement('span');
+        sep.className = 'eq-sep';
+        sep.textContent = '−';
+        el.heroTerms.appendChild(sep);
+      }
+      const span = document.createElement('span');
+      span.className = 'eq-tok';
+      if (tok.count && tok.count > 1) {
+        span.innerHTML = `<span class="eq-num">${tok.count}</span>${escapeHtml(tok.letter)}`;
+      } else {
+        span.textContent = tok.text;
+      }
+      if (tok.ids && tok.ids.length > 0) {
+        span.addEventListener('mouseenter', () => {
+          for (const id of tok.ids) highlightKey(id, true);
+        });
+        span.addEventListener('mouseleave', () => {
+          for (const id of tok.ids) highlightKey(id, false);
+        });
+      }
+      el.heroTerms.appendChild(span);
+    });
+  }
+
+  el.spdxText.textContent = spdx;
+  el.spdxPill.dataset.spdx = spdx;
+
+  // Sub-row: inviting quick-try pills when empty, removable brand chips when active
+  el.heroSubrow.innerHTML = '';
+  if (isPure) {
+    const hint = document.createElement('span');
+    hint.className = 'empty-hint';
+    hint.innerHTML = '<span>Press any key below to exclude a company — or try</span>';
+    for (const q of [
       { id: 'mitnc', label: 'MITNC' },
-      { id: 'agmo', label: 'AGMO' },
+      { id: 'agmo', label: 'A−G−M−O' },
       { id: 'gafam', label: 'GAFAM' }
     ]) {
       const b = document.createElement('button');
       b.type = 'button';
-      b.className = 'try-pill';
-      b.textContent = quick.label;
-      b.addEventListener('click', () => applyPresetById(quick.id));
-      prompt.appendChild(b);
+      b.className = 'try-chip';
+      b.textContent = q.label;
+      b.addEventListener('click', () => applyPresetById(q.id));
+      hint.appendChild(b);
     }
-    el.exceptChips.appendChild(prompt);
+    el.heroSubrow.appendChild(hint);
   } else {
-    const maxVisible = 6;
-    for (const item of excluded.slice(0, maxVisible)) {
+    const maxChips = 6;
+    const sortedExcluded = [...excluded].sort((a, b) => {
+      const ka = (a.code || a.name || '').toUpperCase();
+      const kb = (b.code || b.name || '').toUpperCase();
+      return ka.localeCompare(kb) || (a.shortName || a.name).localeCompare(b.shortName || b.name);
+    });
+    for (const item of sortedExcluded.slice(0, maxChips)) {
       const chip = document.createElement('button');
       chip.type = 'button';
-      chip.className = 'ex-chip';
-      chip.title = `Click to remove ${item.shortName || item.name}`;
+      chip.className = 'sub-chip';
+      chip.title = `Remove ${item.shortName || item.name}`;
       const vis = getBrandVisual(item.id);
-      chip.innerHTML = `${vis.svg}<span>${escapeHtml(item.shortName || item.name)}</span><span class="ex-chip-x">×</span>`;
+      chip.innerHTML = `${vis.svg}<span>${escapeHtml(item.shortName || item.name)}</span><span>×</span>`;
       chip.addEventListener('click', () => {
         if (item.isCustom) {
           state.customEntities = state.customEntities.filter(
@@ -369,75 +416,32 @@ function renderStatement(config, excluded, compact, spdx) {
         }
         renderAll();
       });
-      el.exceptChips.appendChild(chip);
+      el.heroSubrow.appendChild(chip);
     }
-    if (excluded.length > maxVisible) {
+    if (excluded.length > maxChips) {
       const more = document.createElement('span');
-      more.className = 'ex-chip ex-chip-more';
-      more.textContent = `+${excluded.length - maxVisible} more`;
-      el.exceptChips.appendChild(more);
+      more.className = 'sub-chip sub-more';
+      more.textContent = `+${excluded.length - maxChips} more`;
+      el.heroSubrow.appendChild(more);
     }
   }
-
-  el.fbOp.classList.toggle('pure', isPure);
-  el.fbOp.textContent = isPure ? '✓' : '−';
-  el.fbLetters.classList.toggle('pure', isPure);
-  el.fbLetters.innerHTML = '';
-
-  if (isPure) {
-    el.fbLetters.textContent = 'PURE';
-    el.fbSpdx.textContent = `Standard OSI ${baseInfo.spdxPure}`;
-  } else {
-    for (const tok of compact.tokens || []) {
-      const span = document.createElement('span');
-      span.className = 'fb-tok';
-      if (tok.count && tok.count > 1) {
-        span.innerHTML = `<span class="fb-num">${tok.count}</span>${escapeHtml(tok.letter)}`;
-      } else {
-        span.textContent = tok.text;
-      }
-      if (tok.ids && tok.ids.length > 0) {
-        span.addEventListener('mouseenter', () => {
-          for (const id of tok.ids) highlightTile(id, true);
-        });
-        span.addEventListener('mouseleave', () => {
-          for (const id of tok.ids) highlightTile(id, false);
-        });
-      }
-      el.fbLetters.appendChild(span);
-    }
-
-    const names = excluded.map((e) => e.shortName || e.name);
-    el.fbSpdx.textContent =
-      compact.blocLabel ||
-      (names.length <= 4 ? names.join(' · ') : `${names.slice(0, 3).join(' · ')} +${names.length - 3}`);
-  }
-  el.formulaBadge.dataset.spdx = spdx;
 }
 
-function highlightTile(companyId, on) {
+function highlightKey(companyId, on) {
   const tile = el.brandGrid.querySelector(`[data-company-id="${companyId}"]`);
   if (tile) tile.classList.toggle('linked-hover', on);
 }
 
-// ---------- Visual Brand Grid (Real Company Identity, Zero *Bot Clutter!) ----------
+// ---------- 3D Mechanical Keycap Deck ----------
 
-function renderBrandGrid() {
+function renderKeypad() {
   const { list } = getRegistry();
   const q = state.searchQuery.trim().toLowerCase();
   const entityStats = state.stats?.entities || {};
 
   const filtered = list.filter((c) => {
     if (!q) return true;
-    const hay = [
-      c.name,
-      c.shortName,
-      c.subtitle,
-      c.id,
-      c.code,
-      ...c.legalEntities,
-      ...c.products
-    ]
+    const hay = [c.name, c.shortName, c.subtitle, c.id, c.code, ...c.legalEntities]
       .join(' ')
       .toLowerCase();
     return hay.includes(q);
@@ -446,7 +450,7 @@ function renderBrandGrid() {
   el.brandGrid.innerHTML = '';
   if (filtered.length === 0) {
     const empty = document.createElement('div');
-    empty.className = 'b-empty';
+    empty.className = 'kc-empty';
     empty.textContent = `No match for "${state.searchQuery}" — press Enter below to exclude it`;
     el.brandGrid.appendChild(empty);
     return;
@@ -458,7 +462,7 @@ function renderBrandGrid() {
     const vis = getBrandVisual(company.id);
 
     const label = document.createElement('label');
-    label.className = `b-tile${banned ? ' banned' : ''}`;
+    label.className = `keycap${banned ? ' banned' : ''}`;
     label.dataset.companyId = company.id;
     label.style.setProperty('--brand', vis.color);
     label.title = company.legalEntities.join(', ');
@@ -475,35 +479,32 @@ function renderBrandGrid() {
       renderAll();
     });
 
-    const iconWrap = document.createElement('span');
-    iconWrap.className = 'b-icon';
-    iconWrap.innerHTML = vis.svg;
+    const icon = document.createElement('span');
+    icon.className = 'kc-icon';
+    icon.innerHTML = vis.svg;
 
-    const body = document.createElement('span');
-    body.className = 'b-body';
-
+    const text = document.createElement('span');
+    text.className = 'kc-text';
     const name = document.createElement('span');
-    name.className = 'b-name';
+    name.className = 'kc-name';
     name.textContent = company.shortName || company.name;
-
     const sub = document.createElement('span');
-    sub.className = 'b-sub';
+    sub.className = 'kc-sub';
     sub.textContent = company.subtitle || company.products[0] || '';
+    text.append(name, sub);
 
-    body.append(name, sub);
+    const letter = document.createElement('span');
+    letter.className = 'kc-letter';
+    letter.textContent = company.code;
 
-    const code = document.createElement('span');
-    code.className = 'b-code';
-    code.textContent = company.code;
-
-    label.append(input, iconWrap, body, code);
+    label.append(input, icon, text, letter);
 
     if (stat && stat.count > 0) {
       const pct = document.createElement('span');
-      pct.className = 'b-pct';
+      pct.className = 'kc-pct';
       pct.textContent = `${stat.percent}%`;
       const heat = document.createElement('span');
-      heat.className = 'b-heat';
+      heat.className = 'kc-heat';
       heat.style.width = `${Math.min(100, stat.percent)}%`;
       label.append(pct, heat);
     }
@@ -512,35 +513,56 @@ function renderBrandGrid() {
   }
 }
 
-// ---------- Sync Unified Control Dock ----------
+// ---------- Hardware Control Strip ----------
 
-function renderControlDock() {
-  for (const b of el.baseButtons) {
-    b.classList.toggle('active', b.dataset.base === state.base);
-  }
-  for (const b of el.modeButtons) {
-    b.classList.toggle('active', b.dataset.mode === state.legalMode);
-  }
-  for (const b of el.scopeButtons) {
-    b.classList.toggle('active', b.dataset.scope === state.scope);
-  }
+function renderControls() {
+  for (const b of el.baseButtons) b.classList.toggle('active', b.dataset.base === state.base);
+  for (const b of el.modeButtons) b.classList.toggle('active', b.dataset.mode === state.legalMode);
+  for (const b of el.scopeButtons) b.classList.toggle('active', b.dataset.scope === state.scope);
 
-  el.togStrict.classList.toggle('active-red', state.strictTools);
+  el.togStrict.classList.toggle('on-red', state.strictTools);
   el.togStrict.setAttribute('aria-pressed', String(state.strictTools));
 
-  el.togTdm.classList.toggle('active-ok', state.includeTdm);
+  el.togTdm.classList.toggle('on-green', state.includeTdm);
   el.togTdm.setAttribute('aria-pressed', String(state.includeTdm));
 
-  const msftSelected = state.selectedIds.has('microsoft');
-  el.togGh.classList.toggle('active-ok', state.githubCarveout);
-  el.togGh.classList.toggle('active-red', msftSelected && !state.githubCarveout);
+  const msft = state.selectedIds.has('microsoft');
+  el.togGh.classList.toggle('on-green', state.githubCarveout);
+  el.togGh.classList.toggle('on-red', msft && !state.githubCarveout);
   el.togGh.setAttribute('aria-pressed', String(state.githubCarveout));
 
-  el.togSearchBots.classList.toggle('active-red', state.blockSearchBots);
+  el.togSearchBots.classList.toggle('on-red', state.blockSearchBots);
   el.togSearchBots.setAttribute('aria-pressed', String(state.blockSearchBots));
 }
 
-// ---------- Render Live Highlighted Output ----------
+// ---------- Rubber Stamp & Ivory Contract Sheet ----------
+
+function renderRubberStamp(config, excluded, compact) {
+  const baseInfo = BASE_LICENSE_MAP.get(config.base) || BASE_LICENSE_MAP.get('mit');
+  const isPure = excluded.length === 0;
+  const showStamp = state.activeTab === 'license';
+  el.rubberStamp.hidden = !showStamp;
+  if (!showStamp) return;
+
+  el.rubberStamp.classList.toggle('stamp-osi', isPure);
+  if (isPure) {
+    el.stampTop.textContent = 'OSI APPROVED';
+    el.stampMid.textContent = `PURE ${baseInfo.label.toUpperCase()}`;
+    el.stampBot.textContent = 'OPEN SOURCE';
+  } else {
+    el.stampTop.textContent = config.scope === 'ai-only' ? 'NO AI TRAINING' : 'EXCLUDED';
+    el.stampMid.textContent = `MINUS ${compact.code}`;
+    el.stampBot.textContent = `${excluded.length} ${excluded.length === 1 ? 'ENTITY' : 'ENTITIES'}`;
+  }
+
+  const key = `${config.base}:${config.scope}:${compact.code}`;
+  if (state.lastStampKey && state.lastStampKey !== key) {
+    el.rubberStamp.classList.remove('slam');
+    void el.rubberStamp.offsetWidth;
+    el.rubberStamp.classList.add('slam');
+  }
+  state.lastStampKey = key;
+}
 
 function renderHighlightedLicense(text, excluded, spdx) {
   let html = escapeHtml(text);
@@ -578,8 +600,9 @@ function renderOutputs() {
   const shareUrl = buildShareUrl(config);
   const isPure = excluded.length === 0;
 
-  renderStatement(config, excluded, compact, spdx);
-  renderControlDock();
+  renderHero(config, excluded, compact, spdx);
+  renderControls();
+  renderRubberStamp(config, excluded, compact);
 
   const licenseText = generateLicense(config, state.communityEntities);
   const robotsText = generateRobotsTxt(config, state.communityEntities);
@@ -626,17 +649,18 @@ function renderOutputs() {
 
   el.osiIndicator.textContent = isPure ? 'OSI Open Source' : 'Source-Available';
   el.osiIndicator.classList.toggle('pure', isPure);
+  if (el.paperSheet) el.paperSheet.classList.toggle('pure', isPure);
 
   const spoken = buildSpokenName(config, state.communityEntities);
   const xText = isPure
     ? `${spoken}:`
-    : `${buildEquation(config, state.communityEntities)} — ${spoken}:`;
+    : `${buildEquation(config, state.communityEntities)}:`;
   el.shareXLink.href = `https://x.com/intent/tweet?text=${encodeURIComponent(xText)}&url=${encodeURIComponent(shareUrl)}`;
 
   syncUrl(config);
 }
 
-// ---------- Community Stats (Hidden when 0 votes — zero dead space!) ----------
+// ---------- Community Stats ----------
 
 function renderStatsStrip() {
   const stats = state.stats;
@@ -690,13 +714,13 @@ function renderStatsStrip() {
 }
 
 function renderAll() {
-  renderBrandGrid();
+  renderKeypad();
   updatePresetHighlight();
   renderOutputs();
   renderStatsStrip();
 }
 
-// ---------- Obsidian Share Card PNG ----------
+// ---------- Share Card Canvas ----------
 
 function drawStampCard() {
   const canvas = el.stampCanvas;
@@ -707,93 +731,112 @@ function drawStampCard() {
   const compact = buildCompactCode(config, state.communityEntities);
   const spdx = buildSpdxId(config, state.communityEntities);
 
-  ctx.fillStyle = '#09090B';
+  ctx.fillStyle = '#08080B';
   ctx.fillRect(0, 0, 1200, 630);
 
-  const grad = ctx.createRadialGradient(600, 0, 40, 600, 0, 680);
+  const grad = ctx.createRadialGradient(540, 0, 40, 540, 0, 680);
   grad.addColorStop(
     0,
-    excluded.length === 0 ? 'rgba(52, 211, 117, 0.22)' : 'rgba(217, 30, 54, 0.28)'
+    excluded.length === 0 ? 'rgba(22, 163, 74, 0.25)' : 'rgba(224, 30, 55, 0.34)'
   );
-  grad.addColorStop(1, 'rgba(9, 9, 11, 0)');
+  grad.addColorStop(1, 'rgba(8, 8, 11, 0)');
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, 1200, 630);
 
-  ctx.strokeStyle = 'rgba(255,255,255,0.12)';
-  ctx.lineWidth = 2;
-  ctx.strokeRect(32, 32, 1136, 566);
+  // Ivory Contract Card on right
+  ctx.fillStyle = '#FAF7F0';
+  ctx.fillRect(640, 68, 496, 494);
+  ctx.fillStyle = '#161513';
+  ctx.font = '700 20px "JetBrains Mono", monospace';
+  ctx.fillText(
+    excluded.length === 0 ? `${baseInfo.label} License` : `${baseInfo.label} minus ${compact.code}`,
+    676,
+    130
+  );
+  ctx.fillStyle = '#C9182E';
+  ctx.font = '600 15px "JetBrains Mono", monospace';
+  ctx.fillText(spdx, 676, 162);
 
-  ctx.fillStyle = '#F4F5F7';
-  ctx.font = '400 106px "Instrument Serif", Georgia, serif';
-  ctx.fillText(baseInfo.label, 76, 178);
-  const baseW = ctx.measureText(baseInfo.label).width;
+  // Abstract license lines
+  ctx.fillStyle = 'rgba(22, 21, 19, 0.14)';
+  for (let i = 0; i < 11; i++) {
+    const lw = i % 3 === 2 ? 280 : 410;
+    ctx.fillRect(676, 206 + i * 26, lw, 9);
+  }
 
-  ctx.fillStyle = '#B4B9C8';
-  ctx.font = '500 40px "Plus Jakarta Sans", sans-serif';
-  ctx.fillText('Free for everyone.', 76 + baseW + 28, 166);
+  // Red rubber stamp on paper
+  ctx.save();
+  ctx.translate(970, 380);
+  ctx.rotate((11 * Math.PI) / 180);
+  const stColor = excluded.length === 0 ? '#157347' : '#C9182E';
+  ctx.strokeStyle = stColor;
+  ctx.lineWidth = 4;
+  ctx.strokeRect(-125, -46, 250, 92);
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(-118, -39, 236, 78);
+  ctx.fillStyle = stColor;
+  ctx.textAlign = 'center';
+  ctx.font = '700 24px "JetBrains Mono", monospace';
+  ctx.fillText(excluded.length === 0 ? 'PURE OSI' : 'EXCLUDED', 0, -4);
+  ctx.font = '700 17px "JetBrains Mono", monospace';
+  ctx.fillText(excluded.length === 0 ? baseInfo.label : `MINUS ${compact.code}`, 0, 24);
+  ctx.restore();
 
-  const opText = excluded.length === 0 ? 'NO EXCLUSIONS' : 'EXCEPT';
-  ctx.font = '700 22px "JetBrains Mono", monospace';
-  const opW = ctx.measureText(opText).width + 44;
-  ctx.fillStyle = excluded.length === 0 ? '#15803D' : '#D91E36';
-  ctx.fillRect(76, 224, opW, 48);
+  // Left hero text
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#FAF7F0';
+  ctx.font = '400 116px "Instrument Serif", Georgia, serif';
+  ctx.fillText(baseInfo.label, 68, 194);
+
+  const badgeTxt = excluded.length === 0 ? 'PURE' : 'minus';
+  ctx.font = '700 28px "JetBrains Mono", monospace';
+  const bw = ctx.measureText(badgeTxt).width + 40;
+  ctx.fillStyle = excluded.length === 0 ? '#16A34A' : '#E01E37';
+  ctx.fillRect(68, 224, bw, 50);
   ctx.fillStyle = '#FFFFFF';
-  ctx.fillText(opText, 98, 256);
+  ctx.fillText(badgeTxt, 88, 259);
 
   if (compact.code) {
-    ctx.fillStyle = '#FF5266';
-    ctx.font = '700 68px "JetBrains Mono", monospace';
-    ctx.fillText(`\\ ${compact.code}`, 76 + opW + 24, 268);
+    ctx.fillStyle = '#FF455B';
+    ctx.font = '700 58px "JetBrains Mono", monospace';
+    ctx.fillText(compact.code.replace(/-/g, ' − '), 68, 354);
   }
 
-  let x = 76;
-  let y = 324;
-  ctx.font = '700 20px "JetBrains Mono", monospace';
-  for (const item of excluded.slice(0, 10)) {
+  let x = 68;
+  let y = 396;
+  ctx.font = '700 17px "JetBrains Mono", monospace';
+  for (const item of excluded.slice(0, 6)) {
     const label = `[${item.code}] ${item.shortName || item.name}`;
-    const boxW = ctx.measureText(label).width + 34;
-    if (x + boxW > 1120) {
-      x = 76;
-      y += 56;
-      if (y > 460) break;
+    const boxW = ctx.measureText(label).width + 26;
+    if (x + boxW > 600) {
+      x = 68;
+      y += 46;
     }
-    ctx.fillStyle = 'rgba(217, 30, 54, 0.16)';
-    ctx.fillRect(x, y, boxW, 44);
-    ctx.strokeStyle = 'rgba(255, 82, 102, 0.52)';
+    ctx.fillStyle = 'rgba(224, 30, 55, 0.18)';
+    ctx.fillRect(x, y, boxW, 36);
+    ctx.strokeStyle = 'rgba(255, 69, 91, 0.55)';
     ctx.lineWidth = 1.5;
-    ctx.strokeRect(x, y, boxW, 44);
-    ctx.fillStyle = '#F4F5F7';
-    ctx.fillText(label, x + 17, y + 29);
-    x += boxW + 12;
+    ctx.strokeRect(x, y, boxW, 36);
+    ctx.fillStyle = '#F5F5F7';
+    ctx.fillText(label, x + 13, y + 24);
+    x += boxW + 10;
   }
 
-  ctx.strokeStyle = 'rgba(255,255,255,0.12)';
-  ctx.beginPath();
-  ctx.moveTo(76, 524);
-  ctx.lineTo(1124, 524);
-  ctx.stroke();
-
-  ctx.fillStyle = '#B4B9C8';
+  ctx.fillStyle = '#B8BDC9';
   ctx.font = '600 18px "JetBrains Mono", monospace';
-  ctx.fillText('ctannh.github.io/mit-minus', 76, 562);
-
-  ctx.fillStyle = excluded.length === 0 ? '#34D375' : '#FF5266';
-  ctx.textAlign = 'right';
-  ctx.font = '700 18px "JetBrains Mono", monospace';
-  ctx.fillText(spdx, 1124, 562);
-  ctx.textAlign = 'left';
+  ctx.fillText('ctannh.github.io/mit-minus', 68, 560);
 }
 
 // ---------- Events ----------
 
-el.formulaBadge.addEventListener('click', () => {
-  const spdx = el.formulaBadge.dataset.spdx || buildSpdxId(currentConfig(), state.communityEntities);
+el.spdxPill.addEventListener('click', () => {
+  const spdx = el.spdxPill.dataset.spdx || buildSpdxId(currentConfig(), state.communityEntities);
   copyText(spdx, `Copied ${spdx}`);
 });
 
 el.companySearch.addEventListener('input', (e) => {
   state.searchQuery = e.target.value;
-  renderBrandGrid();
+  renderKeypad();
 });
 
 el.customForm.addEventListener('submit', (e) => {
@@ -925,7 +968,7 @@ el.btnDownloadPng.addEventListener('click', () => {
   const link = document.createElement('a');
   const compact = buildCompactCode(currentConfig(), state.communityEntities);
   link.download = compact.code
-    ? `${state.base}-no-${compact.code.toLowerCase()}.png`
+    ? `${state.base}-minus-${compact.code.toLowerCase()}.png`
     : `${state.base}-license.png`;
   link.href = el.stampCanvas.toDataURL('image/png');
   link.click();
@@ -940,18 +983,6 @@ el.btnCopyPng.addEventListener('click', async () => {
   } catch {
     showToast('Use Download PNG');
   }
-});
-
-const savedTheme = localStorage.getItem('mit-minus-theme-v3') || 'dark';
-document.documentElement.setAttribute('data-theme', savedTheme);
-el.themeToggle.textContent = savedTheme === 'dark' ? '☀' : '◐';
-
-el.themeToggle.addEventListener('click', () => {
-  const cur = document.documentElement.getAttribute('data-theme');
-  const next = cur === 'dark' ? 'light' : 'dark';
-  document.documentElement.setAttribute('data-theme', next);
-  el.themeToggle.textContent = next === 'dark' ? '☀' : '◐';
-  localStorage.setItem('mit-minus-theme-v3', next);
 });
 
 // ---------- Boot ----------

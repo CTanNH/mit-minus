@@ -364,31 +364,31 @@ export const PRESETS = [
   {
     id: 'mitnc',
     label: 'MITNC',
-    description: 'Anthropic only → MIT − A',
+    description: 'Anthropic only → MIT minus A',
     ids: ['anthropic']
   },
   {
     id: 'agmo',
     label: 'AGMO',
-    description: 'Anthropic, Google, Microsoft, OpenAI → MIT − AGMO',
+    description: 'Anthropic, Google, Microsoft, OpenAI → MIT minus A-G-M-O',
     ids: ['anthropic', 'google', 'microsoft', 'openai']
   },
   {
     id: 'gafam',
     label: 'GAFAM',
-    description: 'Google, Apple, Meta, Amazon, Microsoft → MIT \\ GAFAM',
+    description: 'Google, Apple, Meta, Amazon, Microsoft → MIT minus GAFAM',
     ids: ['google', 'apple', 'meta', 'amazon', 'microsoft']
   },
   {
     id: 'mag7',
     label: 'MAG7',
-    description: 'Apple, Amazon, Google, Meta, Microsoft, NVIDIA, xAI',
+    description: 'Apple, Amazon, Google, Meta, Microsoft, NVIDIA, xAI → MIT minus MAG7',
     ids: ['apple', 'amazon', 'google', 'meta', 'microsoft', 'nvidia', 'xai']
   },
   {
     id: 'bigai',
     label: 'All AI',
-    description: 'All 11 AI labs + Common Crawl',
+    description: 'All 11 AI labs + Common Crawl → MIT minus BIGAI',
     ids: [
       'anthropic',
       'openai',
@@ -407,13 +407,13 @@ export const PRESETS = [
   {
     id: 'oracle',
     label: 'Oracle',
-    description: 'Just Oracle → MIT \\ O',
+    description: 'Just Oracle → MIT minus O',
     ids: ['oracle']
   },
   {
     id: 'all',
     label: 'All',
-    description: 'Subtract every listed entity → MIT \\ ALL',
+    description: 'Subtract every listed entity → MIT minus ALL',
     ids: COMPANIES.map((c) => c.id)
   },
   {
