@@ -1,107 +1,97 @@
-<p align="center">
-  <a href="https://ctannh.github.io/mit-minus/">
-    <img src="./assets/og-card.svg" alt="MIT minus CGMO — The MIT License, minus the companies you check off." width="820" />
-  </a>
-</p>
+# MIT \ minus — `MITNC` for Any Company
 
-<p align="center">
-  <a href="https://ctannh.github.io/mit-minus/"><strong>Interactive Web Generator ↗</strong></a>
-  &nbsp;•&nbsp;
-  <a href="#naming--subtraction">Naming (CGMO / GAFAM / MAG7)</a>
-  &nbsp;•&nbsp;
-  <a href="#live-ban-statistics--auto-promotion">Live Stats &amp; Auto-Promotion</a>
-  &nbsp;•&nbsp;
-  <a href="#cli-usage">CLI</a>
-</p>
+[![Interactive Builder](https://img.shields.io/badge/Builder-ctannh.github.io%2Fmit--minus-ff334b?style=flat-square&labelColor=09090b)](https://ctannh.github.io/mit-minus/)
+[![Example: MIT minus CGMO](https://img.shields.io/badge/MIT%20minus-CGMO-ff334b?style=flat-square&labelColor=09090b)](https://ctannh.github.io/mit-minus/?ban=anthropic,google,microsoft,openai)
+[![License: MIT](https://img.shields.io/badge/Tool%20License-Pure%20MIT-16a34a?style=flat-square&labelColor=09090b)](./LICENSE)
 
-<p align="center">
-  <a href="https://ctannh.github.io/mit-minus/?ban=anthropic,google,microsoft,openai"><img src="https://img.shields.io/badge/MIT%20minus-CGMO-CE2424?style=flat-square&labelColor=141311" alt="License: MIT minus CGMO" /></a>
-  <a href="https://ctannh.github.io/mit-minus/?ban=google,apple,meta,amazon,microsoft"><img src="https://img.shields.io/badge/MIT%20minus-GAFAM-CE2424?style=flat-square&labelColor=141311" alt="License: MIT minus GAFAM" /></a>
-  <a href="./LICENSE"><img src="https://img.shields.io/badge/Tool%20License-Pure%20MIT-141311?style=flat-square" alt="Tool License: MIT" /></a>
-  <img src="https://img.shields.io/badge/Dependencies-0-1f6b43?style=flat-square" alt="Zero Dependencies" />
-</p>
+**Permissive MIT-style terms for everyone — except the companies you pick.**
+
+[`MITNC-1.0`](https://github.com/the-shop/mitnc) excluded **Anthropic, PBC**. **`mit-minus`** generalizes `MITNC-1.0` to **any combination of companies** (`C` Claude/Anthropic, `O` OpenAI, `G` Google, `M` Microsoft, `F` Meta, `X` xAI, `A` Apple, `Z` Amazon, `Q` Qwen/Alibaba, `D` DeepSeek, `I` Mistral, `R` Oracle, `L` Palantir, `W` Common Crawl, or any custom entity) — keeping all of MITNC's legal protections while fixing its single-lab limitation, adding an AI-training-only mode, generating exact `robots.txt` and package metadata, and tracking live community ban rankings.
+
+**[Open the Interactive License Builder → ctannh.github.io/mit-minus](https://ctannh.github.io/mit-minus/)**
 
 ---
 
-# MIT \ (`mit-minus`)
+## Why This Exists (Beyond Single-Target `MITNC-1.0`)
 
-**The MIT License, minus the companies you check off.**
+On December 18, 2026, [`the-shop/mitnc`](https://github.com/the-shop/mitnc) introduced `MITNC-1.0` after Anthropic tightened public AI research safeguards while keeping internal models uncapped.
 
-Inspired by [`the-shop/mitnc`](https://github.com/the-shop/mitnc), **MIT−** gives every major tech & AI company a single-letter periodic-table tile—so checking **C**laude, **G**oogle, **M**icrosoft, and **O**penAI mints **`MIT \ CGMO`** (`LicenseRef-MIT-NO-CGMO`), while checking the Big Five mints **`MIT \ GAFAM`**.
+In practice, public builders rarely want to block only one frontier lab while handing free training data to every other closed-weight lab, hyperscaler, or scraper. `mit-minus` preserves the complete legal structure of `MITNC-1.0` — flow-down, EU DSM Directive Art. 4(3) TDM opt-out, **No Pass-Through / Independent Users** (so independent devs can still use their own tools), and **30-day cure & severability** — and upgrades it with:
 
-### Try it live: **[ctannh.github.io/mit-minus](https://ctannh.github.io/mit-minus/)**
+- **Composable, non-redundant naming:** Single-letter tiles combine into short set-difference names (`MIT \ C` for MITNC, `MIT \ CGMO` for Claude + Google + Microsoft + OpenAI, `MIT \ GAFAM` for the Big Five, `MIT \ MAG7` for the Magnificent 7) with unambiguous plain-text SPDX IDs (`LicenseRef-MIT-NO-CGMO`, never a confusing bare hyphen).
+- **Two exclusion scopes:** **Full Entity Ban** (`LicenseRef-MIT-NO-*`, identical to MITNC) or **AI Training & Scraping Only** (`LicenseRef-MIT-NOAI-*`, allowing human engineers to compile and use your library while barring ML training, evaluation, and distillation).
+- **Automatic GitHub Hosting Carve-Out:** When Microsoft is excluded, `Section 2(d)` explicitly preserves GitHub's minimum Terms-of-Service hosting and display rights so your `LICENSE` does not contradict your own host.
+- **Up-to-date 2026 legal entities & split `robots.txt`:** Targets restructured corporate entities (`OpenAI Group PBC`, `OpenAI Foundation`, `SpaceX Super Intelligence LLC`, `Anthropic, PBC`, etc.) and separates model-training crawlers (`ClaudeBot`, `GPTBot`, `Google-Extended`, `meta-externalagent`, `Bytespider`, `CCBot`) from search/citation bots (`OAI-SearchBot`, `Claude-SearchBot`, `Perplexity-User`).
+- **Live community ban stats & auto-promotion:** [`scripts/aggregate-stats.mjs`](./scripts/aggregate-stats.mjs) tallies deduplicated choices (1 vote per GitHub user) plus public GitHub `LICENSE` adoption every 6 hours, displays live ban-rate `%` tags, and automatically promotes any custom company banned by **3+ unique users** into [`data/community-entities.json`](./data/community-entities.json).
 
 ---
 
-## Naming & Subtraction
+## How to Apply to Your Repo
 
-Why not a bare hyphen like `MIT-CGMO`? Because in license names (`Apache-2.0`, `MIT-0`), a plain hyphen reads like a variant or endorsement—people can misread `MIT-CGMO` as *"MIT for CGMO."* Instead, MIT− makes subtraction unmistakable at every layer without redundant prefixes:
+### 1. Generate `LICENSE` (and optional `robots.txt`)
 
-| Selected Companies | Set Notation | Plain-Text SPDX ID | README Badge |
-| :--- | :--- | :--- | :--- |
-| Claude / Anthropic | `MIT \ C` | `LicenseRef-MIT-NO-C` | `MIT minus \| C` |
-| Claude, Google, Microsoft, OpenAI | `MIT \ CGMO` | `LicenseRef-MIT-NO-CGMO` | `MIT minus \| CGMO` |
-| Claude, Google, Microsoft, OpenAI *(AI training only)* | `MIT \ CGMO` | `LicenseRef-MIT-NOAI-CGMO` | `MIT no-AI \| CGMO` |
-| Google, Apple, Meta (Facebook), Amazon, Microsoft | `MIT \ GAFAM` | `LicenseRef-MIT-NO-GAFAM` | `MIT minus \| GAFAM` |
-| Apple, Amazon, Google, Meta, Microsoft, NVIDIA, xAI | `MIT \ MAG7` | `LicenseRef-MIT-NO-MAG7` | `MIT minus \| MAG7` |
-| Everything unchecked | `MIT \ ∅` | `MIT` | `License \| MIT` |
+Use the [web builder](https://ctannh.github.io/mit-minus/) or run the zero-dependency CLI directly (Node 18+):
 
-### Periodic-Table Letter Codes
+```bash
+# MITNC-compatible (Claude / Anthropic only -> LicenseRef-MIT-NO-C)
+npx github:CTanNH/mit-minus --preset mitnc --holder "YOUR NAME" --write
 
-| Code | Entity | Code | Entity | Code | Entity |
-| :---: | :--- | :---: | :--- | :---: | :--- |
-| **`C`** | Claude / Anthropic (`anthropic`) | **`A`** | Apple (`apple`) | **`D`** | DeepSeek (`deepseek`) |
-| **`G`** | Google / DeepMind (`google`) | **`Z`** | Amazon / AWS (`amazon`) | **`B`** | ByteDance (`bytedance`) |
-| **`M`** | Microsoft (`microsoft`) | **`N`** | NVIDIA (`nvidia`) | **`P`** | Perplexity (`perplexity`) |
-| **`O`** | OpenAI (`openai`) | **`I`** | Mistral AI (`mistral`) | **`H`** | Cohere (`cohere`) |
-| **`F`** | Meta / Facebook (`meta`) | **`R`** | Oracle (`oracle`) | **`L`** | Palantir (`palantir`) |
-| **`X`** | xAI / SpaceXSI (`xai`) | **`W`** | Common Crawl (`commoncrawl`) | **`+`** | Unlimited custom + auto-promoted |
+# Big 4 AI (Claude, Google, Microsoft, OpenAI -> LicenseRef-MIT-NO-CGMO) + robots.txt
+npx github:CTanNH/mit-minus --preset cgmo --holder "YOUR NAME" --robots --write
+
+# Big Five (GAFAM) with AI-Training-Only scope (LicenseRef-MIT-NOAI-GAFAM)
+npx github:CTanNH/mit-minus --preset gafam --scope ai-only --holder "YOUR NAME" --write
+
+# Add any custom company and crawler token
+npx github:CTanNH/mit-minus --ban anthropic,openai --custom "Acme AI, Inc.|AcmeBot" --robots --write
+```
+
+### 2. Update Package Metadata
+
+Use the generated custom SPDX identifier (e.g. `LicenseRef-MIT-NO-CGMO` — never put bare `MIT-NO-CGMO` in strict SPDX fields):
+
+- **`package.json` (npm / Node / TypeScript):**
+  ```json
+  "license": "SEE LICENSE IN LICENSE"
+  ```
+- **`Cargo.toml` (Rust):**
+  ```toml
+  license-file = "LICENSE"
+  ```
+  *(Remove any `license = "..."` key — Cargo treats `license` and `license-file` as mutually exclusive.)*
+- **`pyproject.toml` (Python, PEP 639):**
+  ```toml
+  license = "LicenseRef-MIT-NO-CGMO"
+  license-files = ["LICENSE"]
+  ```
+
+### 3. Add a README Badge (Optional)
+
+```markdown
+[![License: MIT minus CGMO](https://img.shields.io/badge/MIT%20minus-CGMO-ff334b?style=flat-square&labelColor=09090b)](https://ctannh.github.io/mit-minus/?ban=anthropic,google,microsoft,openai)
+```
 
 ---
 
 ## Live Ban Statistics & Auto-Promotion
 
-This repository ships an automated choice-checking, statistics, and entity-promotion program ([`scripts/aggregate-stats.mjs`](./scripts/aggregate-stats.mjs)) powered by GitHub Actions ([`.github/workflows/update-stats.yml`](./.github/workflows/update-stats.yml)):
+Click **Record ban** in the web builder to open a pre-filled `ban-choice` issue. [`.github/workflows/update-stats.yml`](./.github/workflows/update-stats.yml) automatically:
 
-1. **Records real community choices (Sybil-resistant):** Clicking **Record My Choice to Stats** opens a 1-click pre-filled GitHub Issue (`ban-choice`). The workflow deduplicates votes per GitHub account (1 vote per user; latest submission updates your vote), recalculates [`data/stats.json`](./data/stats.json), and closes the issue automatically.
-2. **Scans live GitHub repo adoption:** Every 6 hours, the program also scans public GitHub `LICENSE` files carrying `LicenseRef-MIT-NO-*` so real-world repository usage feeds directly into the ban-rate tags shown on every card (e.g., `#1 · 84% ban`).
-3. **Auto-promotes popular custom companies:** Whenever users subtract a custom company (folding suffix/case variations like `"Adobe Inc."` and `"adobe"` together), it appears in the **Rising Custom Bans** queue. Once **3 unique GitHub users** ban the same custom entity, `scripts/aggregate-stats.mjs` automatically assigns it a clean code and promotes it into [`data/community-entities.json`](./data/community-entities.json)—turning it into a permanent checkbox across the web UI and CLI automatically!
-4. **Optional zero-click Cloudflare Worker:** Want silent anonymous telemetry without GitHub sign-in? Deploy [`worker/telemetry-worker.js`](./worker/telemetry-worker.js) on Cloudflare Workers + KV (free tier).
+1. Deduplicates votes by GitHub account (latest choice replaces previous vote).
+2. Scans public GitHub repositories adopting `LicenseRef-MIT-NO-*` every 6 hours.
+3. Updates [`data/stats.json`](./data/stats.json) and closes the issue cleanly.
+4. Clusters spelling/suffix variants of custom companies (`"Adobe Inc."` = `"adobe"`) and auto-promotes any custom entity reaching **3 unique voters** into [`data/community-entities.json`](./data/community-entities.json).
 
----
-
-## CLI Usage
-
-No installation required (Node 18+):
-
-```bash
-# Mint MIT \ CGMO (Claude, Google, Microsoft, OpenAI) + matching robots.txt
-npx github:CTanNH/mit-minus --preset cgmo --holder "Your Name" --robots --write
-
-# Mint MIT \ GAFAM (the Big Five) with AI-Training-Only scope (LicenseRef-MIT-NOAI-GAFAM)
-npx github:CTanNH/mit-minus --preset gafam --scope ai-only --holder "Your Name" --write
-
-# Subtract a custom entity + bot token
-npx github:CTanNH/mit-minus --ban anthropic,openai --custom "Acme AI, Inc.|AcmeBot" --robots --write
-
-# List all letter codes, famous blocs, and community-promoted entities
-npx github:CTanNH/mit-minus --list
-```
+Want zero-click anonymous stats without GitHub login? An optional free-tier Cloudflare Worker is included in [`worker/telemetry-worker.js`](./worker/telemetry-worker.js).
 
 ---
 
-## Honest Fine Print
+## Important Notes
 
-1. **Not OSI Open Source:** Excluding named companies violates Sections 5 & 6 of the [Open Source Definition](https://opensource.org/osd). Uncheck everything (`∅`) to emit the standard OSI MIT License.
-2. **Not Legal Advice (IANAL):** Community protest & EU Directive 2019/790 Art. 4(3) TDM opt-out generator, not attorney-drafted counsel.
-3. **GitHub / Microsoft Carve-Out:** Checking Microsoft automatically enables a Platform Hosting Carve-Out so hosting a public repo on GitHub does not contradict GitHub's Terms of Service.
-4. **Tool Licensed Pure MIT:** The generator, CLI, and stats engine themselves are licensed under the standard OSI [MIT License](./LICENSE).
+- **Source-available, not OSI Open Source or FSF Free Software:** Excluding named entities violates [Open Source Definition §5](https://opensource.org/osd). GitHub displays generated licenses as `Other`. Clear all selections (`∅`) if you want pure OSI MIT.
+- **Third-party & upstream code:** Only apply generated licenses to work where you hold copyright or permission to relicense. Never strip upstream MIT, Apache-2.0, BSD, or GPL notices from dependencies or forks.
+- **Not legal advice:** Provided as-is without legal representation. Consult qualified counsel for formal legal advice in your jurisdiction.
 
----
+## License
 
-## Local Development & Tests
-
-```bash
-npm test
-node scripts/aggregate-stats.mjs --help
-```
+This generator, CLI, and stats engine are themselves licensed under the standard OSI [**MIT License**](./LICENSE).

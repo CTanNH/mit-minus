@@ -11,6 +11,7 @@ import {
   generateBadge,
   generateCliCommand,
   generateLicense,
+  generatePackageSnippets,
   generateRobotsTxt,
   normalizeConfig,
   parseShareParams
@@ -45,7 +46,14 @@ test('Claude + Google + Microsoft + OpenAI yields compact non-redundant CGMO nam
   const text = generateLicense(cfg);
   assert.match(text, /^MIT \\ CGMO License \(MIT minus Anthropic, Google, Microsoft, OpenAI\)/);
   assert.match(text, /SPDX-License-Identifier: LicenseRef-MIT-NO-CGMO/);
-  assert.match(text, /PLATFORM HOSTING CARVE-OUT/);
+  assert.match(text, /No Pass-Through; Independent Users/);
+  assert.match(text, /Platform Hosting Carve-Out/);
+  assert.match(text, /Termination and Severability/);
+
+  const snippets = generatePackageSnippets(cfg);
+  assert.match(snippets, /"license": "SEE LICENSE IN LICENSE"/);
+  assert.match(snippets, /license-file = "LICENSE"/);
+  assert.match(snippets, /license = "LicenseRef-MIT-NO-CGMO"/);
 
   const badge = generateBadge(cfg);
   assert.match(badge.imgUrl, /MIT%20minus-CGMO-CE2424/);
@@ -72,7 +80,7 @@ test('single entity exclusion uses compact C and updated 2026 entities', () => {
   assert.equal(buildEquation(cfg), 'MIT \\ C');
 
   const oaiXai = normalizeConfig({ selectedIds: ['openai', 'xai'] });
-  const text = generateLicense(oaiXai);
+  const text = generateLicense(oaiXai).replace(/\s+/g, ' ');
   assert.equal(buildSpdxId(oaiXai), 'LicenseRef-MIT-NO-OX');
   assert.match(text, /OpenAI Group PBC/);
   assert.match(text, /SpaceX Super Intelligence LLC/);
@@ -84,18 +92,18 @@ test('ai-only scope uses unambiguous NOAI identifier and MIT no-AI badge', () =>
     scope: 'ai-only'
   });
   assert.equal(buildSpdxId(cfg), 'LicenseRef-MIT-NOAI-CGMO');
-  assert.match(generateLicense(cfg), /Standard non-AI software engineering/);
+  assert.match(generateLicense(cfg).replace(/\s+/g, ' '), /Standard non-AI software engineering/);
   assert.match(generateBadge(cfg).imgUrl, /MIT%20no--AI-CGMO-CE2424/);
 });
 
 test('Microsoft auto-enables GitHub Hosting Carve-Out unless explicitly disabled', () => {
   const autoCfg = normalizeConfig({ selectedIds: ['microsoft'] });
   assert.equal(autoCfg.githubCarveout, true);
-  assert.match(generateLicense(autoCfg), /PLATFORM HOSTING CARVE-OUT/);
+  assert.match(generateLicense(autoCfg), /Platform Hosting Carve-Out/);
 
   const disabledCfg = normalizeConfig({ selectedIds: ['microsoft'], githubCarveout: false });
   assert.equal(disabledCfg.githubCarveout, false);
-  assert.doesNotMatch(generateLicense(disabledCfg), /PLATFORM HOSTING CARVE-OUT/);
+  assert.doesNotMatch(generateLicense(disabledCfg), /Platform Hosting Carve-Out/);
 });
 
 test('robots.txt respects split strategy for search/retrieval bots', () => {

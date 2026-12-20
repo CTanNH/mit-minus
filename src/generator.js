@@ -426,15 +426,20 @@ export function generateLicense(rawConfig, communityEntities = []) {
       ? 'Any purported license or sublicense authorizing an Excluded Party to perform an Excluded Use is void.'
       : 'Any purported license or sublicense to an Excluded Party is void.';
 
+  const section2Title =
+    config.scope === 'ai-only'
+      ? '2. AI TRAINING & SCRAPING EXCLUSION AND RESERVATION OF RIGHTS.'
+      : '2. EXCLUSION AND RESERVATION OF RIGHTS.';
+
   const section2Intro =
     config.scope === 'ai-only'
-      ? `2. AI TRAINING & SCRAPING EXCLUSION AND RESERVATION OF RIGHTS. This Section 2 is a limitation on the scope of the license grant and an express reservation of rights against Excluded Parties with respect to all Excluded Uses.${tdmClause} No license, permission, or right of any kind under copyright, patent, database right, or otherwise is granted to any Excluded Party for any Excluded Use.`
-      : `2. EXCLUDED PARTY RESTRICTION AND RESERVATION OF RIGHTS. This Section 2 is a limitation on the scope of the license grant and an express reservation of all rights against Excluded Parties.${tdmClause} No license, permission, or right of any kind under copyright, patent, database right, or otherwise is granted to any Excluded Party.`;
+      ? `This Section 2 is a limitation on the scope of the license grant and an express reservation of rights against Excluded Parties with respect to all Excluded Uses.${tdmClause} No license, permission, or right of any kind under copyright, patent, database right, or otherwise is granted to any Excluded Party for any Excluded Use.`
+      : `This Section 2 is a limitation on the scope of the license grant and an express reservation of all rights against Excluded Parties.${tdmClause} No license, permission, or right of any kind under copyright, patent, database right, or otherwise is granted to any Excluded Party.`;
 
   const excludedUsesSentence =
     config.scope === 'ai-only'
-      ? `(b) "Excluded Uses" means accessing, crawling, scraping, indexing, caching, storing, retaining, copying, training on, pretraining on, post-training on, fine-tuning on, reinforcement learning from, distilling from, evaluating on, benchmarking on, retrieval-augmenting from, or generating synthetic datasets from the Work in connection with any machine learning, artificial intelligence, foundation model, or automated code-generation system, for any purpose whatsoever (including safety, alignment, capabilities research, evaluation, or commercial product development). Standard non-AI software engineering, compilation, execution, and human inspection outside of the foregoing uses remain permitted.`
-      : `(b) "Excluded Uses" include, without limitation, accessing, copying, using, modifying, distributing, crawling, scraping, indexing, caching, storing, retaining, training on, pretraining on, post-training on, fine-tuning on, distilling from, evaluating on, benchmarking on, or generating synthetic data from the Work, for any purpose whatsoever (including research, safety, alignment, evaluation, internal tooling, or product development).`;
+      ? `All rights are reserved against any Excluded Party with respect to accessing, crawling, scraping, indexing, ingesting, caching, storing, retaining, copying, training on, pretraining on, post-training on, fine-tuning on, reinforcing on, distilling from, evaluating on, benchmarking on, retrieval-augmenting from, or generating synthetic data from the Work — in whole or in part, whether source code, research, prose, documentation, benchmarks, datasets, weights, prompts, or configurations — in connection with any machine learning, artificial intelligence, foundation model, or automated code-generation system, for any purpose whatsoever (including model training, algorithmic or compute-multiplier research, safety or alignment evaluation, or commercial products). Standard non-AI software engineering, compilation, execution, and human inspection outside of the foregoing uses remain permitted.`
+      : `All rights are reserved against any Excluded Party with respect to accessing, copying, crawling, scraping, indexing, ingesting, training on, pretraining on, post-training on, fine-tuning on, reinforcing on, distilling from, evaluating on, benchmarking on, generating synthetic data from, modifying, distributing, or otherwise using the Work — in whole or in part, whether source code, research, prose, documentation, benchmarks, datasets, weights, prompts, configurations, or any other material — for any purpose whatsoever, including model training, algorithmic or compute-multiplier research, safety or alignment evaluation, commercial products, or internal research.`;
 
   const titleLine = compact.blocLabel
     ? `MIT \\ ${compact.code} License (MIT minus ${compact.blocLabel})`
@@ -445,37 +450,81 @@ export function generateLicense(rawConfig, communityEntities = []) {
     `SPDX-License-Identifier: ${spdx}`,
     `Subtracted Entities: ${entityLegend}`,
     `Exclusion Scope: ${scopeLabel}`,
-    `Status: Source-Available / Custom Conditional License (NOT OSI Open Source)`,
     `Generator: ${DEFAULT_SITE_URL}`,
     '',
     `Copyright (c) ${config.year} ${config.holder}`,
     '',
-    grantParagraph,
+    wrapBlock(grantParagraph, 72, ''),
     '',
-    '1. NOTICE AND FLOW-DOWN. The above copyright notice, this permission notice, and Section 2 (EXCLUSION AND RESERVATION OF RIGHTS) shall be included in all copies or substantial portions of the Work. Any redistribution, sublicense, or derivative work (including trained weights, adapters, datasets, or benchmarks derived from the Work) must remain subject to Section 2. ' +
-      flowDownVoidSentence,
+    '1. NOTICE AND FLOW-DOWN.',
+    wrapBlock(
+      `The above copyright notice, this permission notice, and Section 2 (EXCLUSION AND RESERVATION OF RIGHTS) shall be included in all copies or substantial portions of the Work. Any redistribution, sublicense, or derivative work (including trained weights, adapters, datasets, or benchmarks derived from the Work) must remain subject to Section 2. ${flowDownVoidSentence}`,
+      72,
+      '   '
+    ),
     '',
-    section2Intro,
+    section2Title,
+    wrapBlock(section2Intro, 72, '   '),
     '',
-    '(a) "Excluded Party" means:',
-    `(i) ${formattedLegalEntities}, their respective successors and assigns, and any entity that controls, is controlled by, or is under common control with any of them ("Affiliate", where "control" means direct or indirect ownership of more than 50% of voting interests or the power to direct management or policies);`,
-    '(ii) any officer, director, employee, contractor, or agent when acting for, on behalf of, or at the direction of any listed entity or its Affiliates;',
-    `(iii) any crawler, scraper, automated system, training pipeline, post-training pipeline, fine-tuning pipeline, reinforcement learning framework, distillation framework, evaluation harness, model, or product operated by or for the benefit of any listed entity or its Affiliates${systemRefClause}; and`,
-    '(iv) any third party acting on behalf of, under contract with, or in coordination with any of the foregoing for the purpose of circumventing these restrictions.',
+    '   (a) "Excluded Party" means:',
+    wrapBlock(
+      `(i)   ${formattedLegalEntities}, their respective successors and assigns, and any entity that controls, is controlled by, or is under common control with any of them ("Affiliate", where "control" means direct or indirect ownership of more than 50% of voting interests or the power to direct management or policies);`,
+      72,
+      '       ',
+      '             '
+    ),
+    wrapBlock(
+      '(ii)  any officer, director, employee, contractor, or agent when acting for, on behalf of, or at the direction of any listed entity or its Affiliates; and',
+      72,
+      '       ',
+      '             '
+    ),
+    wrapBlock(
+      `(iii) any crawler, scraper, training pipeline, evaluation harness, model, product, service, or automated system owned, operated, or controlled by any listed entity or its Affiliates${systemRefClause} to the extent operating for the benefit of any listed entity or its Affiliates.`,
+      72,
+      '       ',
+      '             '
+    ),
     '',
-    excludedUsesSentence
+    wrapBlock(`(b) Excluded Uses. ${excludedUsesSentence}`, 72, '   ', '       '),
+    '',
+    wrapBlock(
+      `(c) No Pass-Through; Independent Users. No licensee may sublicense, transfer, sell, or knowingly provide the Work (or any derivative work, dataset, or weights derived from it) to an Excluded Party${config.scope === 'ai-only' ? ' for any Excluded Use' : ''}. Merely hosting or publishing the Work on a public repository or website does not breach this section. Nothing in Section 2 restricts independent third-party licensees from using the Work with their own chosen tools or services for their own independent purposes; however, such use grants no license or right of any kind to any Excluded Party to retain, train on, evaluate on, distill from, or otherwise use the Work.`,
+      72,
+      '   ',
+      '       '
+    )
   ];
 
+  let nextLetter = 'd';
   if (config.githubCarveout) {
     lines.push(
       '',
-      '(c) PLATFORM HOSTING CARVE-OUT. Nothing in this Section 2 revokes or conflicts with the minimum hosting, display, indexing, and forking rights strictly required by the Terms of Service of a public source-code hosting platform (such as GitHub, Inc.) solely to host, serve, and render this repository as configured by the copyright holder. For the avoidance of doubt, this carve-out does not grant any right to train, fine-tune, evaluate, or distill AI or machine learning models on the Work.'
+      wrapBlock(
+        `(${nextLetter}) Platform Hosting Carve-Out. Nothing in this Section 2 revokes or conflicts with the minimum hosting, display, indexing, and forking rights strictly required by the Terms of Service of a public source-code hosting platform (such as GitHub, Inc.) solely to host, serve, and render this repository as configured by the copyright holder. For the avoidance of doubt, this carve-out grants no right to train, fine-tune, evaluate, or distill AI or machine learning models on the Work.`,
+        72,
+        '   ',
+        '       '
+      )
     );
+    nextLetter = 'e';
   }
 
   lines.push(
     '',
-    'THE WORK IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE WORK OR THE USE OR OTHER DEALINGS IN THE WORK.'
+    wrapBlock(
+      `(${nextLetter}) Termination and Severability. Any violation of Section 2 automatically terminates the breaching party's rights under this license without affecting the rights of compliant downstream recipients. A non-Excluded licensee who cures an unintentional breach within 30 days of written notice has its rights reinstated. If any part of Section 2 is held unenforceable, no license or right is granted to any Excluded Party to the maximum extent permitted by law, and all remaining provisions remain in full effect.`,
+      72,
+      '   ',
+      '       '
+    ),
+    '',
+    '3. DISCLAIMER.',
+    wrapBlock(
+      'THE WORK IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE WORK OR THE USE OR OTHER DEALINGS IN THE WORK.',
+      72,
+      '   '
+    )
   );
 
   return lines.join('\n');
@@ -663,6 +712,48 @@ export function buildChoiceIssueUrl(rawConfig, communityEntities = []) {
     body
   });
   return `${REPO_URL}/issues/new?${params.toString()}`;
+}
+
+/**
+ * Generate ready-to-paste package metadata snippets (package.json, Cargo.toml,
+ * pyproject.toml PEP 639) matching the live SPDX identifier.
+ */
+export function generatePackageSnippets(rawConfig, communityEntities = []) {
+  const config = normalizeConfig(rawConfig, communityEntities);
+  const spdx = buildSpdxId(config, communityEntities);
+  const isPure = spdx === 'MIT';
+
+  return [
+    '# 1. Drop LICENSE (+ optional robots.txt) into your repo via CLI:',
+    generateCliCommand(config, communityEntities),
+    '',
+    '# 2. package.json (Node / TypeScript):',
+    isPure ? '"license": "MIT"' : '"license": "SEE LICENSE IN LICENSE"',
+    '',
+    '# 3. Cargo.toml (Rust — remove any existing `license = ...` key):',
+    isPure ? 'license = "MIT"' : 'license-file = "LICENSE"',
+    '',
+    '# 4. pyproject.toml (Python, PEP 639):',
+    `license = "${spdx}"`,
+    'license-files = ["LICENSE"]'
+  ].join('\n');
+}
+
+function wrapBlock(text, width = 72, firstIndent = '', restIndent = firstIndent) {
+  const words = text.trim().split(/\s+/);
+  const out = [];
+  let line = firstIndent;
+  for (const w of words) {
+    const isLineStart = line === firstIndent || line === restIndent;
+    if (!isLineStart && line.length + 1 + w.length > width) {
+      out.push(line);
+      line = restIndent + w;
+    } else {
+      line += (isLineStart ? '' : ' ') + w;
+    }
+  }
+  if (line.trim()) out.push(line);
+  return out.join('\n');
 }
 
 function formatList(items) {

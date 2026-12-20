@@ -246,7 +246,7 @@ export const COMPANIES = [
     shortName: 'Oracle',
     category: 'classics',
     legalEntities: ['Oracle Corporation'],
-    products: ['Oracle Cloud Infrastructure', 'OCI Generative AI'],
+    products: ['Oracle Cloud', 'OCI Generative AI'],
     trainingBots: [],
     searchBots: [],
     tagline: 'Because developers never forget.',
