@@ -363,13 +363,34 @@ function toggleCompany(id) {
 function applyPresetById(presetId) {
   const preset = PRESETS.find((p) => p.id === presetId);
   if (!preset) return;
-  state.selectedIds = new Set(preset.ids);
-  state.entityRules = {};
-  if (preset.ids.length === 0) state.customEntities = [];
+  if (preset.ids.length === 0) {
+    state.selectedIds = new Set();
+    state.entityRules = {};
+    state.customEntities = [];
+    if (!state.githubCarveoutTouched) state.githubCarveout = false;
+    playClick(false);
+    closeRulePopover();
+    renderAll();
+    return;
+  }
+
+  // Additive toggle: if any member is not excluded yet, add the preset on top of current selection
+  // (so clicking "Big 4 AI" then "MAG7" excludes BOTH); if all members are already excluded, toggle them off.
+  const allIncluded = preset.ids.every((id) => state.selectedIds.has(id));
+  if (allIncluded) {
+    for (const id of preset.ids) {
+      state.selectedIds.delete(id);
+      delete state.entityRules[id];
+    }
+  } else {
+    for (const id of preset.ids) {
+      state.selectedIds.add(id);
+    }
+  }
   if (!state.githubCarveoutTouched) {
     state.githubCarveout = state.selectedIds.has('microsoft');
   }
-  playClick(preset.ids.length > 0);
+  playClick(!allIncluded);
   closeRulePopover();
   renderAll();
 }
@@ -591,15 +612,23 @@ function updatePresetHighlight() {
   for (const btn of el.presetsContainer.querySelectorAll('.preset-btn')) {
     const preset = PRESETS.find((p) => p.id === btn.dataset.preset);
     if (preset?.id === 'none') {
-      btn.classList.remove('active');
+      btn.classList.remove('active', 'included');
       btn.disabled = state.selectedIds.size === 0 && state.customEntities.length === 0;
       continue;
     }
-    const match =
+    const exactMatch = Boolean(
       preset &&
-      state.customEntities.length === 0 &&
-      [...preset.ids].sort().join(',') === currentArr;
-    btn.classList.toggle('active', Boolean(match));
+        state.customEntities.length === 0 &&
+        [...preset.ids].sort().join(',') === currentArr
+    );
+    const allIncluded = Boolean(
+      preset &&
+        preset.ids.length > 0 &&
+        preset.ids.every((id) => state.selectedIds.has(id))
+    );
+    btn.classList.toggle('active', exactMatch);
+    btn.classList.toggle('included', !exactMatch && allIncluded);
+    btn.setAttribute('aria-pressed', String(exactMatch || allIncluded));
   }
 }
 
