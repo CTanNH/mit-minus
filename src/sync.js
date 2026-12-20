@@ -5,7 +5,14 @@
  * and the browser `Deploy -> Auto-Sync Bot` configurator. Zero external dependencies.
  */
 
-import { BASE_LICENSE_MAP, buildRegistry } from './companies.js';
+import {
+  ALL_RULE_FLAG_KEYS,
+  BASE_LICENSE_MAP,
+  buildRegistry,
+  flagsEqual,
+  getDefaultFlagsForMode,
+  normalizeRuleFlags
+} from './companies.js';
 import {
   buildEquation,
   buildSpdxId,
@@ -89,6 +96,19 @@ function stripControlChars(str) {
     .trim();
 }
 
+function sanitizeRuleFlags(rawFlags) {
+  if (!rawFlags || typeof rawFlags !== 'object' || Array.isArray(rawFlags)) return null;
+  const out = {};
+  let count = 0;
+  for (const key of ALL_RULE_FLAG_KEYS) {
+    if (typeof rawFlags[key] === 'boolean') {
+      out[key] = rawFlags[key];
+      count++;
+    }
+  }
+  return count > 0 ? out : null;
+}
+
 /**
  * Security boundary for untrusted remote JSON feeds:
  * - Strictly caps array sizes and string lengths
@@ -138,10 +158,9 @@ export function validateFeedPayload(raw, sourceLabel = 'feed') {
       const mode = typeof v === 'string' ? v : v?.mode;
       if (!key || !ALLOWED_RULE_MODES.has(mode)) continue;
       const customText =
-        mode === 'custom' && typeof v === 'object' && v?.customText
-          ? stripControlChars(v.customText).slice(0, 240)
-          : '';
-      rules[key] = { mode, customText };
+        typeof v === 'object' && v?.customText ? stripControlChars(v.customText).slice(0, 240) : '';
+      const flags = typeof v === 'object' ? sanitizeRuleFlags(v?.flags) : null;
+      rules[key] = flags ? { mode, flags, customText } : { mode, customText };
     }
   }
 
@@ -335,13 +354,12 @@ export function resolveSyncPlan(
       if (!key || allowSet.has(key)) continue;
       const mode = typeof ruleVal === 'string' ? ruleVal : ruleVal?.mode;
       if (!ALLOWED_RULE_MODES.has(mode)) continue;
-      mergedRules[key] = {
-        mode,
-        customText:
-          mode === 'custom' && typeof ruleVal === 'object' && ruleVal?.customText
-            ? stripControlChars(ruleVal.customText).slice(0, 240)
-            : ''
-      };
+      const customText =
+        typeof ruleVal === 'object' && ruleVal?.customText
+          ? stripControlChars(ruleVal.customText).slice(0, 240)
+          : '';
+      const flags = typeof ruleVal === 'object' ? sanitizeRuleFlags(ruleVal?.flags) : null;
+      mergedRules[key] = flags ? { mode, flags, customText } : { mode, customText };
     }
   }
 
@@ -551,9 +569,25 @@ export function generateRepoConfigJson(rawConfig, syncOptions = {}) {
   if (config.customEntities.length > 0) doc.custom = config.customEntities;
 
   const customRules = {};
+  const defaultScopeFlags = getDefaultFlagsForMode(config.scope, config.strictTools);
   for (const [k, r] of Object.entries(config.entityRules || {})) {
-    if (!r || (r.mode === config.scope && r.mode !== 'custom')) continue;
-    customRules[k] = r.mode === 'custom' ? { mode: 'custom', customText: r.customText || '' } : { mode: r.mode };
+    if (!r) continue;
+    const normFlags = normalizeRuleFlags(
+      r.flags,
+      r.mode === 'custom' ? config.scope : r.mode,
+      config.strictTools
+    );
+    const customText = String(r.customText || '').trim();
+    const differsFromDefault =
+      r.mode !== config.scope || Boolean(customText) || !flagsEqual(normFlags, defaultScopeFlags);
+    if (!differsFromDefault) continue;
+    const entry = { mode: r.mode };
+    const matchesPreset =
+      r.mode !== 'custom' &&
+      flagsEqual(normFlags, getDefaultFlagsForMode(r.mode, config.strictTools));
+    if (!matchesPreset) entry.flags = normFlags;
+    if (customText) entry.customText = customText;
+    customRules[k] = entry;
   }
   if (Object.keys(customRules).length > 0) doc.rules = customRules;
 

@@ -102,7 +102,29 @@ test('resolveSyncPlan merges feeds + local excludes, enforces personal allowlist
 
 test('workflow and repo config generators emit clean PR-by-default YAML and valid mit-minus.json', () => {
   const jsonText = generateRepoConfigJson(
-    { base: 'apache-2.0', selectedIds: ['anthropic', 'openai', 'google', 'microsoft', 'oracle'], holder: 'Jane' },
+    {
+      base: 'apache-2.0',
+      selectedIds: ['anthropic', 'openai', 'google', 'microsoft', 'oracle'],
+      entityRules: {
+        oracle: {
+          mode: 'custom',
+          flags: {
+            noTrain: true,
+            noCorpus: true,
+            noEval: false,
+            noScrape: true,
+            noCommercial: true,
+            noInternal: false,
+            noEndpoints: true,
+            allowAcademic: true,
+            allowPrivateEmp: true,
+            allowNonContent: true
+          },
+          customText: 'No OCI commercial use'
+        }
+      },
+      holder: 'Jane'
+    },
     { subscribe: ['frontier-ai'], allow: ['deepseek'] }
   );
   const parsed = JSON.parse(jsonText);
@@ -110,6 +132,9 @@ test('workflow and repo config generators emit clean PR-by-default YAML and vali
   assert.deepEqual(parsed.subscribe, ['frontier-ai']);
   assert.deepEqual(parsed.exclude, ['oracle']); // Already-covered frontier-ai entities deduplicated!
   assert.deepEqual(parsed.allow, ['deepseek']);
+  assert.equal(parsed.rules.oracle.flags.noEndpoints, true);
+  assert.equal(parsed.rules.oracle.flags.allowAcademic, true);
+  assert.equal(parsed.rules.oracle.customText, 'No OCI commercial use');
 
   const prWf = generateSyncWorkflow({ mode: 'pr', schedule: 'weekly' });
   assert.match(prWf, /pull-requests: write/);

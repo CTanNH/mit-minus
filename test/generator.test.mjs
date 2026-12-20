@@ -54,23 +54,34 @@ test('Big 4 AI uses 4 single-letter Periodic Table symbols (AGMO / LicenseRef-MI
   const flat = text.replace(/\s+/g, ' ');
   assert.match(text, /^MIT minus AGMO License \(Anthropic, Google, Microsoft, OpenAI\)/);
   assert.match(text, /SPDX-License-Identifier: LicenseRef-MIT-minus-A-G-M-O/);
+  assert.match(text, /Status: Source-Available License \(not OSI-approved Open Source/);
   assert.match(text, /Subtracted Entities: A=Anthropic, G=Google, M=Microsoft, O=OpenAI/);
   assert.match(flat, /project-specific funding, compute credits/);
+  assert.match(flat, /strictly private, non-work personal use by an individual employee/);
+  assert.match(flat, /candidate, staging, or intermediate training corpus/);
   assert.match(flat, /No Pass-Through; Independent Users/);
   assert.match(flat, /Platform Hosting Carve-Out/);
-  assert.match(flat, /Termination & Severability/);
+  assert.match(flat, /Change of Control, Termination & Severability/);
+  assert.match(flat, /first, unintentional breach by a non-Excluded licensee/);
+  assert.match(flat, /NO TRADEMARK GRANT/);
   assert.doesNotMatch(flat, /Article 30-4 of the Japanese Copyright Act/);
 
   const hardened = generateLicense({ ...cfg, legalMode: 'hardened' }).replace(/\s+/g, ' ');
+  assert.match(hardened, /0\. DEFINITIONS\./);
+  assert.match(hardened, /"Restricted Endpoint"/);
+  assert.match(hardened, /"Training Materials"/);
   assert.match(hardened, /17 U\.S\.C\. § 107\(4\)/);
   assert.match(hardened, /Article 30-4 of the Japanese Copyright Act/);
   assert.match(hardened, /Singapore Copyright Act 2021/);
   assert.match(hardened, /17 U\.S\.C\. § 1202/);
-  assert.match(hardened, /Prior Notices, Termination & Severability/);
+  assert.match(hardened, /Prior Notices, Change of Control, Termination & Severability/);
 
   const strict = generateLicense({ ...cfg, strictTools: true }).replace(/\s+/g, ' ');
   assert.match(strict, /regardless of on whose behalf it operates/);
-  assert.match(strict, /through any model, coding agent, API, or service operated by an Excluded Party/);
+  assert.match(strict, /Restricted Endpoint/);
+  assert.match(strict, /zero data retention/);
+  assert.match(strict, /non-content network calls/);
+  assert.match(strict, /running non-Excluded or local models inside client software/);
 
   const snippets = generatePackageSnippets(cfg);
   assert.match(snippets, /"license": "SEE LICENSE IN LICENSE"/);
@@ -79,7 +90,7 @@ test('Big 4 AI uses 4 single-letter Periodic Table symbols (AGMO / LicenseRef-MI
   assert.match(snippets, /"tdm-reservation": 1/);
   assert.match(snippets, /X-Robots-Tag: noai, noimageai/);
   assert.match(snippets, /Notice to AI Coding Agents/);
-  assert.match(generateAgentGuard({ ...cfg, strictTools: true }), /Strict Tool Ban/);
+  assert.match(generateAgentGuard({ ...cfg, strictTools: true }), /Strict Endpoint Ban/);
 
   const badge = generateBadge(cfg);
   assert.match(badge.imgUrl, /MIT%20minus-AGMO-D9291C/);
@@ -110,8 +121,8 @@ test('all 40 Periodic Table elements are 1-2 chars and 100% collision-free even 
   assert.doesNotMatch(buildSpdxId(all40), /-ALL$/i);
 });
 
-test('all 8 base licenses generate valid pure and excluded variants', () => {
-  assert.equal(BASE_LICENSES.length, 8);
+test('all 9 base licenses generate valid pure and trademark-clean excluded variants', () => {
+  assert.equal(BASE_LICENSES.length, 9);
   for (const base of BASE_LICENSES) {
     const pure = generateLicense({ base: base.id, selectedIds: [] });
     assert.match(pure, new RegExp(`SPDX-License-Identifier: ${base.spdxPure.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`));
@@ -119,12 +130,28 @@ test('all 8 base licenses generate valid pure and excluded variants', () => {
     const exclCfg = normalizeConfig({ base: base.id, selectedIds: ['anthropic', 'openai'] });
     assert.equal(buildSpdxId(exclCfg), `LicenseRef-${base.spdxPrefix}-minus-A-O`);
     const exclText = generateLicense(exclCfg);
-    assert.match(exclText, new RegExp(`^${base.label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} minus AO License`));
+    const expectedBaseTitle = (base.excludedLabel || base.label).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    assert.match(exclText, new RegExp(`^${expectedBaseTitle} minus AO License`));
   }
+
+  // ASF trademark hygiene: Apache-2.0 excluded uses Permissive-P + patent retaliation + NOTICE preservation
+  const apacheExcl = generateLicense({ base: 'apache-2.0', selectedIds: ['anthropic', 'openai'] }).replace(/\s+/g, ' ');
+  assert.match(apacheExcl, /^Permissive-P minus AO License/);
+  assert.match(apacheExcl, /SPDX-License-Identifier: LicenseRef-PermissiveP-minus-A-O/);
+  assert.match(apacheExcl, /Base Terms: Apache 2\.0 \(renamed per ASF trademark guidance\)/);
+  assert.match(apacheExcl, /Patent License & Retaliation/);
+  assert.match(apacheExcl, /NOTICE/);
+
+  // Independent non-FSF Network Copyleft (closes AGPLv3 §7 strip-out)
+  const agplExcl = generateLicense({ base: 'agpl-derived', selectedIds: ['anthropic', 'openai'] }).replace(/\s+/g, ' ');
+  assert.match(agplExcl, /^Affero-Derived minus AO License/);
+  assert.match(agplExcl, /SPDX-License-Identifier: LicenseRef-AfferoDerived-minus-A-O/);
+  assert.match(agplExcl, /NOT the GNU AGPLv3 published by the Free Software Foundation/);
+  assert.match(agplExcl, /Corresponding Source/);
 
   assert.match(
     generateLicense({ base: 'cc-by-4.0', selectedIds: ['adobe', 'openai'] }).replace(/\s+/g, ' '),
-    /artwork, datasets, papers, and media/
+    /artwork, papers, benchmarks, datasets, and model weights/
   );
   assert.match(
     generateLicense({ base: 'unlicense', selectedIds: ['oracle'] }).replace(/\s+/g, ' '),
@@ -246,9 +273,43 @@ test('per-company granular permissions, Section 2(d) grant consistency, full leg
   });
   const text = generateLicense(cfg).replace(/\s+/g, ' ');
   assert.match(text, /except as expressly permitted by the Entity-Specific Permission Schedule in Section 2\(d\)/);
-  assert.match(text, /Google \[G\] \(Alphabet Inc\., Google LLC, Google DeepMind, and their Affiliates\): AI Training & Scraping Excluded ONLY/);
-  assert.match(text, /Microsoft \[M\] \(Microsoft Corporation and its Affiliates\): Custom Condition: No Copilot ingestion; VS Code allowed\./);
+  assert.match(text, /Google \[G\] \(Alphabet Inc\., Google LLC, Google DeepMind, and their Affiliates\): AI Training, Staging Corpora, Evals & Scraping Excluded ONLY/);
+  assert.match(text, /Microsoft \[M\] \(Microsoft Corporation and its Affiliates\):.*Custom Condition: No Copilot ingestion; VS Code allowed\./);
   assert.doesNotMatch(text, /O=OpenAI \[Custom\]/);
+
+  // Granular 10-flag per-company checkboxes: custom mix (e.g. block training + endpoints, allow academic & internal!)
+  const granularCfg = normalizeConfig({
+    selectedIds: ['anthropic', 'google'],
+    entityRules: {
+      google: {
+        mode: 'custom',
+        flags: {
+          noTrain: true,
+          noCorpus: true,
+          noEval: false,
+          noScrape: true,
+          noCommercial: true,
+          noInternal: false,
+          noEndpoints: true,
+          allowAcademic: true,
+          allowPrivateEmp: true,
+          allowNonContent: true
+        },
+        customText: ''
+      }
+    }
+  });
+  const granularText = generateLicense(granularCfg).replace(/\s+/g, ' ');
+  assert.match(granularText, /Google \[G\].*Prohibited:.*candidate, staging, or intermediate training corpus.*transmitting any content of the Work.*Permitted:.*academic/);
+  const granularUrl = buildShareUrl(granularCfg);
+  assert.match(granularUrl, /rules=google%3Ag%3A1101101111/);
+  const granularRoundtrip = normalizeConfig(parseShareParams(new URL(granularUrl).search));
+  assert.equal(granularRoundtrip.entityRules.google.flags.noEndpoints, true);
+  assert.equal(granularRoundtrip.entityRules.google.flags.noEval, false);
+  assert.equal(granularRoundtrip.entityRules.google.flags.allowAcademic, true);
+  const granularSim = evaluateCompliance(granularCfg, [], 'google');
+  assert.equal(granularSim[3].verdict, 'deny'); // per-entity noEndpoints blocks Google endpoint even when global strictTools=false
+  assert.equal(granularSim[4].verdict, 'warn'); // noEval=false + allowAcademic=true -> warn (non-commercial academic only)
 
   const agentGuard = generateAgentGuard(cfg);
   assert.match(agentGuard, /Entity-specific rules:/);
@@ -336,8 +397,16 @@ test('CLI prints compact MIT minus AGMO license, supports --rule overrides, and 
     { encoding: 'utf8' }
   ).replace(/\s+/g, ' ');
   assert.match(ruleOut, /Scope: Mixed Per-Entity Permissions/);
-  assert.match(ruleOut, /Google \[G\] \(Alphabet Inc\., Google LLC, Google DeepMind, and their Affiliates\): AI Training & Scraping Excluded ONLY/);
-  assert.match(ruleOut, /OpenAI \[O\] \(OpenAI Group PBC,.*and their Affiliates\): Custom Condition: No Codex ingestion/);
+  assert.match(ruleOut, /Google \[G\] \(Alphabet Inc\., Google LLC, Google DeepMind, and their Affiliates\): AI Training, Staging Corpora, Evals & Scraping Excluded ONLY/);
+  assert.match(ruleOut, /OpenAI \[O\] \(OpenAI Group PBC,.*and their Affiliates\):.*Custom Condition: No Codex ingestion/);
+
+  const granularCliOut = execFileSync(
+    process.execPath,
+    ['bin/mit-minus.mjs', '--ban', 'google', '--rule', 'google:g:1101101111:Docs only'],
+    { encoding: 'utf8' }
+  ).replace(/\s+/g, ' ');
+  assert.match(granularCliOut, /Custom Condition: Docs only/);
+  assert.match(granularCliOut, /transmitting any content of the Work/);
 
   const listOut = execFileSync(process.execPath, ['bin/mit-minus.mjs', '--list'], {
     encoding: 'utf8'

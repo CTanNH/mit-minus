@@ -348,7 +348,7 @@ export function computeStatsAndPromotions({
  */
 export function decodeSpdxToIds(snippet, communityEntities = []) {
   const text = String(snippet || '');
-  const match = text.match(/LicenseRef-[A-Za-z0-9.]+-(noAI|minus|NOAI|NO)-([A-Z0-9-]+)/i);
+  const match = text.match(/LicenseRef-[A-Za-z0-9.-]+?-(noAI|minus|NOAI|NO)-([A-Z0-9-]+)/i);
   if (!match) return null;
   const verb = match[1].toUpperCase();
   let rawCodePreserve = match[2];

@@ -4,9 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>MIT minus — Periodic Table of Excluded Companies</title>
-  <meta name="description" content="40-company Periodic Table of License Exclusions across 8 base licenses (MIT, Apache-2.0, BSD, ISC, Unlicense, MPL-2.0, CC-BY-4.0). Per-company permissions, custom clauses, and 1-click GitHub/ZIP/CLI deploy." />
+  <meta name="description" content="40-company Periodic Table of License Exclusions across 9 base licenses (MIT, Apache-2.0 / Permissive-P, BSD, ISC, Unlicense, MPL-2.0, Net-Copyleft, CC-BY-4.0). Granular per-company permissions, custom clauses, and 1-click GitHub/ZIP/CLI deploy." />
   <meta property="og:title" content="MIT minus — Periodic Table of Excluded Companies" />
-  <meta property="og:description" content="Exclude any of 40 tech & AI companies from 8 open-source base licenses with per-company permissions and 1-click deploy." />
+  <meta property="og:description" content="Exclude any of 40 tech & AI companies from 9 open-source & copyleft base licenses with granular per-company permission checklists and 1-click deploy." />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://ctannh.github.io/mit-minus/" />
   <meta property="og:image" content="https://ctannh.github.io/mit-minus/assets/og-card.png" />
@@ -139,7 +139,7 @@
                 <span class="pop-lbl">Clauses</span>
                 <label class="pop-row">
                   <input id="chk-strict" type="checkbox" />
-                  <span><strong>Block AI tools</strong><small>No Claude Code / Codex processing</small></span>
+                  <span><strong>Block AI endpoints</strong><small>No content to excluded APIs / proxies (no ZDR)</small></span>
                 </label>
                 <label class="pop-row">
                   <input id="chk-tdm" type="checkbox" checked />
@@ -280,7 +280,7 @@
     </div>
   </div>
 
-  <!-- Floating Per-Company Permission Editor Popover -->
+  <!-- Floating Per-Company Permission Editor Popover (Quick Presets + Collapsible Dropdown Checklists) -->
   <div id="rule-popover" class="rule-popover" hidden role="dialog" aria-label="Company permission editor">
     <div class="rp-head">
       <div class="rp-title">
@@ -292,13 +292,14 @@
       </div>
       <button id="rp-close" class="rp-x" type="button" aria-label="Close">✕</button>
     </div>
-    <div id="rp-modes" class="rp-modes"></div>
-    <div id="rp-custom-wrap" class="rp-custom" hidden>
-      <textarea id="rp-custom-text" rows="2" maxlength="240" placeholder="Custom clause for this entity… (e.g. No Copilot training; personal IDE use OK)"></textarea>
-    </div>
+    <div id="rp-modes" class="rp-modes" role="radiogroup" aria-label="Quick presets"></div>
+    <div id="rp-dropdowns" class="rp-dropdowns"></div>
     <div class="rp-foot">
       <button id="rp-remove" class="rp-rem" type="button">Remove exclusion</button>
-      <button id="rp-done" class="d-act d-act-dark" type="button">Done</button>
+      <div class="rp-foot-r">
+        <button id="rp-reset" class="rp-rst" type="button" title="Reset to global default">Reset</button>
+        <button id="rp-done" class="d-act d-act-dark" type="button">Done</button>
+      </div>
     </div>
   </div>
 

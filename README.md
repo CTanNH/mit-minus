@@ -5,7 +5,7 @@
 [![Mixed Rules Demo](https://img.shields.io/badge/Per--Company-Granular%20Rules-3730a3?style=flat-square&labelColor=141413)](https://ctannh.github.io/mit-minus/?ban=anthropic,google,microsoft,openai&rules=google:ai,microsoft:nc,openai:c:No%20Codex%20ingestion)
 [![License: MIT](https://img.shields.io/badge/Tool%20License-Pure%20MIT-147a42?style=flat-square&labelColor=141413)](./LICENSE)
 
-**`MITNC-1.0` generalized for any company and 8 open-source base licenses (`MIT`, `Apache-2.0`, `BSD-3`, `BSD-2`, `ISC`, `Unlicense`, `MPL-2.0`, `CC-BY-4.0`) — with per-company permissions and one-click repository deployment.**
+**`MITNC-1.0` generalized for any company and 9 base licenses (`MIT`, `Apache-2.0` → `Permissive-P`, `BSD-3`, `BSD-2`, `ISC`, `Unlicense`, `MPL-2.0`, `Net-Copyleft` → `Affero-Derived`, `CC-BY-4.0`) — with collapsible per-company permission checklists and one-click repository deployment.**
 
 [`MITNC-1.0`](https://github.com/the-shop/mitnc) excluded **Anthropic, PBC** from MIT. **`mit-minus`** organizes **40 major AI labs, hyperscalers, chipmakers, data scrapers, and media platforms** into a true 2D **Periodic Table of License Exclusions**:
 
@@ -19,8 +19,8 @@
 
 ## Key Capabilities
 
-- **8 Open-Source Base Licenses:** Switch cleanly between **MIT**, **Apache-2.0** (patent grant for non-excluded licensees), **BSD-3**, **BSD-2**, **ISC**, **Unlicense**, **MPL-2.0** (file-level weak copyleft), and **CC-BY-4.0** (art, prose, papers, datasets). Starts neutral (pure OSI license) until you click an element.
-- **Per-Company Granular Permissions & Custom Clauses:** Click the permission badge (`− ▾`) on any excluded element, click a top formula chip, or right-click any tile to assign independent rules per company — **Ban All (`−`)**, **No AI Training (`AI✕`)**, **Non-Commercial (`$✕`)**, or **Custom (`§`)** with your own editable legal condition. Every per-company rule is reflected in the `LICENSE` header, Section 2's Entity-Specific Permission Schedule, and shareable `?rules=` URLs.
+- **9 Base Licenses (Trademark-Clean & Independent Copyleft):** Switch cleanly between **MIT**, **Apache-2.0** (pure OSI when 0 excluded; cleanly renamed to **`Permissive-P`** per ASF trademark guidance with full patent grant, retaliation & `NOTICE` preservation when excluding entities), **BSD-3**, **BSD-2**, **ISC**, **Unlicense**, **MPL-2.0** (file-level weak copyleft), **Net-Copyleft** (independent non-FSF **`Affero-Derived`** SaaS/network copyleft closing the AGPLv3 §7 strip-out loophole), and **CC-BY-4.0** (art, prose, papers, datasets, weights). Starts neutral (pure OSI license) until you click an element.
+- **Collapsible Per-Company Permission Checklists:** Click the badge (`− ▾`) on any excluded tile, click a top formula chip, or right-click any tile to open quick presets (`Ban All`, `No AI`, `Non-Comm`, `Custom`) plus **4 collapsible dropdown menus** (`AI & Data Restrictions`, `Usage & Endpoints`, `Permitted Carve-Outs`, `Custom Clause`) with individual allow/disallow checkboxes and per-group bulk `Block all` / `Allow all` / `Clear` toggles. Every selection updates the `LICENSE` Section 2(d) schedule, `AGENTS.md`, `Test It` verdicts, CLI `--rule id:g:<10bits>`, `mit-minus.json`, and shareable `?rules=` URLs live.
 - **Auto-Sync Bot (Dependabot + Filter Lists for `LICENSE`):** Don't manually update `LICENSE` across 10 repos every time another lab shifts policy. Drop a declarative [`mit-minus.json`](./schemas/mit-minus.schema.json) subscribing to auditable feeds ([`feeds/`](./feeds/index.json): `frontier-ai`, `ai-scrapers`, `big-tech`, `china-ai`, `ai-coders`, live `community-top-5`, or **your own self-hosted HTTPS JSON feed**), keep a personal `allow` whitelist veto so no feed can ever override your exceptions, and let the zero-3rd-party-action GitHub Workflow automatically open/update a Pull Request whenever your subscribed list changes.
 - **One-Click Deploy (`⚡ Deploy`):**
   1. **Direct GitHub Commit:** Enter `owner/repo` and branch to open GitHub's web editor with `LICENSE` pre-filled and ready to commit.
@@ -28,7 +28,7 @@
   3. **1-Line CLI (`Node 18+`):** Run `npx github:CTanNH/mit-minus ... --write` directly in your project directory, or `init --subscribe ... --workflow` to install the Auto-Sync Bot.
 - **Live Compliance Simulator (`Test It`):** Instantly test 6 real-world scenarios (independent devs, AI pipelines, non-AI engineers, Claude Code / Copilot coding agents, funded third-party evals, and GitHub hosting) against your active switches (`All` vs `AI only`, `Strict AI tools`, `GitHub carve-out`).
 - **Searchable Catalog (`/` shortcut):** Filter all 40 companies by name, symbol, product, legal entity, or crawler bot token (`GPTBot`, `ClaudeBot`, `Bytespider`, etc.), or add any custom company on the fly.
-- **Concise & Hardened Legal Engine:** Preserves `MITNC-1.0` readability in **Concise** mode, or upgrades to **Hardened** mode with global TDM opt-outs (EU DSM Directive Art. 4(3), Japan Copyright Act Art. 30-4 proviso, Singapore Copyright Act ss. 243–244, US `17 U.S.C. § 107(4)` commercial market anchor, EU/UK database rights, worldwide patent reservation, and `17 U.S.C. § 1202` CMI protection). Always closes sponsored third-party evaluation loopholes, preserves **No Pass-Through / Independent Users**, includes a 30-day cure period, and auto-enables a GitHub Hosting Carve-Out when Microsoft is excluded.
+- **Hardened & Concise Legal Engine:** Includes an explicit `Status: Source-Available License` header, candidate/staging training corpus closure (even if later filtered or discarded), clear employee off-duty personal use boundary (personal devices do not make work tasks private), strict content-transmission endpoint rules with no ZDR exception paired with explicit carve-outs for non-content auth/telemetry and local models in IDEs, automatic M&A / change-of-control termination, strict first-unintentional-breach 30-day cure limits, and explicit No Trademark Grant / Liability clauses. **Hardened** mode adds formal `0. DEFINITIONS.` plus global TDM opt-outs (EU DSM Art. 4(3), Japan Copyright Act Art. 30-4 proviso, Singapore Copyright Act ss. 243–244, US `17 U.S.C. § 107(4)`, EU/UK database rights, patent reservation, and `17 U.S.C. § 1202` CMI protection).
 - **Live Community Ban Stats & Auto-Promotion:** [`scripts/aggregate-stats.mjs`](./scripts/aggregate-stats.mjs) tallies deduplicated choices (1 vote per GitHub account) plus public GitHub `LICENSE` adoption every 6 hours, and automatically promotes any custom entity reaching **3+ unique users** into [`data/community-entities.json`](./data/community-entities.json).
 
 ---
@@ -46,7 +46,10 @@ npx github:CTanNH/mit-minus --preset mitnc --holder "YOUR NAME" --write
 # big 4 ai -> MIT minus AGMO
 npx github:CTanNH/mit-minus --preset agmo --holder "YOUR NAME" --write
 
-# apache-2.0, ai training only
+# net-copyleft (non-fsf affero-derived) + hardened draft
+npx github:CTanNH/mit-minus --base agpl-derived --preset agmo --hardened --holder "YOUR NAME" --write
+
+# apache-2.0 -> Permissive-P (trademark-clean), ai training only
 npx github:CTanNH/mit-minus --base apache-2.0 --preset gafam --scope ai-only --holder "YOUR NAME" --write
 
 # mix rules per company
@@ -105,7 +108,7 @@ Because the default workflow opens a **Pull Request** instead of pushing straigh
 
 License exclusions tend to move in cycles as labs and platforms change policies. Rather than forcing maintainers to rewrite `LICENSE` by hand across every repo, `mit-minus` is being built around declarative, periodic license syncing:
 
-- **Done — 40-Company Periodic Table & Granular Rules:** 8 base licenses, per-company permission schedules (`Ban All`, `No AI`, `Non-Comm`, `Custom §`), compliance simulator, and 1-click deploy.
+- **Done — 40-Company Periodic Table, 9 Bases & Collapsible Rule Menus:** 9 base licenses (with trademark-clean `Permissive-P` and independent non-FSF `Affero-Derived`), collapsible per-company allow/disallow dropdown checklists, hardened legal clauses, compliance simulator, and 1-click deploy.
 - **Done — `mit-minus sync` v1 (Subscribable Feeds + PR Bot):** Declarative `mit-minus.json` with JSON Schema, 6 auditable feeds (`frontier-ai`, `ai-scrapers`, `big-tech`, `china-ai`, `ai-coders`, live `community-top-5`), personal `allow` vetoes, custom HTTPS feed URLs, and zero-3rd-party-action GitHub PR workflows.
 - **Next — Signed / Version-Pinned Feeds & Lockfile (`mit-minus.lock`):** Pin feeds by commit SHA or signed manifest so CI verifies feed integrity before opening a PR.
 - **Next — Multi-Repo Org Sync & Personal Feed Studio:** Web editor to host and publish your own personal/org blocklist JSON feed in one repo and automatically sync all of your projects from a single source of truth.

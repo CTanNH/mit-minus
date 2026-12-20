@@ -14,12 +14,29 @@
 
 export const BASE_LICENSES = [
   { id: 'mit', label: 'MIT', spdxPure: 'MIT', spdxPrefix: 'MIT', summary: 'Short permissive license' },
-  { id: 'apache-2.0', label: 'Apache-2.0', spdxPure: 'Apache-2.0', spdxPrefix: 'Apache-2.0', summary: 'Permissive + patent grant' },
+  {
+    id: 'apache-2.0',
+    label: 'Apache-2.0',
+    excludedLabel: 'Permissive-P',
+    spdxPure: 'Apache-2.0',
+    spdxPrefix: 'PermissiveP',
+    derivedFrom: 'Apache 2.0 (renamed per ASF trademark guidance)',
+    summary: 'Permissive + patent grant & NOTICE'
+  },
   { id: 'bsd-3', label: 'BSD-3', spdxPure: 'BSD-3-Clause', spdxPrefix: 'BSD-3', summary: '3-Clause BSD' },
   { id: 'bsd-2', label: 'BSD-2', spdxPure: 'BSD-2-Clause', spdxPrefix: 'BSD-2', summary: '2-Clause BSD' },
   { id: 'isc', label: 'ISC', spdxPure: 'ISC', spdxPrefix: 'ISC', summary: 'Minimalist permissive' },
   { id: 'unlicense', label: 'Unlicense', spdxPure: 'Unlicense', spdxPrefix: 'Unlicense', summary: 'Public domain minus excluded' },
   { id: 'mpl-2.0', label: 'MPL-2.0', spdxPure: 'MPL-2.0', spdxPrefix: 'MPL-2.0', summary: 'File-level weak copyleft' },
+  {
+    id: 'agpl-derived',
+    label: 'Net-Copyleft',
+    excludedLabel: 'Affero-Derived',
+    spdxPure: 'AGPL-3.0-or-later',
+    spdxPrefix: 'AfferoDerived',
+    derivedFrom: 'Independent non-FSF network copyleft (closes AGPLv3 §7 strip-out)',
+    summary: 'SaaS / network copyleft + patent grant'
+  },
   { id: 'cc-by-4.0', label: 'CC-BY-4.0', spdxPure: 'CC-BY-4.0', spdxPrefix: 'CC-BY-4.0', summary: 'Art, prose, papers & datasets' }
 ];
 
@@ -56,10 +73,185 @@ export const PERMISSION_MODES = [
   { id: 'full', short: 'Ban All', tag: '−', color: '#d9291c', desc: 'No access, use, products, or training' },
   { id: 'ai-only', short: 'No AI', tag: 'AI✕', color: '#c2410c', desc: 'Regular coding OK; no AI training or scraping' },
   { id: 'non-commercial', short: 'Non-Comm', tag: '$✕', color: '#3730a3', desc: 'Research/eval OK; no commercial products' },
-  { id: 'custom', short: 'Custom', tag: '§', color: '#141413', desc: 'Write a custom clause for this company' }
+  { id: 'custom', short: 'Custom', tag: '§', color: '#141413', desc: 'Mix granular checkboxes or custom clause' }
 ];
 
 export const PERMISSION_MAP = new Map(PERMISSION_MODES.map((m) => [m.id, m]));
+
+/**
+ * Fine-grained per-company condition checkboxes grouped into collapsible dropdown menus.
+ * - `kind: 'deny'`  => checked means PROHIBITED for this entity
+ * - `kind: 'allow'` => checked means EXPRESSLY PERMITTED (carve-out) for this entity
+ */
+export const RULE_FLAG_GROUPS = [
+  {
+    id: 'ai',
+    title: 'AI & Data Restrictions',
+    kind: 'deny',
+    items: [
+      {
+        key: 'noTrain',
+        label: 'Model training & fine-tuning',
+        desc: 'Pretraining, post-training, RL, distillation',
+        legal: 'model pretraining, post-training, fine-tuning, reinforcement learning, or distillation'
+      },
+      {
+        key: 'noCorpus',
+        label: 'Candidate & staging corpora',
+        desc: 'Including datasets later filtered or discarded',
+        legal: 'inclusion in any candidate, staging, or intermediate training corpus (even if later discarded)'
+      },
+      {
+        key: 'noEval',
+        label: 'AI evals & sponsored benchmarks',
+        desc: 'Model evaluation, scoring, or funded 3rd-party evals',
+        legal: 'AI/ML evaluation, safety/alignment benchmarking, or sponsored third-party evaluations'
+      },
+      {
+        key: 'noScrape',
+        label: 'Scraping, indexing & RAG',
+        desc: 'Automated crawlers, retrieval, synthetic data',
+        legal: 'automated crawling, scraping, RAG indexing, or synthetic training-data generation'
+      }
+    ]
+  },
+  {
+    id: 'usage',
+    title: 'Usage & Endpoints',
+    kind: 'deny',
+    items: [
+      {
+        key: 'noCommercial',
+        label: 'Commercial products & APIs',
+        desc: 'Paid services, hosted offerings, commercial distribution',
+        legal: 'commercial products, paid services, or hosted APIs'
+      },
+      {
+        key: 'noInternal',
+        label: 'Internal non-AI engineering',
+        desc: 'Compiling, running, or modifying in regular apps',
+        legal: 'internal software engineering, compilation, execution, or non-AI use'
+      },
+      {
+        key: 'noEndpoints',
+        label: 'Restricted AI tools & endpoints',
+        desc: 'Block transmitting content via APIs, proxies, ZDR',
+        legal: 'transmitting any content of the Work (including excerpts, summaries, tokens, or embeddings) to its endpoints, proxies, or resellers (no ZDR exception)'
+      }
+    ]
+  },
+  {
+    id: 'allow',
+    title: 'Permitted Carve-Outs',
+    kind: 'allow',
+    items: [
+      {
+        key: 'allowAcademic',
+        label: 'Academic / non-commercial research',
+        desc: 'Open scientific study without commercial deployment',
+        legal: 'strictly non-commercial academic or public-interest research (no commercial products or weights)'
+      },
+      {
+        key: 'allowPrivateEmp',
+        label: 'Employee off-duty private use',
+        desc: 'Strictly non-work personal use (personal device != private work)',
+        legal: 'strictly private, non-work personal use by individual employees (personal accounts/devices do not make work tasks private)'
+      },
+      {
+        key: 'allowNonContent',
+        label: 'Non-content telemetry & local models',
+        desc: 'Auth/updates sending zero code; local models in IDE',
+        legal: 'non-content network calls (auth, updates, telemetry sending zero part of the Work) and running non-Excluded local/third-party models inside client tools'
+      }
+    ]
+  }
+];
+
+export const ALL_RULE_FLAG_KEYS = RULE_FLAG_GROUPS.flatMap((g) => g.items.map((i) => i.key));
+
+export const PRESET_RULE_FLAGS = {
+  full: {
+    noTrain: true,
+    noCorpus: true,
+    noEval: true,
+    noScrape: true,
+    noCommercial: true,
+    noInternal: true,
+    noEndpoints: false,
+    allowAcademic: false,
+    allowPrivateEmp: true,
+    allowNonContent: true
+  },
+  'ai-only': {
+    noTrain: true,
+    noCorpus: true,
+    noEval: true,
+    noScrape: true,
+    noCommercial: false,
+    noInternal: false,
+    noEndpoints: false,
+    allowAcademic: false,
+    allowPrivateEmp: true,
+    allowNonContent: true
+  },
+  'non-commercial': {
+    noTrain: true,
+    noCorpus: true,
+    noEval: false,
+    noScrape: true,
+    noCommercial: true,
+    noInternal: false,
+    noEndpoints: false,
+    allowAcademic: true,
+    allowPrivateEmp: true,
+    allowNonContent: true
+  }
+};
+
+export function getDefaultFlagsForMode(mode, strictTools = false) {
+  const base = PRESET_RULE_FLAGS[mode] || PRESET_RULE_FLAGS.full;
+  return { ...base, noEndpoints: mode === 'full' ? Boolean(strictTools) : base.noEndpoints };
+}
+
+export function normalizeRuleFlags(flags, fallbackMode = 'full', strictTools = false) {
+  const def = getDefaultFlagsForMode(fallbackMode, strictTools);
+  if (!flags || typeof flags !== 'object') return def;
+  const out = {};
+  for (const key of ALL_RULE_FLAG_KEYS) {
+    out[key] = typeof flags[key] === 'boolean' ? flags[key] : def[key];
+  }
+  return out;
+}
+
+export function flagsEqual(a, b) {
+  if (!a || !b) return false;
+  return ALL_RULE_FLAG_KEYS.every((k) => Boolean(a[k]) === Boolean(b[k]));
+}
+
+export function encodeRuleFlagsBits(flags) {
+  const norm = normalizeRuleFlags(flags);
+  return ALL_RULE_FLAG_KEYS.map((k) => (norm[k] ? '1' : '0')).join('');
+}
+
+export function decodeRuleFlagsBits(bits) {
+  const str = String(bits || '').trim();
+  if (str.length !== ALL_RULE_FLAG_KEYS.length || !/^[01]+$/.test(str)) return null;
+  const out = {};
+  ALL_RULE_FLAG_KEYS.forEach((k, i) => {
+    out[k] = str[i] === '1';
+  });
+  return out;
+}
+
+export function inferModeFromFlags(flags, customText = '', strictTools = false) {
+  if (String(customText || '').trim()) return 'custom';
+  for (const presetMode of ['full', 'ai-only', 'non-commercial']) {
+    if (flagsEqual(flags, getDefaultFlagsForMode(presetMode, strictTools))) {
+      return presetMode;
+    }
+  }
+  return 'custom';
+}
 
 export const COMPANIES = [
   // ========= COL 1 · GROUP I: US Frontier AI Labs (descending: 300B -> 62B -> 9B -> 6B) =========

@@ -11,7 +11,13 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { BASE_LICENSES, buildRegistry, NAMED_BLOCS, PRESETS } from '../src/companies.js';
+import {
+  BASE_LICENSES,
+  buildRegistry,
+  decodeRuleFlagsBits,
+  NAMED_BLOCS,
+  PRESETS
+} from '../src/companies.js';
 import {
   buildEquation,
   buildSpdxId,
@@ -73,7 +79,7 @@ Generator / Init Options:
   --base <license>          Base license: ${baseIds} (default: mit)
   --ban <ids>               Comma-separated company IDs (e.g. anthropic,google,microsoft,openai)
   --preset <name>           Apply a preset (${presetIds})
-  --rule <id:mode[:text]>   Per-company rule override (repeatable), modes: full|ai|nc|custom
+  --rule <id:mode[:text]>   Per-company rule override (repeatable), modes: full|ai|nc|custom|g:<10bits>
   --custom <name[|bots]>    Subtract a custom entity (repeatable), e.g. "Acme AI|AcmeBot"
   --scope <mode>            Default scope: "full" (default) or "ai-only" (-train SPDX suffix)
   --hardened                Use Hardened legal draft (global TDM JP/SG/US, patents, CMI/RMI)
@@ -110,16 +116,27 @@ Companies (ID + Periodic Table symbol):
 function parseRuleArg(spec) {
   const firstColon = spec.indexOf(':');
   if (firstColon <= 0) {
-    throw new Error(`Invalid --rule "${spec}". Expected format: <id>:<full|ai|nc|custom>[:<text>]`);
+    throw new Error(`Invalid --rule "${spec}". Expected format: <id>:<full|ai|nc|custom|g:10bits>[:<text>]`);
   }
   const id = spec.slice(0, firstColon).trim().toLowerCase();
   const rest = spec.slice(firstColon + 1);
   const secondColon = rest.indexOf(':');
   const rawMode = (secondColon === -1 ? rest : rest.slice(0, secondColon)).trim().toLowerCase();
-  const customText = secondColon === -1 ? '' : rest.slice(secondColon + 1).trim();
+  const tail = secondColon === -1 ? '' : rest.slice(secondColon + 1);
+  if (rawMode === 'g') {
+    const thirdColon = tail.indexOf(':');
+    const bits = (thirdColon === -1 ? tail : tail.slice(0, thirdColon)).trim();
+    const customText = thirdColon === -1 ? '' : tail.slice(thirdColon + 1).trim();
+    const flags = decodeRuleFlagsBits(bits);
+    if (!flags) {
+      throw new Error(`Invalid granular flag bits "${bits}" in --rule "${spec}". Expected 10 binary digits.`);
+    }
+    return { id, rule: { mode: 'custom', flags, customText } };
+  }
+  const customText = tail.trim();
   const mode = RULE_MODE_ALIASES[rawMode];
   if (!mode) {
-    throw new Error(`Unknown rule mode "${rawMode}" in --rule "${spec}". Use full, ai, nc, or custom.`);
+    throw new Error(`Unknown rule mode "${rawMode}" in --rule "${spec}". Use full, ai, nc, custom, or g:<10bits>.`);
   }
   return { id, rule: { mode, customText } };
 }

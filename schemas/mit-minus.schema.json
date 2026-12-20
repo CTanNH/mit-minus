@@ -9,9 +9,9 @@
     "$schema": { "type": "string" },
     "base": {
       "type": "string",
-      "enum": ["mit", "apache-2.0", "bsd-3", "bsd-2", "isc", "unlicense", "mpl-2.0", "cc-by-4.0"],
+      "enum": ["mit", "apache-2.0", "bsd-3", "bsd-2", "isc", "unlicense", "mpl-2.0", "agpl-derived", "cc-by-4.0"],
       "default": "mit",
-      "description": "Base permissive or weak-copyleft license."
+      "description": "Base permissive, weak-copyleft, or network-copyleft license."
     },
     "holder": {
       "type": "string",
@@ -77,6 +77,10 @@
         "required": ["mode"],
         "properties": {
           "mode": { "type": "string", "enum": ["full", "ai-only", "non-commercial", "custom"] },
+          "flags": {
+            "type": "object",
+            "additionalProperties": { "type": "boolean" }
+          },
           "customText": { "type": "string", "maxLength": 240 }
         }
       }

@@ -5,9 +5,14 @@ import {
   COLUMN_GROUPS,
   FAMILIES,
   FAMILY_MAP,
+  flagsEqual,
+  getDefaultFlagsForMode,
+  inferModeFromFlags,
+  normalizeRuleFlags,
   PERMISSION_MAP,
   PERMISSION_MODES,
-  PRESETS
+  PRESETS,
+  RULE_FLAG_GROUPS
 } from './src/companies.js';
 import {
   buildChoiceIssueUrl,
@@ -147,9 +152,9 @@ const el = {
   rpName: document.getElementById('rp-name'),
   rpLegal: document.getElementById('rp-legal'),
   rpModes: document.getElementById('rp-modes'),
-  rpCustomWrap: document.getElementById('rp-custom-wrap'),
-  rpCustomText: document.getElementById('rp-custom-text'),
+  rpDropdowns: document.getElementById('rp-dropdowns'),
   rpRemove: document.getElementById('rp-remove'),
+  rpReset: document.getElementById('rp-reset'),
   rpDone: document.getElementById('rp-done'),
   rpClose: document.getElementById('rp-close'),
   // 1-Click Deploy & Auto-Sync Modal
@@ -244,8 +249,32 @@ function getRegistry() {
 
 function getEffectiveRule(key) {
   const custom = state.entityRules[key];
-  if (custom) return custom;
-  return { mode: state.scope, customText: '' };
+  const defaultFlags = getDefaultFlagsForMode(state.scope, state.strictTools);
+  if (!custom) {
+    return { mode: state.scope, flags: defaultFlags, customText: '' };
+  }
+  const flags = normalizeRuleFlags(
+    custom.flags,
+    custom.mode === 'custom' ? state.scope : custom.mode,
+    state.strictTools
+  );
+  const customText = String(custom.customText || '');
+  const mode = inferModeFromFlags(flags, customText, state.strictTools);
+  return { mode, flags, customText };
+}
+
+function setEntityRuleFromFlags(key, flags, customText = '') {
+  const cleanText = String(customText || '').slice(0, 240);
+  const normFlags = normalizeRuleFlags(flags, state.scope, state.strictTools);
+  const mode = inferModeFromFlags(normFlags, cleanText, state.strictTools);
+  const defaultFlags = getDefaultFlagsForMode(state.scope, state.strictTools);
+  const differs =
+    mode !== state.scope || Boolean(cleanText.trim()) || !flagsEqual(normFlags, defaultFlags);
+  if (!differs) {
+    delete state.entityRules[key];
+  } else {
+    state.entityRules[key] = { mode, flags: normFlags, customText: cleanText };
+  }
 }
 
 function currentConfig() {
@@ -441,11 +470,92 @@ function openChoiceSubmission() {
   showToast('Opened GitHub tally');
 }
 
-// ---------- Per-Company Permission Editor Popover ----------
+// ---------- Per-Company Permission Editor Popover (Quick Presets + Collapsible Dropdowns) ----------
 
-function openRulePopover(entity, anchorEl) {
+let activePopoverEntity = null;
+let activePopoverAnchor = null;
+const openRuleDrops = new Set();
+
+function positionRulePopover(anchorEl) {
+  if (el.rulePopover.hidden) return;
+  let target = anchorEl;
+  if ((!target || !document.contains(target)) && activePopoverEntity && !activePopoverEntity.isCustom) {
+    target = document.querySelector(`.el-cell[data-company-id="${activePopoverEntity.id}"]`);
+    if (target) activePopoverAnchor = target;
+  }
+  if (!target || !document.contains(target)) return;
+  const r = target.getBoundingClientRect();
+  const pr = el.rulePopover.getBoundingClientRect();
+  const left = Math.max(
+    12,
+    Math.min(window.innerWidth - pr.width - 12, r.left + r.width / 2 - pr.width / 2)
+  );
+  let top = r.bottom + 8;
+  if (top + pr.height + 12 > window.innerHeight) {
+    const above = r.top - pr.height - 8;
+    top = above >= 12 ? above : Math.max(12, window.innerHeight - pr.height - 12);
+  }
+  el.rulePopover.style.left = `${left}px`;
+  el.rulePopover.style.top = `${top}px`;
+}
+
+function syncRulePopoverVisuals(key) {
+  const rule = getEffectiveRule(key);
+  const modeMeta = PERMISSION_MAP.get(rule.mode) || PERMISSION_MODES[0];
+
+  el.rpSym.style.background = modeMeta.color;
+  for (const btn of el.rpModes.querySelectorAll('.rp-mode-btn')) {
+    btn.classList.toggle('active', btn.dataset.modeId === rule.mode);
+  }
+
+  for (const group of RULE_FLAG_GROUPS) {
+    const drop = el.rpDropdowns.querySelector(`.rp-drop[data-group="${group.id}"]`);
+    if (!drop) continue;
+    const total = group.items.length;
+    const checkedCount = group.items.filter((i) => Boolean(rule.flags[i.key])).length;
+    const pill = drop.querySelector('.rp-drop-pill');
+    if (pill) {
+      const noun = group.kind === 'allow' ? 'allowed' : 'blocked';
+      pill.textContent = `${checkedCount}/${total} ${noun}`;
+      pill.className = `rp-drop-pill ${
+        checkedCount === 0
+          ? 'is-muted'
+          : group.kind === 'allow'
+            ? 'is-allow'
+            : 'is-deny'
+      }`;
+    }
+    for (const item of group.items) {
+      const cb = drop.querySelector(`input[data-flag="${item.key}"]`);
+      if (cb) cb.checked = Boolean(rule.flags[item.key]);
+    }
+  }
+
+  const customDrop = el.rpDropdowns.querySelector('.rp-drop[data-group="custom-note"]');
+  if (customDrop) {
+    const pill = customDrop.querySelector('.rp-drop-pill');
+    const hasText = Boolean(rule.customText.trim());
+    if (pill) {
+      pill.textContent = hasText ? 'Active' : 'Optional';
+      pill.className = `rp-drop-pill ${hasText ? '' : 'is-muted'}`;
+    }
+  }
+
+  const isDefault = !state.entityRules[key];
+  if (el.rpReset) el.rpReset.hidden = isDefault;
+}
+
+function openRulePopover(entity, anchorEl, initialOpenGroups = []) {
   const key = entity.isCustom ? entity.name.toLowerCase() : entity.id;
+  const switchedEntity = state.editingRuleKey !== key;
   state.editingRuleKey = key;
+  activePopoverEntity = entity;
+  activePopoverAnchor = anchorEl;
+  if (switchedEntity) {
+    openRuleDrops.clear();
+    for (const g of initialOpenGroups) openRuleDrops.add(g);
+  }
+
   const rule = getEffectiveRule(key);
   const modeMeta = PERMISSION_MAP.get(rule.mode) || PERMISSION_MODES[0];
 
@@ -454,33 +564,164 @@ function openRulePopover(entity, anchorEl) {
   el.rpName.textContent = entity.shortName || entity.name;
   el.rpLegal.textContent = entity.legalEntities?.[0] || entity.name;
 
+  // Compact 4-pill quick preset bar
   el.rpModes.innerHTML = '';
   for (const m of PERMISSION_MODES) {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = `rp-mode-btn${rule.mode === m.id ? ' active' : ''}`;
+    btn.dataset.modeId = m.id;
+    btn.title = m.desc;
     btn.style.setProperty('--mode-c', m.color);
-    btn.innerHTML = `<strong>${escapeHtml(m.short)}</strong><small>${escapeHtml(m.desc)}</small>`;
+    btn.textContent = m.short;
     btn.addEventListener('click', () => {
-      const prevText = state.entityRules[key]?.customText || '';
-      if (m.id === state.scope && m.id !== 'custom') {
-        delete state.entityRules[key];
-      } else {
-        state.entityRules[key] = { mode: m.id, customText: prevText };
+      if (m.id === 'custom') {
+        const cur = getEffectiveRule(key);
+        const firstDrop = el.rpDropdowns.querySelector('.rp-drop[data-group="ai"]');
+        if (firstDrop && !firstDrop.open) {
+          firstDrop.open = true;
+          openRuleDrops.add('ai');
+        }
+        const customDrop = el.rpDropdowns.querySelector('.rp-drop[data-group="custom-note"]');
+        if (customDrop && !customDrop.open) {
+          customDrop.open = true;
+          openRuleDrops.add('custom-note');
+        }
+        state.entityRules[key] = { mode: 'custom', flags: cur.flags, customText: cur.customText };
+        renderOutputs();
+        syncRulePopoverVisuals(key);
+        positionRulePopover(activePopoverAnchor);
+        customDrop?.querySelector('textarea')?.focus();
+        return;
       }
-      renderAll();
-      openRulePopover(entity, anchorEl);
-      if (m.id === 'custom') el.rpCustomText.focus();
+      const nextFlags = getDefaultFlagsForMode(m.id, state.strictTools);
+      setEntityRuleFromFlags(key, nextFlags, '');
+      const ta = el.rpDropdowns.querySelector('.rp-custom-ta');
+      if (ta) ta.value = '';
+      renderOutputs();
+      syncRulePopoverVisuals(key);
     });
     el.rpModes.appendChild(btn);
   }
 
-  const isCustom = rule.mode === 'custom';
-  el.rpCustomWrap.hidden = !isCustom;
-  el.rpCustomText.value = rule.customText || '';
-  el.rpCustomText.oninput = () => {
-    state.entityRules[key] = { mode: 'custom', customText: el.rpCustomText.value };
+  // Collapsible dropdown checklists (3 condition groups + Custom Clause)
+  el.rpDropdowns.innerHTML = '';
+  for (const group of RULE_FLAG_GROUPS) {
+    const details = document.createElement('details');
+    details.className = `rp-drop${group.kind === 'allow' ? ' is-allow-group' : ''}`;
+    details.dataset.group = group.id;
+    if (openRuleDrops.has(group.id)) details.open = true;
+
+    details.addEventListener('toggle', () => {
+      if (details.open) openRuleDrops.add(group.id);
+      else openRuleDrops.delete(group.id);
+      requestAnimationFrame(() => positionRulePopover(activePopoverAnchor));
+    });
+
+    const summary = document.createElement('summary');
+    summary.innerHTML = `
+      <span class="rp-drop-l">
+        <span class="rp-chev" aria-hidden="true">▸</span>
+        <span class="rp-drop-title">${escapeHtml(group.title)}</span>
+      </span>
+      <span class="rp-drop-pill"></span>
+    `;
+    details.appendChild(summary);
+
+    const body = document.createElement('div');
+    body.className = 'rp-drop-body';
+
+    const bar = document.createElement('div');
+    bar.className = 'rp-drop-bar';
+    const hintText = group.kind === 'allow' ? 'Checked = permitted carve-out' : 'Checked = prohibited';
+    bar.innerHTML = `
+      <span>${hintText}</span>
+      <span class="rp-drop-bar-acts">
+        <button type="button" class="rp-mini-link" data-bulk="all">${group.kind === 'allow' ? 'Allow all' : 'Block all'}</button>
+        <button type="button" class="rp-mini-link" data-bulk="none">Clear</button>
+      </span>
+    `;
+    for (const bulkBtn of bar.querySelectorAll('[data-bulk]')) {
+      bulkBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        const val = bulkBtn.dataset.bulk === 'all';
+        const cur = getEffectiveRule(key);
+        const nextFlags = { ...cur.flags };
+        for (const item of group.items) nextFlags[item.key] = val;
+        setEntityRuleFromFlags(key, nextFlags, cur.customText);
+        renderOutputs();
+        syncRulePopoverVisuals(key);
+      });
+    }
+    body.appendChild(bar);
+
+    const list = document.createElement('div');
+    list.className = 'rp-check-list';
+    for (const item of group.items) {
+      const label = document.createElement('label');
+      label.className = 'rp-check-row';
+      label.innerHTML = `
+        <input type="checkbox" data-flag="${item.key}" ${rule.flags[item.key] ? 'checked' : ''} />
+        <span class="rp-check-txt">
+          <strong>${escapeHtml(item.label)}</strong>
+          <small>${escapeHtml(item.desc)}</small>
+        </span>
+      `;
+      const cb = label.querySelector('input');
+      cb.addEventListener('change', () => {
+        const cur = getEffectiveRule(key);
+        const nextFlags = { ...cur.flags, [item.key]: cb.checked };
+        setEntityRuleFromFlags(key, nextFlags, cur.customText);
+        renderOutputs();
+        syncRulePopoverVisuals(key);
+      });
+      list.appendChild(label);
+    }
+    body.appendChild(list);
+    details.appendChild(body);
+    el.rpDropdowns.appendChild(details);
+  }
+
+  // 4th collapsible dropdown: Custom Clause Text
+  const customDetails = document.createElement('details');
+  customDetails.className = 'rp-drop';
+  customDetails.dataset.group = 'custom-note';
+  if (openRuleDrops.has('custom-note') || Boolean(rule.customText.trim())) {
+    customDetails.open = true;
+    openRuleDrops.add('custom-note');
+  }
+  customDetails.addEventListener('toggle', () => {
+    if (customDetails.open) openRuleDrops.add('custom-note');
+    else openRuleDrops.delete('custom-note');
+    requestAnimationFrame(() => positionRulePopover(activePopoverAnchor));
+  });
+  customDetails.innerHTML = `
+    <summary>
+      <span class="rp-drop-l">
+        <span class="rp-chev" aria-hidden="true">▸</span>
+        <span class="rp-drop-title">Custom Clause</span>
+      </span>
+      <span class="rp-drop-pill is-muted">Optional</span>
+    </summary>
+    <div class="rp-drop-body">
+      <textarea class="rp-custom-ta" rows="2" maxlength="240" placeholder="Optional extra condition (e.g. No Copilot training; personal IDE use OK)"></textarea>
+    </div>
+  `;
+  const ta = customDetails.querySelector('.rp-custom-ta');
+  ta.value = rule.customText || '';
+  ta.addEventListener('input', () => {
+    const cur = getEffectiveRule(key);
+    setEntityRuleFromFlags(key, cur.flags, ta.value);
     renderOutputs();
+    syncRulePopoverVisuals(key);
+  });
+  el.rpDropdowns.appendChild(customDetails);
+
+  el.rpReset.onclick = () => {
+    delete state.entityRules[key];
+    ta.value = '';
+    renderOutputs();
+    syncRulePopoverVisuals(key);
   };
 
   el.rpRemove.onclick = () => {
@@ -496,22 +737,16 @@ function openRulePopover(entity, anchorEl) {
     }
   };
 
+  syncRulePopoverVisuals(key);
   el.rulePopover.hidden = false;
-  if (anchorEl) {
-    const r = anchorEl.getBoundingClientRect();
-    const pr = el.rulePopover.getBoundingClientRect();
-    const left = Math.max(12, Math.min(window.innerWidth - pr.width - 12, r.left + r.width / 2 - pr.width / 2));
-    const top =
-      r.bottom + pr.height + 16 < window.innerHeight
-        ? r.bottom + 8
-        : Math.max(12, r.top - pr.height - 8);
-    el.rulePopover.style.left = `${left}px`;
-    el.rulePopover.style.top = `${top}px`;
-  }
+  positionRulePopover(anchorEl);
 }
 
 function closeRulePopover() {
   state.editingRuleKey = null;
+  activePopoverEntity = null;
+  activePopoverAnchor = null;
+  openRuleDrops.clear();
   el.rulePopover.hidden = true;
 }
 
@@ -794,7 +1029,9 @@ function renderHero(config, excluded, compact, spdx) {
   const { map } = getRegistry();
 
   document.body.classList.toggle('is-pure', isPure);
-  el.heroBase.textContent = baseInfo.label;
+  const displayBase = isPure ? baseInfo.label : baseInfo.excludedLabel || baseInfo.label;
+  el.heroBase.textContent = displayBase;
+  el.heroBase.parentElement?.classList.toggle('is-long-base', displayBase.length >= 10);
   el.heroMinus.classList.toggle('pure', isPure);
   el.heroMinus.textContent = isPure ? 'pure' : 'minus';
 
@@ -1204,10 +1441,12 @@ function drawStampCard() {
   ctx.font = '600 14px "JetBrains Mono", monospace';
   ctx.fillText('MIT-MINUS  ·  PERIODIC TABLE OF LICENSE EXCLUSIONS', 68, 78);
 
+  const posterBaseLabel = isPure ? baseInfo.label : baseInfo.excludedLabel || baseInfo.label;
   ctx.fillStyle = '#141413';
-  ctx.font = '400 108px "Instrument Serif", Georgia, serif';
-  ctx.fillText(baseInfo.label, 68, 206);
-  const baseW = ctx.measureText(baseInfo.label).width;
+  const baseFontPx = posterBaseLabel.length >= 10 ? 74 : 108;
+  ctx.font = `400 ${baseFontPx}px "Instrument Serif", Georgia, serif`;
+  ctx.fillText(posterBaseLabel, 68, 206);
+  const baseW = ctx.measureText(posterBaseLabel).width;
 
   const op = isPure ? 'pure' : 'minus';
   ctx.font = '700 26px "JetBrains Mono", monospace';
@@ -1704,4 +1943,13 @@ if (rawParams.get('deploy') === 'sync') {
   openDeployModal('sync');
 } else if (rawParams.get('deploy') === '1') {
   openDeployModal('instant');
+} else if (rawParams.get('edit')) {
+  const [editId, openGroupsRaw] = rawParams.get('edit').split(':');
+  const { map } = getRegistry();
+  const target = map.get(String(editId || '').toLowerCase());
+  if (target && state.selectedIds.has(target.id)) {
+    const anchor = document.querySelector(`.el-cell[data-company-id="${target.id}"]`);
+    const initialGroups = openGroupsRaw ? openGroupsRaw.split(',').filter(Boolean) : [];
+    if (anchor) openRulePopover(target, anchor, initialGroups);
+  }
 }
