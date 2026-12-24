@@ -129,6 +129,10 @@ License exclusions tend to move in cycles as labs and platforms change policies.
 - **Third-party & upstream code:** Only apply generated licenses to work where you hold copyright or have permission to relicense. Relicensing governs prospectively and never strips upstream notices from dependencies or forks.
 - **Not legal advice:** Provided as-is without legal representation. Consult qualified counsel for formal legal advice in your jurisdiction.
 
+## Community
+
+Shared with and supported by the [LINUX DO](https://linux.do/) open-source developer community.
+
 ## License
 
 This generator, CLI, ZIP builder, and stats engine are themselves licensed under the standard OSI [**MIT License**](./LICENSE).

@@ -119,6 +119,10 @@ Par défaut, le workflow ouvre une **Pull Request** au lieu de pousser directeme
 - **Code tiers et amont :** N'appliquez ces licences qu'au code dont vous détenez les droits ; le changement de licence vaut pour l'avenir et ne supprime jamais les mentions des dépendances amont.
 - **Ne constitue pas un conseil juridique :** Outil fourni en l'état ; consultez un juriste qualifié pour tout besoin formel.
 
+## Communauté
+
+Partagé avec et soutenu par la communauté open-source [LINUX DO](https://linux.do/).
+
 ## Licence
 
 Ce générateur, la CLI, le module ZIP et le moteur de statistiques sont publiés sous la licence OSI standard [**MIT License**](./LICENSE).
