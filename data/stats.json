@@ -1,17 +1,29 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-26T05:27:21.980Z",
+  "updatedAt": "2026-12-26T12:45:24.334Z",
   "promotionThreshold": 3,
   "totalVoters": 0,
-  "totalRepoAdoptions": 0,
-  "totalSamples": 0,
+  "totalRepoAdoptions": 1,
+  "totalSamples": 1,
   "scopeSplit": {
-    "full": 0,
+    "full": 1,
     "aiOnly": 0,
     "noAiGlobal": 0
   },
-  "entities": {},
-  "topCombos": [],
+  "entities": {
+    "anthropic": {
+      "count": 1,
+      "percent": 100,
+      "rank": 1
+    }
+  },
+  "topCombos": [
+    {
+      "code": "A",
+      "count": 1,
+      "percent": 100
+    }
+  ],
   "trendingCustom": [],
   "promotedCount": 0
 }
