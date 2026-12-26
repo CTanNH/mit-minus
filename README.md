@@ -7,6 +7,8 @@
 
 **English** · [简体中文](./README.zh-CN.md) · [Français](./README.fr.md)
 
+[![MIT minus — Periodic Table of Excluded Companies](./assets/og-card.png)](https://ctannh.github.io/mit-minus/)
+
 **`MITNC-1.0` generalized for any company and 9 base licenses (`MIT`, `Apache-2.0` → `Permissive-P`, `BSD-3`, `BSD-2`, `ISC`, `Unlicense`, `MPL-2.0`, `Net-Copyleft` → `Affero-Derived`, `CC-BY-4.0`) — with collapsible per-company permission checklists and one-click repository deployment.**
 
 [`MITNC-1.0`](https://github.com/the-shop/mitnc) excluded **Anthropic, PBC** from MIT. **`mit-minus`** organizes **40 major AI labs, hyperscalers, chipmakers, data scrapers, and media platforms** into a true 2D **Periodic Table of License Exclusions**:
@@ -55,8 +57,11 @@ npx github:CTanNH/mit-minus --preset agmo --holder "YOUR NAME" --write
 # net-copyleft (non-fsf affero-derived) + hardened draft
 npx github:CTanNH/mit-minus --base agpl-derived --preset agmo --hardened --holder "YOUR NAME" --write
 
-# apache-2.0 -> Permissive-P (trademark-clean), ai training only
-npx github:CTanNH/mit-minus --base apache-2.0 --preset gafam --scope ai-only --holder "YOUR NAME" --write
+# apache-2.0 -> Permissive-P (trademark-clean), closed-weight AI labs, ai training only
+npx github:CTanNH/mit-minus --base apache-2.0 --preset closed-ai --scope ai-only --holder "YOUR NAME" --write
+
+# all 14 entities with documented training crawlers + matching robots.txt
+npx github:CTanNH/mit-minus --preset scrapers --robots --holder "YOUR NAME" --write
 
 # mix rules per company
 npx github:CTanNH/mit-minus --preset agmo --rule google:ai --rule microsoft:nc --rule "openai:custom:No Codex ingestion" --write

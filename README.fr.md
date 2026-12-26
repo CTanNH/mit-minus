@@ -7,6 +7,8 @@
 
 [English](./README.md) · [简体中文](./README.zh-CN.md) · **Français**
 
+[![MIT minus — Tableau périodique des entreprises exclues](./assets/og-card.png)](https://ctannh.github.io/mit-minus/)
+
 **[`MITNC-1.0`](https://github.com/the-shop/mitnc) généralisé à n'importe quelle entreprise et à 9 licences de base (`MIT`, `Apache-2.0` → `Permissive-P`, `BSD-3`, `BSD-2`, `ISC`, `Unlicense`, `MPL-2.0`, `Net-Copyleft` → `Affero-Derived`, `CC-BY-4.0`) — avec menus déroulants de permissions par entreprise, option globale anti-entraînement IA et déploiement en un clic.**
 
 *(Note : pour préserver la cohérence juridique et la compatibilité SPDX, le texte du fichier `LICENSE` généré reste rédigé en anglais.)*
@@ -53,8 +55,11 @@ npx github:CTanNH/mit-minus --preset agmo --holder "YOUR NAME" --write
 # net-copyleft (affero-derived hors FSF) + mode hardened
 npx github:CTanNH/mit-minus --base agpl-derived --preset agmo --hardened --holder "YOUR NAME" --write
 
-# apache-2.0 -> Permissive-P, entrainement IA uniquement
-npx github:CTanNH/mit-minus --base apache-2.0 --preset gafam --scope ai-only --holder "YOUR NAME" --write
+# apache-2.0 -> Permissive-P, modeles fermes, entrainement IA uniquement
+npx github:CTanNH/mit-minus --base apache-2.0 --preset closed-ai --scope ai-only --holder "YOUR NAME" --write
+
+# les 14 entites avec robots d'indexation IA documentes + robots.txt
+npx github:CTanNH/mit-minus --preset scrapers --robots --holder "YOUR NAME" --write
 
 # regles differentes par entreprise
 npx github:CTanNH/mit-minus --preset agmo --rule google:ai --rule microsoft:nc --rule "openai:custom:No Codex ingestion" --write

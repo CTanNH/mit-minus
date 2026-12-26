@@ -7,6 +7,8 @@
 
 [English](./README.md) · **简体中文** · [Français](./README.fr.md)
 
+[![MIT minus — 许可证排除元素周期表](./assets/og-card.png)](https://ctannh.github.io/mit-minus/)
+
 **将 [`MITNC-1.0`](https://github.com/the-shop/mitnc) 泛化至任意公司与 9 种基础协议（`MIT`、`Apache-2.0` → `Permissive-P`、`BSD-3`、`BSD-2`、`ISC`、`Unlicense`、`MPL-2.0`、`Net-Copyleft` → `Affero-Derived`、`CC-BY-4.0`），支持单公司折叠下拉权限勾选、全局禁 AI 训练以及一键部署与自动同步。**
 
 *(说明：为保证法律条款一致性及 SPDX 生态兼容，工具生成的 `LICENSE` 正文本身始终保持英文。)*
@@ -53,8 +55,11 @@ npx github:CTanNH/mit-minus --preset agmo --holder "YOUR NAME" --write
 # 独立网络 Copyleft + Hardened 完整条款
 npx github:CTanNH/mit-minus --base agpl-derived --preset agmo --hardened --holder "YOUR NAME" --write
 
-# Apache-2.0 -> Permissive-P（商标合规），仅禁 AI 训练
-npx github:CTanNH/mit-minus --base apache-2.0 --preset gafam --scope ai-only --holder "YOUR NAME" --write
+# Apache-2.0 -> Permissive-P（商标合规），闭源模型阵营，仅禁 AI 训练
+npx github:CTanNH/mit-minus --base apache-2.0 --preset closed-ai --scope ai-only --holder "YOUR NAME" --write
+
+# 全部 14 家有公开训练爬虫的公司 + 对应 robots.txt
+npx github:CTanNH/mit-minus --preset scrapers --robots --holder "YOUR NAME" --write
 
 # 按公司混配规则
 npx github:CTanNH/mit-minus --preset agmo --rule google:ai --rule microsoft:nc --rule "openai:custom:No Codex ingestion" --write
