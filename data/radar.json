@@ -1,0 +1,861 @@
+{
+  "version": 1,
+  "status": "wip",
+  "updatedAt": "2026-12-26T07:08:24.000Z",
+  "windowDays": 90,
+  "recentDays": 30,
+  "sources": {
+    "aiRobots": {
+      "ok": true,
+      "count": 14,
+      "url": "https://github.com/ai-robots-txt/ai.robots.txt"
+    },
+    "tosdr": {
+      "ok": true,
+      "count": 24,
+      "url": "https://tosdr.org/"
+    },
+    "hnBacklash": {
+      "ok": true,
+      "count": 13,
+      "url": "https://hn.algolia.com/"
+    }
+  },
+  "entities": {
+    "openai": {
+      "crawler": {
+        "status": "yes",
+        "bots": [
+          {
+            "bot": "GPTBot",
+            "respect": "yes",
+            "respectRaw": "Yes",
+            "respectUrl": "",
+            "function": "Scrapes data to train OpenAI's products.",
+            "description": "Data is used to train current and future models, removed paywalled data, PII and data that violates the company's policies.",
+            "operatorUrl": "https://openai.com"
+          }
+        ]
+      },
+      "tosdr": {
+        "grade": "C",
+        "serviceName": "OpenAI (ChatGPT)",
+        "serviceId": "7108",
+        "reviewed": true,
+        "url": "https://tosdr.org/en/service/7108"
+      },
+      "backlash": {
+        "count90d": 3,
+        "count30d": 2,
+        "heat": "high",
+        "receipts": [
+          {
+            "id": "51036911",
+            "title": "OpenAI has banned composing music in Codex",
+            "points": 356,
+            "comments": 224,
+            "ratio": 0.63,
+            "createdAt": "2026-12-24T12:47:51Z",
+            "createdTs": 1798116471,
+            "isRecent30d": true,
+            "hnUrl": "https://news.ycombinator.com/item?id=51036911",
+            "articleUrl": "https://www.reddit.com/r/codex/s/Tgrc4tzo4a"
+          },
+          {
+            "id": "50207405",
+            "title": "Swedish government offices to ban ChatGPT and Claude",
+            "points": 324,
+            "comments": 125,
+            "ratio": 0.39,
+            "createdAt": "2026-10-23T11:39:54Z",
+            "createdTs": 1792755594,
+            "isRecent30d": false,
+            "hnUrl": "https://news.ycombinator.com/item?id=50207405",
+            "articleUrl": "https://www.sverigesradio.se/artikel/chat-gpt-och-claude-forbjuder-regeringskansliet"
+          },
+          {
+            "id": "51033607",
+            "title": "Did OpenAI just ban Codex from composing music through code?",
+            "points": 201,
+            "comments": 76,
+            "ratio": 0.38,
+            "createdAt": "2026-12-24T05:23:39Z",
+            "createdTs": 1798089819,
+            "isRecent30d": true,
+            "hnUrl": "https://news.ycombinator.com/item?id=51033607",
+            "articleUrl": "https://www.reddit.com/r/codex/comments/1ysbqke/did_openai_just_ban_codex_from_composing_music/"
+          }
+        ]
+      }
+    },
+    "anthropic": {
+      "crawler": {
+        "status": "unclear",
+        "bots": [
+          {
+            "bot": "anthropic-ai",
+            "respect": "unclear",
+            "respectRaw": "Unclear at this time.",
+            "respectUrl": "",
+            "function": "Scrapes data to train Anthropic's AI products.",
+            "description": "Scrapes data to train LLMs and AI products offered by Anthropic.",
+            "operatorUrl": "https://www.anthropic.com"
+          },
+          {
+            "bot": "ClaudeBot",
+            "respect": "yes",
+            "respectRaw": "Yes",
+            "respectUrl": "https://support.anthropic.com/en/articles/8896518-does-anthropic-crawl-data-from-the-web-and-how-can-site-owners-block-the-crawler",
+            "function": "Scrapes data to train Anthropic's AI products.",
+            "description": "Scrapes data to train LLMs and AI products offered by Anthropic.",
+            "operatorUrl": "https://www.anthropic.com"
+          }
+        ]
+      },
+      "tosdr": {
+        "grade": "D",
+        "serviceName": "Anthropic (Claude)",
+        "serviceId": "11619",
+        "reviewed": false,
+        "url": "https://tosdr.org/en/service/11619"
+      },
+      "backlash": {
+        "count90d": 4,
+        "count30d": 3,
+        "heat": "high",
+        "receipts": [
+          {
+            "id": "50966598",
+            "title": "MIT + NO CLAUDE License (MITNC-1.0)",
+            "points": 2163,
+            "comments": 545,
+            "ratio": 0.25,
+            "createdAt": "2026-12-19T16:14:51Z",
+            "createdTs": 1797696891,
+            "isRecent30d": true,
+            "hnUrl": "https://news.ycombinator.com/item?id=50966598",
+            "articleUrl": "https://github.com/the-shop/mitnc"
+          },
+          {
+            "id": "50983734",
+            "title": "Anthropic's developer backlash has officially broken a GitHub record",
+            "points": 588,
+            "comments": 280,
+            "ratio": 0.48,
+            "createdAt": "2026-12-21T00:50:08Z",
+            "createdTs": 1797814208,
+            "isRecent30d": true,
+            "hnUrl": "https://news.ycombinator.com/item?id=50983734",
+            "articleUrl": "https://twitter.com/hanoverr56/status/2134663585133412667"
+          },
+          {
+            "id": "50319358",
+            "title": "Anthropic blocks users for anything touching training larger models",
+            "points": 497,
+            "comments": 273,
+            "ratio": 0.55,
+            "createdAt": "2026-10-31T19:39:19Z",
+            "createdTs": 1793475559,
+            "isRecent30d": false,
+            "hnUrl": "https://news.ycombinator.com/item?id=50319358",
+            "articleUrl": "https://twitter.com/jiahaoshao1/status/2116475922190922088"
+          },
+          {
+            "id": "50986383",
+            "title": "7,500 GitHub repos adopted MITNC in 48 hours",
+            "points": 153,
+            "comments": 105,
+            "ratio": 0.69,
+            "createdAt": "2026-12-21T05:59:45Z",
+            "createdTs": 1797832785,
+            "isRecent30d": true,
+            "hnUrl": "https://news.ycombinator.com/item?id=50986383",
+            "articleUrl": "https://mitncpulse.dev/"
+          }
+        ]
+      }
+    },
+    "perplexity": {
+      "crawler": {
+        "status": "yes",
+        "bots": [
+          {
+            "bot": "PerplexityBot",
+            "respect": "yes",
+            "respectRaw": "Yes",
+            "respectUrl": "https://docs.perplexity.ai/guides/bots",
+            "function": "Search result generation.",
+            "description": "Crawls sites to surface as results in Perplexity.",
+            "operatorUrl": "https://www.perplexity.ai/"
+          }
+        ]
+      },
+      "tosdr": {
+        "grade": "D",
+        "serviceName": "Perplexity AI",
+        "serviceId": "8374",
+        "reviewed": true,
+        "url": "https://tosdr.org/en/service/8374"
+      }
+    },
+    "cohere": {
+      "crawler": {
+        "status": "unclear",
+        "bots": [
+          {
+            "bot": "cohere-ai",
+            "respect": "unclear",
+            "respectRaw": "Unclear at this time.",
+            "respectUrl": "",
+            "function": "Retrieves data to provide responses to user-initiated prompts.",
+            "description": "Retrieves data based on user prompts.",
+            "operatorUrl": "https://cohere.com"
+          },
+          {
+            "bot": "cohere-training-data-crawler",
+            "respect": "unclear",
+            "respectRaw": "Unclear at this time.",
+            "respectUrl": "",
+            "function": "AI Data Scrapers",
+            "description": "cohere-training-data-crawler is a web crawler operated by Cohere to download training data for its LLMs (Large Language Models) that power its enterprise AI products. More info can be found at https://knownagents.com/age",
+            "operatorUrl": ""
+          }
+        ]
+      }
+    },
+    "xai": {
+      "tosdr": {
+        "grade": "E",
+        "serviceName": "X (Twitter)",
+        "serviceId": "195",
+        "reviewed": true,
+        "url": "https://tosdr.org/en/service/195"
+      },
+      "backlash": {
+        "count90d": 1,
+        "count30d": 1,
+        "heat": "high",
+        "receipts": [
+          {
+            "id": "50670855",
+            "title": "States sue SpaceX to stop Grok from generating child sex images, revenge porn",
+            "points": 467,
+            "comments": 367,
+            "ratio": 0.79,
+            "createdAt": "2026-11-27T19:42:25Z",
+            "createdTs": 1795808545,
+            "isRecent30d": true,
+            "hnUrl": "https://news.ycombinator.com/item?id=50670855",
+            "articleUrl": "https://www.oag.state.va.us/media-center/news-releases/jay-jones/3162-attorneys-general-jones-and-rayfield-file-suit-against-spacex-parent-company-of-x-xai-and-grok-over-creation-and-promotion-of-child-exploitation-and-non-consensual-images-on-platform"
+          }
+        ]
+      }
+    },
+    "deepseek": {
+      "crawler": {
+        "status": "no",
+        "bots": [
+          {
+            "bot": "DeepSeekBot",
+            "respect": "no",
+            "respectRaw": "No",
+            "respectUrl": "",
+            "function": "Training language models and improving AI products",
+            "description": "DeepSeekBot is a web crawler used by DeepSeek to train its language models and improve its AI products.",
+            "operatorUrl": ""
+          }
+        ]
+      },
+      "backlash": {
+        "count90d": 1,
+        "count30d": 0,
+        "heat": "high",
+        "receipts": [
+          {
+            "id": "50154244",
+            "title": "DeepSeek banned from U.S. federal civilian agencies under new DHS order",
+            "points": 584,
+            "comments": 544,
+            "ratio": 0.93,
+            "createdAt": "2026-10-19T16:16:46Z",
+            "createdTs": 1792426606,
+            "isRecent30d": false,
+            "hnUrl": "https://news.ycombinator.com/item?id=50154244",
+            "articleUrl": "https://www.reuters.com/technology/us-banning-chinese-ai-deepseek-government-agency-it-systems-2026-10-19/"
+          }
+        ]
+      }
+    },
+    "mistral": {
+      "crawler": {
+        "status": "yes",
+        "bots": [
+          {
+            "bot": "MistralAI-Index",
+            "respect": "yes",
+            "respectRaw": "Yes",
+            "respectUrl": "",
+            "function": "Indexes web content for Mistral AI's search, used to answer questions in Le Chat. Per Mistral, not used for model training.",
+            "description": "MistralAI-Index is Mistral AI's indexing crawler. It collects web content for Mistral's search index (the source behind Le Chat's answers). Mistral states the content is not used for generative AI training. Documented at",
+            "operatorUrl": ""
+          }
+        ]
+      }
+    },
+    "bytedance": {
+      "crawler": {
+        "status": "no",
+        "bots": [
+          {
+            "bot": "Bytespider",
+            "respect": "no",
+            "respectRaw": "No",
+            "respectUrl": "",
+            "function": "LLM training.",
+            "description": "Downloads data to train LLMS, including ChatGPT competitors.",
+            "operatorUrl": ""
+          }
+        ]
+      },
+      "tosdr": {
+        "grade": "E",
+        "serviceName": "TikTok",
+        "serviceId": "1448",
+        "reviewed": true,
+        "url": "https://tosdr.org/en/service/1448"
+      },
+      "backlash": {
+        "count90d": 1,
+        "count30d": 1,
+        "heat": "med",
+        "receipts": [
+          {
+            "id": "50934184",
+            "title": "TikTok Fined a Record $2B in Europe over 'Addictive Design'",
+            "points": 219,
+            "comments": 198,
+            "ratio": 0.9,
+            "createdAt": "2026-12-17T11:25:20Z",
+            "createdTs": 1797506720,
+            "isRecent30d": true,
+            "hnUrl": "https://news.ycombinator.com/item?id=50934184",
+            "articleUrl": "https://www.nytimes.com/2026/12/17/business/tiktok-europe-fine-addictive-design.html"
+          }
+        ]
+      }
+    },
+    "alibaba": {
+      "tosdr": {
+        "grade": "E",
+        "serviceName": "Alibaba",
+        "serviceId": "2120",
+        "reviewed": true,
+        "url": "https://tosdr.org/en/service/2120"
+      }
+    },
+    "huawei": {
+      "crawler": {
+        "status": "yes",
+        "bots": [
+          {
+            "bot": "PetalBot",
+            "respect": "yes",
+            "respectRaw": "Yes",
+            "respectUrl": "",
+            "function": "Used to provide recommendations in Hauwei assistant and AI search services.",
+            "description": "Operated by Huawei to provide search and AI assistant services.",
+            "operatorUrl": "https://huawei.com/"
+          }
+        ]
+      },
+      "tosdr": {
+        "grade": "E",
+        "serviceName": "Huawei",
+        "serviceId": "1597",
+        "reviewed": true,
+        "url": "https://tosdr.org/en/service/1597"
+      }
+    },
+    "baidu": {
+      "crawler": {
+        "status": "unlisted",
+        "bots": [
+          {
+            "bot": "Baiduspider",
+            "respect": "unknown",
+            "respectRaw": "Tracked in mit-minus; not audited in ai.robots.txt yet",
+            "respectUrl": "",
+            "function": "",
+            "description": "",
+            "operatorUrl": ""
+          }
+        ]
+      },
+      "tosdr": {
+        "grade": "E",
+        "serviceName": "Baidu",
+        "serviceId": "870",
+        "reviewed": false,
+        "url": "https://tosdr.org/en/service/870"
+      }
+    },
+    "adobe": {
+      "tosdr": {
+        "grade": "D",
+        "serviceName": "Adobe Inc.",
+        "serviceId": "417",
+        "reviewed": true,
+        "url": "https://tosdr.org/en/service/417"
+      },
+      "backlash": {
+        "count90d": 1,
+        "count30d": 1,
+        "heat": "high",
+        "receipts": [
+          {
+            "id": "50747415",
+            "title": "Adobe Acrobat Pro 2020 perpetual license no longer supported",
+            "points": 346,
+            "comments": 248,
+            "ratio": 0.72,
+            "createdAt": "2026-12-03T15:40:23Z",
+            "createdTs": 1796312423,
+            "isRecent30d": true,
+            "hnUrl": "https://news.ycombinator.com/item?id=50747415",
+            "articleUrl": "https://community.adobe.com/questions-9/adobe-acrobat-pro-2020-perpetual-license-won-t-active-since-today-1658778"
+          }
+        ]
+      }
+    },
+    "nvidia": {
+      "tosdr": {
+        "grade": "D",
+        "serviceName": "NVIDIA",
+        "serviceId": "705",
+        "reviewed": true,
+        "url": "https://tosdr.org/en/service/705"
+      }
+    },
+    "samsung": {
+      "tosdr": {
+        "grade": "E",
+        "serviceName": "Samsung",
+        "serviceId": "825",
+        "reviewed": true,
+        "url": "https://tosdr.org/en/service/825"
+      },
+      "backlash": {
+        "count90d": 1,
+        "count30d": 1,
+        "heat": "med",
+        "receipts": [
+          {
+            "id": "51034783",
+            "title": "Samsung moves SmartThings API access behind paywall",
+            "points": 288,
+            "comments": 108,
+            "ratio": 0.38,
+            "createdAt": "2026-12-24T08:12:25Z",
+            "createdTs": 1798099945,
+            "isRecent30d": true,
+            "hnUrl": "https://news.ycombinator.com/item?id=51034783",
+            "articleUrl": "https://community.smartthings.com/t/changes-to-the-smartthings-integration-for-home-assistant-what-s-happening-and-what-you-need-to-do/311942"
+          }
+        ]
+      }
+    },
+    "microsoft": {
+      "tosdr": {
+        "grade": "E",
+        "serviceName": "Microsoft Services",
+        "serviceId": "244",
+        "reviewed": false,
+        "url": "https://tosdr.org/en/service/244"
+      }
+    },
+    "google": {
+      "crawler": {
+        "status": "yes",
+        "bots": [
+          {
+            "bot": "Google-Extended",
+            "respect": "yes",
+            "respectRaw": "Yes",
+            "respectUrl": "https://developers.google.com/search/docs/crawling-indexing/overview-google-crawlers",
+            "function": "LLM training.",
+            "description": "Used to train Gemini and Vertex AI generative APIs. Does not impact a site's inclusion or ranking in Google Search.",
+            "operatorUrl": ""
+          },
+          {
+            "bot": "GoogleOther",
+            "respect": "yes",
+            "respectRaw": "Yes",
+            "respectUrl": "https://developers.google.com/search/docs/crawling-indexing/overview-google-crawlers",
+            "function": "Scrapes data.",
+            "description": "\"Used by various product teams for fetching publicly accessible content from sites. For example, it may be used for one-off crawls for internal research and development.\"",
+            "operatorUrl": ""
+          }
+        ]
+      },
+      "tosdr": {
+        "grade": "E",
+        "serviceName": "Google",
+        "serviceId": "217",
+        "reviewed": true,
+        "url": "https://tosdr.org/en/service/217"
+      },
+      "backlash": {
+        "count90d": 4,
+        "count30d": 4,
+        "heat": "high",
+        "receipts": [
+          {
+            "id": "50693315",
+            "title": "Banned from Google?",
+            "points": 994,
+            "comments": 467,
+            "ratio": 0.47,
+            "createdAt": "2026-11-29T23:02:27Z",
+            "createdTs": 1795993347,
+            "isRecent30d": true,
+            "hnUrl": "https://news.ycombinator.com/item?id=50693315",
+            "articleUrl": "https://bannedfromgoogle.com/"
+          },
+          {
+            "id": "50687973",
+            "title": "Google account banned due to Gemini usage?",
+            "points": 598,
+            "comments": 373,
+            "ratio": 0.62,
+            "createdAt": "2026-11-29T14:01:07Z",
+            "createdTs": 1795960867,
+            "isRecent30d": true,
+            "hnUrl": "https://news.ycombinator.com/item?id=50687973",
+            "articleUrl": "https://twitter.com/complex_maths/status/2126864616538165581"
+          },
+          {
+            "id": "50921426",
+            "title": "Google to pay $1B, let schools opt out of AI mode in FTC settlement",
+            "points": 627,
+            "comments": 265,
+            "ratio": 0.42,
+            "createdAt": "2026-12-16T15:54:59Z",
+            "createdTs": 1797436499,
+            "isRecent30d": true,
+            "hnUrl": "https://news.ycombinator.com/item?id=50921426",
+            "articleUrl": "https://www.reuters.com/business/google-pay-1-billion-let-schools-opt-out-ai-mode-ftc-settlement-2026-12-16/"
+          },
+          {
+            "id": "50938539",
+            "title": "Google suspended our whole GCP project on a suspected Gemini terms violation",
+            "points": 463,
+            "comments": 200,
+            "ratio": 0.43,
+            "createdAt": "2026-12-17T16:45:43Z",
+            "createdTs": 1797525943,
+            "isRecent30d": true,
+            "hnUrl": "https://news.ycombinator.com/item?id=50938539",
+            "articleUrl": "https://canarics.com/blog/google-suspended-our-gcp-project"
+          }
+        ]
+      }
+    },
+    "amazon": {
+      "crawler": {
+        "status": "yes",
+        "bots": [
+          {
+            "bot": "Amazonbot",
+            "respect": "yes",
+            "respectRaw": "Yes",
+            "respectUrl": "",
+            "function": "Service improvement and enabling answers for Alexa users.",
+            "description": "Includes references to crawled website when surfacing answers via Alexa; does not clearly outline other uses.",
+            "operatorUrl": ""
+          }
+        ]
+      },
+      "tosdr": {
+        "grade": "D",
+        "serviceName": "Amazon",
+        "serviceId": "190",
+        "reviewed": true,
+        "url": "https://tosdr.org/en/service/190"
+      },
+      "backlash": {
+        "count90d": 1,
+        "count30d": 1,
+        "heat": "med",
+        "receipts": [
+          {
+            "id": "51043296",
+            "title": "Amazon Makes Its Pregnant Workers Hoist, Haul, and Strain in Violation",
+            "points": 352,
+            "comments": 110,
+            "ratio": 0.31,
+            "createdAt": "2026-12-24T21:58:46Z",
+            "createdTs": 1798149526,
+            "isRecent30d": true,
+            "hnUrl": "https://news.ycombinator.com/item?id=51043296",
+            "articleUrl": "https://rewirenewsgroup.com/2026/12/23/amazon-pregnant-workers-lawsuit/"
+          }
+        ]
+      }
+    },
+    "ibm": {
+      "tosdr": {
+        "grade": "C",
+        "serviceName": "IBM",
+        "serviceId": "272",
+        "reviewed": false,
+        "url": "https://tosdr.org/en/service/272"
+      },
+      "backlash": {
+        "count90d": 1,
+        "count30d": 1,
+        "heat": "high",
+        "receipts": [
+          {
+            "id": "50858627",
+            "title": "IBM banning communications about HashiCorp incident",
+            "points": 468,
+            "comments": 114,
+            "ratio": 0.24,
+            "createdAt": "2026-12-11T20:17:24Z",
+            "createdTs": 1797020244,
+            "isRecent30d": true,
+            "hnUrl": "https://news.ycombinator.com/item?id=50858627",
+            "articleUrl": "https://twitter.com/GergelyOrosz/status/2131474363119800642"
+          }
+        ]
+      }
+    },
+    "apple": {
+      "crawler": {
+        "status": "yes",
+        "bots": [
+          {
+            "bot": "Applebot-Extended",
+            "respect": "yes",
+            "respectRaw": "Yes",
+            "respectUrl": "",
+            "function": "Powers features in Siri, Spotlight, Safari, Apple Intelligence, and others.",
+            "description": "Apple has a secondary user agent, Applebot-Extended ... [that is] used to train Apple's foundation models powering generative AI features across Apple products, including Apple Intelligence, Services, and Developer Tools",
+            "operatorUrl": "https://support.apple.com/en-us/119829#datausage"
+          }
+        ]
+      },
+      "tosdr": {
+        "grade": "C",
+        "serviceName": "Apple Services",
+        "serviceId": "158",
+        "reviewed": true,
+        "url": "https://tosdr.org/en/service/158"
+      }
+    },
+    "meta": {
+      "crawler": {
+        "status": "yes",
+        "bots": [
+          {
+            "bot": "Meta-ExternalAgent",
+            "respect": "yes",
+            "respectRaw": "Yes",
+            "respectUrl": "https://developers.facebook.com/docs/sharing/webmasters/web-crawlers/",
+            "function": "AI Data Scrapers",
+            "description": "Meta-ExternalAgent is a web crawler used by Meta to download training data for its AI models and improve its products by indexing content directly. More info can be found at https://knownagents.com/agents/meta-externalag",
+            "operatorUrl": ""
+          },
+          {
+            "bot": "FacebookBot",
+            "respect": "yes",
+            "respectRaw": "Yes",
+            "respectUrl": "https://developers.facebook.com/docs/sharing/bot/",
+            "function": "Training language models",
+            "description": "Officially used for training Meta \"speech recognition technology,\" unknown if used to train Meta AI specifically.",
+            "operatorUrl": ""
+          }
+        ]
+      },
+      "tosdr": {
+        "grade": "E",
+        "serviceName": "Facebook",
+        "serviceId": "182",
+        "reviewed": true,
+        "url": "https://tosdr.org/en/service/182"
+      },
+      "backlash": {
+        "count90d": 6,
+        "count30d": 0,
+        "heat": "high",
+        "receipts": [
+          {
+            "id": "49977588",
+            "title": "Meta’s Muse is an adorable privacy and security dumpster fire",
+            "points": 392,
+            "comments": 290,
+            "ratio": 0.74,
+            "createdAt": "2026-10-06T12:45:49Z",
+            "createdTs": 1791290749,
+            "isRecent30d": false,
+            "hnUrl": "https://news.ycombinator.com/item?id=49977588",
+            "articleUrl": "https://www.techdirt.com/2026/10/06/metas-muse-is-an-adorable-privacy-and-security-dumpster-fire/"
+          },
+          {
+            "id": "50111852",
+            "title": "Meta’s new commercial terms will allow the scraping of news sites: experts",
+            "points": 469,
+            "comments": 170,
+            "ratio": 0.36,
+            "createdAt": "2026-10-15T23:37:42Z",
+            "createdTs": 1792107462,
+            "isRecent30d": false,
+            "hnUrl": "https://news.ycombinator.com/item?id=50111852",
+            "articleUrl": "https://www.niemanlab.org/2026/10/metas-new-commercial-terms-will-allow-the-scraping-of-news-sites-legal-experts-say/"
+          },
+          {
+            "id": "50227639",
+            "title": "Meta employees say Lula’s accounts restricted in Brazil election: Report",
+            "points": 192,
+            "comments": 145,
+            "ratio": 0.76,
+            "createdAt": "2026-10-25T02:18:35Z",
+            "createdTs": 1792894715,
+            "isRecent30d": false,
+            "hnUrl": "https://news.ycombinator.com/item?id=50227639",
+            "articleUrl": "https://www.aljazeera.com/economy/2026/10/16/meta-employees-say-lulas-accounts-restricted-in-brazil-election-report"
+          },
+          {
+            "id": "50139692",
+            "title": "Legal experts warn Meta's new terms still grant broad scraping permissions",
+            "points": 232,
+            "comments": 65,
+            "ratio": 0.28,
+            "createdAt": "2026-10-18T10:21:51Z",
+            "createdTs": 1792318911,
+            "isRecent30d": false,
+            "hnUrl": "https://news.ycombinator.com/item?id=50139692",
+            "articleUrl": "https://www.niemanlab.org/2026/10/legal-experts-warn-metas-new-terms-still-grant-broad-scraping-permissions-despite-language-changes/"
+          }
+        ]
+      }
+    },
+    "tesla": {
+      "tosdr": {
+        "grade": "C",
+        "serviceName": "Tesla",
+        "serviceId": "4303",
+        "reviewed": false,
+        "url": "https://tosdr.org/en/service/4303"
+      }
+    },
+    "netflix": {
+      "tosdr": {
+        "grade": "D",
+        "serviceName": "Netflix",
+        "serviceId": "185",
+        "reviewed": false,
+        "url": "https://tosdr.org/en/service/185"
+      }
+    },
+    "huggingface": {
+      "tosdr": {
+        "grade": "C",
+        "serviceName": "Hugging Face",
+        "serviceId": "7529",
+        "reviewed": false,
+        "url": "https://tosdr.org/en/service/7529"
+      }
+    },
+    "intel": {
+      "tosdr": {
+        "grade": "C",
+        "serviceName": "Intel",
+        "serviceId": "4138",
+        "reviewed": false,
+        "url": "https://tosdr.org/en/service/4138"
+      }
+    },
+    "commoncrawl": {
+      "crawler": {
+        "status": "yes",
+        "bots": [
+          {
+            "bot": "CCBot",
+            "respect": "yes",
+            "respectRaw": "Yes",
+            "respectUrl": "https://commoncrawl.org/ccbot",
+            "function": "Provides open crawl dataset, used for many purposes, including Machine Learning/AI.",
+            "description": "Web archive going back to 2008. Cited in thousands of research papers per year.",
+            "operatorUrl": "https://commoncrawl.org"
+          }
+        ]
+      }
+    },
+    "reddit": {
+      "tosdr": {
+        "grade": "D",
+        "serviceName": "Reddit",
+        "serviceId": "194",
+        "reviewed": true,
+        "url": "https://tosdr.org/en/service/194"
+      },
+      "backlash": {
+        "count90d": 1,
+        "count30d": 0,
+        "heat": "low",
+        "receipts": [
+          {
+            "id": "49986223",
+            "title": "Account bans on Reddit",
+            "points": 80,
+            "comments": 77,
+            "ratio": 0.96,
+            "createdAt": "2026-10-07T00:28:29Z",
+            "createdTs": 1791332909,
+            "isRecent30d": false,
+            "hnUrl": "https://news.ycombinator.com/item?id=49986223",
+            "articleUrl": "https://orchidfiles.com/account-bans-on-reddit/"
+          }
+        ]
+      }
+    },
+    "spotify": {
+      "tosdr": {
+        "grade": "E",
+        "serviceName": "Spotify",
+        "serviceId": "225",
+        "reviewed": false,
+        "url": "https://tosdr.org/en/service/225"
+      }
+    },
+    "nintendo": {
+      "tosdr": {
+        "grade": "C",
+        "serviceName": "Nintendo",
+        "serviceId": "869",
+        "reviewed": false,
+        "url": "https://tosdr.org/en/service/869"
+      },
+      "backlash": {
+        "count90d": 1,
+        "count30d": 0,
+        "heat": "high",
+        "receipts": [
+          {
+            "id": "50469994",
+            "title": "Nintendo Takes Down Emulators and Firmware in Massive GitHub DMCA Sweep",
+            "points": 328,
+            "comments": 262,
+            "ratio": 0.8,
+            "createdAt": "2026-11-12T16:29:13Z",
+            "createdTs": 1794500953,
+            "isRecent30d": false,
+            "hnUrl": "https://news.ycombinator.com/item?id=50469994",
+            "articleUrl": "https://www.ign.com/articles/nintendo-takes-down-switch-emulators-and-mod-chip-firmware-in-massive-github-dmca-sweep"
+          }
+        ]
+      }
+    }
+  }
+}

@@ -75,11 +75,17 @@ const state = {
   blockSearchBots: Boolean(parsed.blockSearchBots),
   soundOn: false,
   showCap: rawParams.get('cap') === '1', // Opt-in only, OFF by default
-  activeTab: 'license',
+  radarOpen: rawParams.get('view') === 'radar',
+  radarLens: ['backlash', 'tosdr', 'crawler'].includes(rawParams.get('lens'))
+    ? rawParams.get('lens')
+    : 'backlash',
+  radarInspectId: '',
+  activeTab: rawParams.get('view') === 'radar' ? 'radar' : 'license',
   catalogQuery: '',
   editingRuleKey: null,
   communityEntities: [],
-  stats: null
+  stats: null,
+  radar: null
 };
 
 // ---------- Elements ----------
@@ -92,6 +98,18 @@ const el = {
   lanthRow: document.getElementById('lanth-row'),
   customRow: document.getElementById('custom-row'),
   familyLegend: document.getElementById('family-legend'),
+  btnRadarTop: document.getElementById('btn-radar-top'),
+  radarBar: document.getElementById('radar-bar'),
+  radarLensButtons: document.querySelectorAll('.rl-btn'),
+  btnRadarApply: document.getElementById('btn-radar-apply'),
+  btnRadarExit: document.getElementById('btn-radar-exit'),
+  panelRadar: document.getElementById('panel-radar'),
+  radarUpdated: document.getElementById('radar-updated'),
+  radarSources: document.getElementById('radar-sources'),
+  radarListTitle: document.getElementById('radar-list-title'),
+  radarListCount: document.getElementById('radar-list-count'),
+  radarList: document.getElementById('radar-list'),
+  radarDetail: document.getElementById('radar-detail'),
   btnRecordTop: document.getElementById('btn-record-top'),
   topStatsLabel: document.getElementById('top-stats-label'),
   heroBase: document.getElementById('hero-base'),
@@ -361,6 +379,10 @@ function syncUrl(config) {
     });
     const urlObj = new URL(shareUrl);
     if (state.showCap) urlObj.searchParams.set('cap', '1');
+    if (state.radarOpen) {
+      urlObj.searchParams.set('view', 'radar');
+      if (state.radarLens !== 'backlash') urlObj.searchParams.set('lens', state.radarLens);
+    }
     window.history.replaceState(null, '', urlObj.pathname + urlObj.search);
   } catch {
     // ignore
@@ -774,9 +796,10 @@ async function fetchJsonWithFallback(filename) {
 }
 
 async function loadTelemetry() {
-  const [statsData, communityData] = await Promise.all([
+  const [statsData, communityData, radarData] = await Promise.all([
     fetchJsonWithFallback('stats.json'),
-    fetchJsonWithFallback('community-entities.json')
+    fetchJsonWithFallback('community-entities.json'),
+    fetchJsonWithFallback('radar.json')
   ]);
 
   if (communityData && Array.isArray(communityData.entities)) {
@@ -790,6 +813,9 @@ async function loadTelemetry() {
   }
   if (statsData) {
     state.stats = statsData;
+  }
+  if (radarData) {
+    state.radar = radarData;
   }
   renderAll();
 }
@@ -901,6 +927,281 @@ function updatePresetHighlight() {
   }
 }
 
+// ---------- Radar Overlay Lens Helpers (WIP) ----------
+
+function getRadarTileSignal(companyId) {
+  const rec = state.radar?.entities?.[companyId];
+  const lens = state.radarLens;
+
+  if (lens === 'tosdr') {
+    const grade = rec?.tosdr?.grade;
+    if (!grade) return { sev: 'none', badge: '—', sort: 0, flagged: false, summary: 'Not yet graded on ToS;DR' };
+    const map = {
+      E: { sev: 'high', sort: 50, flagged: true },
+      D: { sev: 'med', sort: 40, flagged: false },
+      C: { sev: 'low', sort: 30, flagged: false },
+      B: { sev: 'ok', sort: 20, flagged: false },
+      A: { sev: 'ok', sort: 10, flagged: false }
+    };
+    const m = map[grade] || { sev: 'none', sort: 0, flagged: false };
+    return {
+      sev: m.sev,
+      badge: `ToS ${grade}`,
+      sort: m.sort,
+      flagged: m.flagged,
+      summary: `ToS;DR Grade ${grade} (${rec.tosdr.serviceName})`
+    };
+  }
+
+  if (lens === 'crawler') {
+    const cr = rec?.crawler;
+    if (!cr) return { sev: 'none', badge: '—', sort: 0, flagged: false, summary: 'No tracked AI training crawler' };
+    const statusMap = {
+      no: { sev: 'high', badge: 'NO', sort: 50, flagged: true, label: 'Disrespects robots.txt' },
+      unclear: { sev: 'med', badge: '?', sort: 40, flagged: true, label: 'Unclear robots.txt respect' },
+      unlisted: { sev: 'low', badge: 'BOT', sort: 20, flagged: false, label: 'Bot tracked, unaudited' },
+      unknown: { sev: 'low', badge: '?', sort: 20, flagged: false, label: 'Status unknown' },
+      yes: { sev: 'ok', badge: 'YES', sort: 10, flagged: false, label: 'Documented robots.txt respect' }
+    };
+    const m = statusMap[cr.status] || statusMap.unknown;
+    const bots = (cr.bots || []).map((b) => b.bot).join(', ');
+    return {
+      sev: m.sev,
+      badge: m.badge,
+      sort: m.sort,
+      flagged: m.flagged,
+      summary: `${m.label}${bots ? ` · ${bots}` : ''}`
+    };
+  }
+
+  // Default lens: 'backlash' (90d HN controversy receipts)
+  const bl = rec?.backlash;
+  if (!bl || !bl.receipts?.length) {
+    return { sev: 'none', badge: '—', sort: 0, flagged: false, summary: 'No flagged HN threads (90d)' };
+  }
+  const top = bl.receipts[0];
+  const score = (bl.count30d || 0) * 1000 + (top.points || 0) + (top.comments || 0);
+  const badge = bl.count30d > 0 ? `${bl.count30d} · 30d` : `${bl.count90d} · 90d`;
+  return {
+    sev: bl.heat === 'high' ? 'high' : bl.heat === 'med' ? 'med' : 'low',
+    badge,
+    sort: score,
+    flagged: bl.count30d > 0,
+    summary: `${top.points}p / ${top.comments}c · ${top.title}`
+  };
+}
+
+function getRadarApplyTargets() {
+  const { list } = getRegistry();
+  const ids = [];
+  for (const c of list) {
+    if (getRadarTileSignal(c.id).flagged) ids.push(c.id);
+  }
+  if (state.radarLens === 'tosdr') {
+    return { ids, label: `+ Ban Grade E (${ids.length})` };
+  }
+  if (state.radarLens === 'crawler') {
+    return { ids, label: `+ Ban No / Unclear (${ids.length})` };
+  }
+  return { ids, label: `+ Ban 30d Hot (${ids.length})` };
+}
+
+function setRadarMode(open, lens = null) {
+  state.radarOpen = Boolean(open);
+  if (lens && ['backlash', 'tosdr', 'crawler'].includes(lens)) {
+    state.radarLens = lens;
+  }
+  if (state.radarOpen) {
+    closeRulePopover();
+    state.activeTab = 'radar';
+  } else if (state.activeTab === 'radar') {
+    state.activeTab = 'license';
+  }
+  for (const t of el.tabs) {
+    const active = t.dataset.tab === state.activeTab;
+    t.classList.toggle('active', active);
+    t.setAttribute('aria-selected', String(active));
+  }
+  renderAll();
+}
+
+function renderRadarPanel() {
+  document.body.classList.toggle('is-radar', state.radarOpen);
+  if (el.btnRadarTop) {
+    el.btnRadarTop.classList.toggle('active', state.radarOpen);
+    el.btnRadarTop.setAttribute('aria-pressed', String(state.radarOpen));
+  }
+  if (el.radarBar) el.radarBar.hidden = !state.radarOpen;
+
+  for (const btn of el.radarLensButtons || []) {
+    const active = btn.dataset.lens === state.radarLens;
+    btn.classList.toggle('active', active);
+    btn.setAttribute('aria-selected', String(active));
+  }
+
+  const applyInfo = getRadarApplyTargets();
+  if (el.btnRadarApply) {
+    el.btnRadarApply.textContent = applyInfo.label;
+    el.btnRadarApply.disabled = applyInfo.ids.length === 0;
+  }
+
+  if (!state.radarOpen) return;
+
+  const radar = state.radar;
+  if (!radar) {
+    el.radarUpdated.textContent = 'Radar snapshot unavailable';
+    el.radarList.innerHTML = '<p class="rd-empty">Could not load data/radar.json.</p>';
+    el.radarDetail.innerHTML = '<p class="rd-empty">Run <code>node scripts/fetch-radar.mjs --write</code> to populate live external signals.</p>';
+    return;
+  }
+
+  const updatedDate = radar.updatedAt ? radar.updatedAt.slice(0, 10) : '—';
+  el.radarUpdated.textContent = `Snapshot ${updatedDate} · ${Object.keys(radar.entities || {}).length}/40 entities with external signals`;
+
+  const src = radar.sources || {};
+  el.radarSources.innerHTML = `
+    <a class="rwb-src" href="https://hn.algolia.com/" target="_blank" rel="noopener noreferrer"><span class="rwb-dot"></span>HN 90d Receipts · ${src.hnBacklash?.count ?? 0}</a>
+    <a class="rwb-src" href="https://tosdr.org/" target="_blank" rel="noopener noreferrer"><span class="rwb-dot"></span>ToS;DR Grades · ${src.tosdr?.count ?? 0}</a>
+    <a class="rwb-src" href="https://github.com/ai-robots-txt/ai.robots.txt" target="_blank" rel="noopener noreferrer"><span class="rwb-dot"></span>ai.robots.txt · ${src.aiRobots?.count ?? 0}</a>
+    <span class="rwb-src is-wip"><span class="rwb-dot"></span>GitHub LICENSE Δ7d · WIP</span>
+  `;
+
+  const { list, map } = getRegistry();
+  const rows = list
+    .map((company) => ({ company, sig: getRadarTileSignal(company.id) }))
+    .filter((item) => item.sig.sort > 0)
+    .sort((a, b) => b.sig.sort - a.sig.sort);
+
+  const lensTitles = {
+    backlash: 'Recent Developer Backlash (90d HN)',
+    tosdr: 'ToS;DR Audited Grades (Worst First)',
+    crawler: 'AI Crawler Compliance (ai.robots.txt)'
+  };
+  el.radarListTitle.textContent = lensTitles[state.radarLens] || 'Flagged Entities';
+  el.radarListCount.textContent = `${rows.length} / 40`;
+
+  if (!state.radarInspectId || !map.has(state.radarInspectId)) {
+    state.radarInspectId = rows[0]?.company.id || 'anthropic';
+  }
+
+  el.radarList.innerHTML = '';
+  if (rows.length === 0) {
+    el.radarList.innerHTML = '<p class="rd-empty">No entities matched under this lens yet.</p>';
+  } else {
+    for (const { company, sig } of rows) {
+      const banned = state.selectedIds.has(company.id);
+      const row = document.createElement('div');
+      row.className = `radar-row${state.radarInspectId === company.id ? ' active' : ''}`;
+      row.innerHTML = `
+        <div class="rr-l">
+          <span class="rr-sym">${escapeHtml(company.code)}</span>
+          <div class="rr-meta">
+            <span class="rr-name">${escapeHtml(company.shortName || company.name)}</span>
+            <span class="rr-sub">${escapeHtml(sig.summary)}</span>
+          </div>
+        </div>
+        <div class="rr-r">
+          <span class="el-radar-badge sev-${sig.sev}">${escapeHtml(sig.badge)}</span>
+          <button type="button" class="rr-ban-btn${banned ? ' banned' : ''}">${banned ? '✓ Banned' : '+ Ban'}</button>
+        </div>
+      `;
+      row.addEventListener('click', (e) => {
+        if (e.target.closest('.rr-ban-btn')) {
+          e.stopPropagation();
+          toggleCompany(company.id);
+          return;
+        }
+        state.radarInspectId = company.id;
+        renderAll();
+      });
+      el.radarList.appendChild(row);
+    }
+  }
+
+  const target = map.get(state.radarInspectId) || list[0];
+  const rec = radar.entities?.[target.id] || {};
+  const banned = state.selectedIds.has(target.id);
+
+  const receiptsHtml = rec.backlash?.receipts?.length
+    ? rec.backlash.receipts
+        .map(
+          (r) => `
+        <div class="rd-receipt">
+          <a class="rd-rec-title" href="${escapeHtml(r.articleUrl || r.hnUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(r.title)}</a>
+          <div class="rd-rec-meta">
+            <span>${escapeHtml((r.createdAt || '').slice(0, 10))}</span>
+            <span>${r.points} pts · ${r.comments} comments</span>
+            <span>ratio ${r.ratio}</span>
+            <a href="${escapeHtml(r.hnUrl)}" target="_blank" rel="noopener noreferrer">HN thread ↗</a>
+          </div>
+        </div>`
+        )
+        .join('')
+    : '<p class="rd-empty">No high-engagement policy/license backlash threads matched on HN in the last 90 days.</p>';
+
+  const tosdrHtml = rec.tosdr
+    ? `<div class="rd-fact-row">
+        <span><strong>Grade ${escapeHtml(rec.tosdr.grade)}</strong> · ${escapeHtml(rec.tosdr.serviceName)}${rec.tosdr.reviewed ? ' (comprehensively reviewed)' : ''}</span>
+        <a href="${escapeHtml(rec.tosdr.url)}" target="_blank" rel="noopener noreferrer">ToS;DR ↗</a>
+      </div>`
+    : '<p class="rd-empty">Not yet graded on ToS;DR under canonical domain.</p>';
+
+  const crawlerHtml = rec.crawler?.bots?.length
+    ? rec.crawler.bots
+        .map(
+          (b) => `
+        <div class="rd-fact-row">
+          <span><strong>${escapeHtml(b.bot)}</strong> · robots.txt respect: <strong>${escapeHtml(b.respectRaw)}</strong>${b.function ? ` — ${escapeHtml(b.function)}` : ''}</span>
+          ${b.respectUrl || b.operatorUrl ? `<a href="${escapeHtml(b.respectUrl || b.operatorUrl)}" target="_blank" rel="noopener noreferrer">Source ↗</a>` : ''}
+        </div>`
+        )
+        .join('')
+    : '<p class="rd-empty">No documented AI training web crawler tracked for this company.</p>';
+
+  el.radarDetail.innerHTML = `
+    <div class="rd-head">
+      <div class="rd-title-wrap">
+        <span class="rd-sym">${escapeHtml(target.code)}</span>
+        <div>
+          <h3 class="rd-title">${escapeHtml(target.name)}</h3>
+          <p class="rd-legal">${escapeHtml(target.legalEntities[0])}</p>
+        </div>
+      </div>
+      <button type="button" id="btn-rd-toggle-ban" class="rr-ban-btn${banned ? ' banned' : ''}">
+        ${banned ? '✓ Excluded in LICENSE' : '+ Exclude in LICENSE'}
+      </button>
+    </div>
+
+    <div class="rd-sec">
+      <div class="rd-sec-h">
+        <span>Developer Controversy Receipts (HN 90d)</span>
+        <span>${rec.backlash ? `${rec.backlash.count30d} in 30d · ${rec.backlash.count90d} in 90d` : '0 hits'}</span>
+      </div>
+      ${receiptsHtml}
+    </div>
+
+    <div class="rd-sec">
+      <div class="rd-sec-h">
+        <span>Terms of Service Audit (ToS;DR)</span>
+        <span>${rec.tosdr ? `Grade ${escapeHtml(rec.tosdr.grade)}` : 'Unrated'}</span>
+      </div>
+      ${tosdrHtml}
+    </div>
+
+    <div class="rd-sec">
+      <div class="rd-sec-h">
+        <span>AI Crawler Compliance (ai.robots.txt)</span>
+        <span>${rec.crawler ? escapeHtml(rec.crawler.status.toUpperCase()) : 'None'}</span>
+      </div>
+      ${crawlerHtml}
+    </div>
+  `;
+
+  el.radarDetail.querySelector('#btn-rd-toggle-ban')?.addEventListener('click', () => {
+    toggleCompany(target.id);
+  });
+}
+
 // ---------- 40-Element 2D Periodic Table Renderer ----------
 
 function buildElementCell(company, idx) {
@@ -909,29 +1210,34 @@ function buildElementCell(company, idx) {
   const fam = FAMILY_MAP.get(company.family);
   const rule = getEffectiveRule(company.id);
   const modeMeta = PERMISSION_MAP.get(rule.mode) || PERMISSION_MODES[0];
+  const radarSig = state.radarOpen ? getRadarTileSignal(company.id) : null;
+  const inspected = state.radarOpen && state.radarInspectId === company.id;
 
   const tile = document.createElement('div');
   tile.role = 'button';
   tile.tabIndex = 0;
-  tile.className = `el-cell${banned ? ' banned' : ''}`;
+  tile.className = `el-cell${banned ? ' banned' : ''}${radarSig ? ` radar-sev-${radarSig.sev}` : ''}${inspected ? ' is-radar-inspected' : ''}`;
   tile.dataset.companyId = company.id;
   tile.dataset.family = company.family || 'tools';
-  tile.setAttribute('aria-pressed', String(banned));
+  tile.setAttribute('aria-pressed', String(state.radarOpen ? inspected : banned));
   if (fam) tile.style.setProperty('--fam', fam.color);
-  if (banned) tile.style.setProperty('--rule-color', modeMeta.color);
+  if (banned && !state.radarOpen) tile.style.setProperty('--rule-color', modeMeta.color);
   if (company.gridRow && company.gridRow <= 4) {
     tile.style.gridColumn = String(company.gridCol);
     tile.style.gridRow = String(company.gridRow);
   }
 
   const num = String(company.atomic || idx + 1).padStart(2, '0');
-  const topRight = banned
-    ? `<button type="button" class="el-rule-btn" title="Edit permission for ${escapeHtml(company.shortName)}">${escapeHtml(modeMeta.tag)} ▾</button>`
-    : `<span class="el-glyph">${vis.svg}</span>`;
+  const numSuffix = state.radarOpen && banned ? '<span class="el-ban-dot" title="Currently excluded in LICENSE"></span>' : '';
+  const topRight = state.radarOpen
+    ? `<span class="el-radar-badge sev-${radarSig.sev}">${escapeHtml(radarSig.badge)}</span>`
+    : banned
+      ? `<button type="button" class="el-rule-btn" title="Edit permission for ${escapeHtml(company.shortName)}">${escapeHtml(modeMeta.tag)} ▾</button>`
+      : `<span class="el-glyph">${vis.svg}</span>`;
 
   tile.innerHTML = `
     <span class="el-top">
-      <span class="el-num">${num}</span>
+      <span class="el-num">${num}${numSuffix}</span>
       ${topRight}
     </span>
     <span class="el-sym">${escapeHtml(company.code)}</span>
@@ -942,6 +1248,11 @@ function buildElementCell(company, idx) {
   `;
 
   tile.addEventListener('click', (e) => {
+    if (state.radarOpen) {
+      state.radarInspectId = company.id;
+      renderAll();
+      return;
+    }
     if (e.target.closest('.el-rule-btn')) {
       e.stopPropagation();
       openRulePopover(company, tile);
@@ -953,13 +1264,22 @@ function buildElementCell(company, idx) {
   tile.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault();
-      toggleCompany(company.id);
+      if (state.radarOpen) {
+        state.radarInspectId = company.id;
+        renderAll();
+      } else {
+        toggleCompany(company.id);
+      }
     }
   });
 
   // Right-click any selected tile to edit its individual permission!
   tile.addEventListener('contextmenu', (e) => {
     e.preventDefault();
+    if (state.radarOpen) {
+      toggleCompany(company.id);
+      return;
+    }
     if (!state.selectedIds.has(company.id)) {
       state.selectedIds.add(company.id);
       renderAll();
@@ -970,8 +1290,12 @@ function buildElementCell(company, idx) {
 
   // Clean status readout on hover — ZERO dimming of neighbor cells!
   tile.addEventListener('mouseenter', () => {
-    const ruleLabel = banned ? ` · [${modeMeta.short}]` : '';
-    el.hoverReadout.textContent = `${company.code} · ${company.legalEntities[0]}${ruleLabel}`;
+    if (state.radarOpen && radarSig) {
+      el.hoverReadout.textContent = `${company.code} · ${radarSig.summary}`;
+    } else {
+      const ruleLabel = banned ? ` · [${modeMeta.short}]` : '';
+      el.hoverReadout.textContent = `${company.code} · ${company.legalEntities[0]}${ruleLabel}`;
+    }
   });
   tile.addEventListener('mouseleave', () => {
     el.hoverReadout.textContent = '';
@@ -1318,6 +1642,7 @@ function renderHighlightedLicense(text, excluded, spdx) {
 
 function switchTab(tabName) {
   state.activeTab = tabName;
+  state.radarOpen = tabName === 'radar';
   for (const t of el.tabs) {
     const active = t.dataset.tab === tabName;
     t.classList.toggle('active', active);
@@ -1334,6 +1659,7 @@ function renderOutputs() {
   const shareUrl = buildShareUrl(config);
   const isPure = excluded.length === 0 && !config.noAiGlobal;
 
+  renderRadarPanel();
   renderPeriodicTable(excluded);
   renderHero(config, excluded, compact, spdx);
   renderControls();
@@ -1345,10 +1671,12 @@ function renderOutputs() {
 
   const isBadgeTab = state.activeTab === 'badge';
   const isSimTab = state.activeTab === 'sim';
-  el.panelCode.hidden = isBadgeTab || isSimTab;
+  const isRadarTab = state.activeTab === 'radar';
+  el.panelCode.hidden = isBadgeTab || isSimTab || isRadarTab;
   el.panelSim.hidden = !isSimTab;
   el.panelBadge.hidden = !isBadgeTab;
-  el.inlineMeta.hidden = isBadgeTab || isSimTab || state.activeTab === 'setup';
+  if (el.panelRadar) el.panelRadar.hidden = !isRadarTab;
+  el.inlineMeta.hidden = isBadgeTab || isSimTab || isRadarTab || state.activeTab === 'setup';
   el.togSearchBots.hidden = state.activeTab !== 'robots';
 
   const ownerPreview =
@@ -1426,13 +1754,13 @@ function renderStatsStrip() {
 
   if (!stats || stats.totalSamples === 0) {
     el.statsStrip.hidden = true;
-    el.topStatsLabel.textContent = '';
+    if (el.topStatsLabel) el.topStatsLabel.textContent = '';
     return;
   }
 
   el.statsStrip.hidden = false;
   el.statsMeta.textContent = `${stats.totalSamples} recorded`;
-  el.topStatsLabel.textContent = String(stats.totalSamples);
+  if (el.topStatsLabel) el.topStatsLabel.textContent = String(stats.totalSamples);
 
   el.statsBars.innerHTML = '';
   const ranked = Object.entries(stats.entities || {})
@@ -2066,12 +2394,43 @@ el.btnCopyPng.addEventListener('click', async () => {
   }
 });
 
-el.btnRecordTop.addEventListener('click', openChoiceSubmission);
+if (el.btnRadarTop) {
+  el.btnRadarTop.addEventListener('click', () => {
+    setRadarMode(!state.radarOpen);
+  });
+}
+if (el.btnRadarExit) {
+  el.btnRadarExit.addEventListener('click', () => setRadarMode(false));
+}
+for (const btn of el.radarLensButtons || []) {
+  btn.addEventListener('click', () => {
+    state.radarInspectId = '';
+    setRadarMode(true, btn.dataset.lens);
+  });
+}
+if (el.btnRadarApply) {
+  el.btnRadarApply.addEventListener('click', () => {
+    const { ids } = getRadarApplyTargets();
+    if (!ids.length) return;
+    for (const id of ids) state.selectedIds.add(id);
+    if (ids.includes('microsoft') && !state.githubCarveoutTouched) {
+      state.githubCarveout = true;
+    }
+    setRadarMode(false);
+    showToast(`Added ${ids.length} flagged companies to LICENSE`);
+  });
+}
+if (el.btnRecordTop) el.btnRecordTop.addEventListener('click', openChoiceSubmission);
 el.btnFootVote.addEventListener('click', openChoiceSubmission);
 el.btnRecordBottom.addEventListener('click', openChoiceSubmission);
 
 // ---------- Init ----------
 
+for (const t of el.tabs) {
+  const active = t.dataset.tab === state.activeTab;
+  t.classList.toggle('active', active);
+  t.setAttribute('aria-selected', String(active));
+}
 renderBaseNav();
 renderColumnHeaders();
 renderFamilyLegend();

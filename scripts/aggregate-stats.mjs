@@ -472,34 +472,42 @@ async function scanGithubRepoAdoptions(selfRepo, token, communityEntities) {
   if (!token) return [];
   const adoptions = [];
   const seenRepos = new Set([selfRepo.toLowerCase()]);
+  const queries = [
+    '"LicenseRef-MIT-minus-" filename:LICENSE',
+    '"Subtracted Entities:" filename:LICENSE',
+    '"LicenseRef-MIT-NO-" filename:LICENSE'
+  ];
 
-  try {
-    const query = encodeURIComponent('"LicenseRef-MIT-NO-" filename:LICENSE');
-    const url = `https://api.github.com/search/code?q=${query}&per_page=50`;
-    const headers = {
-      Accept: 'application/vnd.github.text-match+json',
-      'User-Agent': 'mit-minus-stats-aggregator',
-      Authorization: `Bearer ${token}`
-    };
-    const res = await fetch(url, { headers });
-    if (!res.ok) return [];
-    const data = await res.json();
+  const headers = {
+    Accept: 'application/vnd.github.text-match+json',
+    'User-Agent': 'mit-minus-stats-aggregator',
+    Authorization: `Bearer ${token}`
+  };
 
-    for (const item of data.items || []) {
-      const fullName = item.repository?.full_name;
-      if (!fullName || seenRepos.has(fullName.toLowerCase())) continue;
-      seenRepos.add(fullName.toLowerCase());
+  for (const rawQuery of queries) {
+    try {
+      const query = encodeURIComponent(rawQuery);
+      const url = `https://api.github.com/search/code?q=${query}&per_page=50`;
+      const res = await fetch(url, { headers });
+      if (!res.ok) continue;
+      const data = await res.json();
 
-      const fragments = (item.text_matches || [])
-        .map((m) => m.fragment || '')
-        .join('\n');
-      const decoded = decodeSpdxToIds(fragments, communityEntities);
-      if (decoded) {
-        adoptions.push({ repo: fullName, ...decoded });
+      for (const item of data.items || []) {
+        const fullName = item.repository?.full_name;
+        if (!fullName || seenRepos.has(fullName.toLowerCase())) continue;
+        seenRepos.add(fullName.toLowerCase());
+
+        const fragments = (item.text_matches || [])
+          .map((m) => m.fragment || '')
+          .join('\n');
+        const decoded = decodeSpdxToIds(fragments, communityEntities);
+        if (decoded) {
+          adoptions.push({ repo: fullName, ...decoded });
+        }
       }
+    } catch (err) {
+      console.warn(`Repo scan skipped for ${rawQuery}: ${err.message}`);
     }
-  } catch (err) {
-    console.warn(`Repo scan skipped: ${err.message}`);
   }
   return adoptions;
 }
