@@ -94,7 +94,6 @@ const el = {
   familyLegend: document.getElementById('family-legend'),
   btnRecordTop: document.getElementById('btn-record-top'),
   topStatsLabel: document.getElementById('top-stats-label'),
-  ghStarCount: document.getElementById('gh-star-count'),
   heroBase: document.getElementById('hero-base'),
   heroMinus: document.getElementById('hero-minus'),
   heroTerms: document.getElementById('hero-terms'),
@@ -2073,49 +2072,12 @@ el.btnRecordBottom.addEventListener('click', openChoiceSubmission);
 
 // ---------- Init ----------
 
-async function loadGitHubStars() {
-  if (!el.ghStarCount) return;
-  const cacheKey = 'mit_minus_gh_stars_v1';
-  try {
-    const cached = JSON.parse(localStorage.getItem(cacheKey) || 'null');
-    if (cached && typeof cached.count === 'number' && Date.now() - cached.ts < 3600000) {
-      if (cached.count > 0) {
-        el.ghStarCount.textContent = String(cached.count);
-        el.ghStarCount.hidden = false;
-      }
-      return;
-    }
-  } catch {
-    // ignore storage errors
-  }
-  try {
-    const res = await fetch('https://api.github.com/repos/CTanNH/mit-minus', {
-      headers: { Accept: 'application/vnd.github+json' }
-    });
-    if (!res.ok) return;
-    const data = await res.json();
-    const count = Number(data?.stargazers_count);
-    if (Number.isFinite(count) && count > 0) {
-      el.ghStarCount.textContent = String(count);
-      el.ghStarCount.hidden = false;
-      try {
-        localStorage.setItem(cacheKey, JSON.stringify({ count, ts: Date.now() }));
-      } catch {
-        // ignore
-      }
-    }
-  } catch {
-    // offline or rate-limited; stay silent
-  }
-}
-
 renderBaseNav();
 renderColumnHeaders();
 renderFamilyLegend();
 renderPresets();
 renderAll();
 loadTelemetry();
-loadGitHubStars();
 if (rawParams.get('deploy') === 'sync') {
   openDeployModal('sync');
 } else if (rawParams.get('deploy') === '1') {

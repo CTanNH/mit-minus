@@ -224,23 +224,6 @@ body.is-pure .brand-mark {
   color: #fff;
 }
 
-.gh-stars {
-  padding-left: 0.36rem;
-  margin-left: 0.08rem;
-  border-left: 1px solid var(--rule);
-  color: var(--ink);
-  font-weight: 700;
-}
-
-.tb-gh:hover .gh-stars {
-  border-left-color: rgba(255, 255, 255, 0.25);
-  color: #fff;
-}
-
-.gh-stars[hidden] {
-  display: none;
-}
-
 /* ---------- 2D PERIODIC TABLE (Cols I–X + Periods 1–4 + F-Block) ---------- */
 
 .ptable-section {
