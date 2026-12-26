@@ -7,7 +7,7 @@
 
 [English](./README.md) · [简体中文](./README.zh-CN.md) · **Français**
 
-[![MIT minus — Tableau périodique des entreprises exclues](./assets/og-card.png)](https://ctannh.github.io/mit-minus/)
+[![MIT minus — Tableau périodique des entreprises exclues](./assets/preview.png)](https://ctannh.github.io/mit-minus/)
 
 **[`MITNC-1.0`](https://github.com/the-shop/mitnc) généralisé à n'importe quelle entreprise et à 9 licences de base (`MIT`, `Apache-2.0` → `Permissive-P`, `BSD-3`, `BSD-2`, `ISC`, `Unlicense`, `MPL-2.0`, `Net-Copyleft` → `Affero-Derived`, `CC-BY-4.0`) — avec menus déroulants de permissions par entreprise, option globale anti-entraînement IA et déploiement en un clic.**
 

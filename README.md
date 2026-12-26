@@ -7,7 +7,7 @@
 
 **English** · [简体中文](./README.zh-CN.md) · [Français](./README.fr.md)
 
-[![MIT minus — Periodic Table of Excluded Companies](./assets/og-card.png)](https://ctannh.github.io/mit-minus/)
+[![MIT minus — Periodic Table of Excluded Companies](./assets/preview.png)](https://ctannh.github.io/mit-minus/)
 
 **`MITNC-1.0` generalized for any company and 9 base licenses (`MIT`, `Apache-2.0` → `Permissive-P`, `BSD-3`, `BSD-2`, `ISC`, `Unlicense`, `MPL-2.0`, `Net-Copyleft` → `Affero-Derived`, `CC-BY-4.0`) — with collapsible per-company permission checklists and one-click repository deployment.**
 

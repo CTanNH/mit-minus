@@ -7,7 +7,7 @@
 
 [English](./README.md) · **简体中文** · [Français](./README.fr.md)
 
-[![MIT minus — 许可证排除元素周期表](./assets/og-card.png)](https://ctannh.github.io/mit-minus/)
+[![MIT minus — 许可证排除元素周期表](./assets/preview.png)](https://ctannh.github.io/mit-minus/)
 
 **将 [`MITNC-1.0`](https://github.com/the-shop/mitnc) 泛化至任意公司与 9 种基础协议（`MIT`、`Apache-2.0` → `Permissive-P`、`BSD-3`、`BSD-2`、`ISC`、`Unlicense`、`MPL-2.0`、`Net-Copyleft` → `Affero-Derived`、`CC-BY-4.0`），支持单公司折叠下拉权限勾选、全局禁 AI 训练以及一键部署与自动同步。**
 
