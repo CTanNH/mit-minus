@@ -47,6 +47,7 @@
             <path d="M8 .25a.75.75 0 0 1 .673.418l1.882 3.815 4.21.612a.75.75 0 0 1 .416 1.279l-3.046 2.97.719 4.192a.751.751 0 0 1-1.088.791L8 12.347l-3.766 1.98a.75.75 0 0 1-1.088-.79l.72-4.194L.818 6.374a.75.75 0 0 1 .416-1.28l4.21-.611L7.327.668A.75.75 0 0 1 8 .25Z"/>
           </svg>
           <span>GitHub</span>
+          <span id="gh-star-count" class="gh-stars" hidden></span>
         </a>
       </div>
     </div>
@@ -105,6 +106,9 @@
       <div class="rail">
         <div class="rail-left">
           <div id="presets-container" class="presets" role="group" aria-label="Presets"></div>
+          <button id="btn-invert" class="preset-btn preset-icon" type="button" title="Invert selection (flip excluded vs allowed)">
+            <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 5.2h10.5m0 0L10.4 2.6M13 5.2l-2.6 2.6M13.5 10.8H3m0 0 2.6-2.6M3 10.8l2.6 2.6"/></svg>
+          </button>
           <button id="btn-random" class="preset-btn preset-icon" type="button" title="Random combination">
             <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.2" y="2.2" width="11.6" height="11.6" rx="2"/><circle cx="5.6" cy="5.6" r=".8" fill="currentColor"/><circle cx="10.4" cy="5.6" r=".8" fill="currentColor"/><circle cx="8" cy="8" r=".8" fill="currentColor"/><circle cx="5.6" cy="10.4" r=".8" fill="currentColor"/><circle cx="10.4" cy="10.4" r=".8" fill="currentColor"/></svg>
           </button>

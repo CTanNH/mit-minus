@@ -44,7 +44,9 @@ body {
   margin: 0;
   min-height: 100vh;
   overflow-x: clip;
-  background: var(--bg);
+  background-color: var(--bg);
+  background-image: radial-gradient(rgba(20, 20, 19, 0.055) 1px, transparent 1px);
+  background-size: 18px 18px;
   color: var(--ink);
   font-family: var(--font-sans);
   line-height: 1.38;
@@ -81,6 +83,8 @@ textarea:focus-visible {
 /* ---------- Minimal Top Bar (9 Base Licenses + Icon Actions) ---------- */
 
 .topbar {
+  background: rgba(255, 255, 255, 0.42);
+  backdrop-filter: blur(8px);
   border-bottom: 1px solid var(--rule);
 }
 
@@ -220,6 +224,23 @@ body.is-pure .brand-mark {
   color: #fff;
 }
 
+.gh-stars {
+  padding-left: 0.36rem;
+  margin-left: 0.08rem;
+  border-left: 1px solid var(--rule);
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.tb-gh:hover .gh-stars {
+  border-left-color: rgba(255, 255, 255, 0.25);
+  color: #fff;
+}
+
+.gh-stars[hidden] {
+  display: none;
+}
+
 /* ---------- 2D PERIODIC TABLE (Cols I–X + Periods 1–4 + F-Block) ---------- */
 
 .ptable-section {
@@ -356,6 +377,11 @@ body.is-pure .brand-mark {
   display: none;
 }
 
+@keyframes chipPop {
+  from { opacity: 0.6; transform: scale(0.92); }
+  to { opacity: 1; transform: scale(1); }
+}
+
 /* Interactive Formula Chips (Click to edit per-company permission!) */
 .eq-el {
   position: relative;
@@ -375,8 +401,9 @@ body.is-pure .brand-mark {
   align-items: center;
   justify-content: center;
   gap: 3px;
-  box-shadow: 0 2px 6px rgba(20, 20, 19, 0.06);
-  transition: background-color 110ms ease, color 110ms ease, transform 90ms ease;
+  box-shadow: 0 2px 6px rgba(20, 20, 19, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  animation: chipPop 140ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  transition: background-color 110ms ease, color 110ms ease, transform 90ms ease, box-shadow 110ms ease;
 }
 
 .eq-el sub {
@@ -555,7 +582,7 @@ body.is-pure .brand-mark {
   flex-direction: column;
   justify-content: space-between;
   padding: 0.42rem 0.52rem 0.44rem;
-  border-radius: 4px;
+  border-radius: 5px;
   border: 1px solid var(--rule);
   border-top: 2.5px solid color-mix(in srgb, var(--fam, var(--ink)) 78%, #ffffff);
   background: var(--paper);
@@ -563,6 +590,7 @@ body.is-pure .brand-mark {
   text-align: left;
   cursor: pointer;
   user-select: none;
+  box-shadow: 0 1px 2px rgba(20, 20, 19, 0.04), inset 0 1px 0 rgba(255, 255, 255, 0.88);
   transition: transform 90ms ease, border-color 110ms ease, background-color 140ms ease, color 140ms ease, box-shadow 120ms ease, opacity 130ms ease;
 }
 
@@ -603,16 +631,24 @@ body:not(.is-pure) .el-cell:not(.banned):hover .el-name {
 }
 
 .el-cell:active {
-  transform: translateY(0);
+  transform: scale(0.975);
 }
 
-/* Excluded States — Undisputed Visual Pop! */
+/* Excluded States — Undisputed Tactile Keycap Pop! */
 .el-cell.banned {
-  background: var(--rule-color, var(--red));
-  border-color: rgba(0, 0, 0, 0.22);
-  border-top: 3px solid rgba(255, 255, 255, 0.42);
+  background: linear-gradient(
+    162deg,
+    color-mix(in srgb, var(--rule-color, var(--red)) 90%, #ffffff) 0%,
+    var(--rule-color, var(--red)) 48%,
+    color-mix(in srgb, var(--rule-color, var(--red)) 84%, #000000) 100%
+  );
+  border-color: rgba(0, 0, 0, 0.24);
+  border-top: 2.5px solid rgba(255, 255, 255, 0.46);
   color: #fff;
-  box-shadow: 0 6px 18px color-mix(in srgb, var(--rule-color, var(--red)) 34%, transparent), 0 1px 3px rgba(0, 0, 0, 0.14);
+  box-shadow:
+    0 7px 18px color-mix(in srgb, var(--rule-color, var(--red)) 34%, transparent),
+    0 1px 3px rgba(0, 0, 0, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22);
   z-index: 2;
 }
 
@@ -662,20 +698,22 @@ body.family-spotlight .el-cell.is-fam-hit {
 
 /* Per-Company Rule Edit Pill (appears cleanly on excluded tiles!) */
 .el-rule-btn {
-  border: none;
-  background: rgba(255, 255, 255, 0.2);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: rgba(0, 0, 0, 0.16);
   color: #fff;
   font-family: var(--font-mono);
   font-size: 0.55rem;
   font-weight: 700;
-  padding: 1px 4px;
+  padding: 1px 5px;
   border-radius: 3px;
   line-height: 1.25;
   cursor: pointer;
+  transition: background-color 100ms ease, border-color 100ms ease;
 }
 
 .el-rule-btn:hover {
   background: var(--ink);
+  border-color: var(--ink);
 }
 
 .el-glyph {
@@ -1506,10 +1544,17 @@ body.family-spotlight .el-cell.is-fam-hit {
 
 .doc-sheet {
   margin-bottom: 1.4rem;
-  border-radius: 6px;
+  border-radius: 7px;
   border: 1px solid var(--rule);
+  border-left: 3px solid var(--red);
   background: var(--paper);
+  box-shadow: 0 3px 16px rgba(20, 20, 19, 0.055);
   overflow: hidden;
+  transition: border-left-color 180ms ease;
+}
+
+body.is-pure .doc-sheet {
+  border-left-color: var(--green);
 }
 
 .doc-head {

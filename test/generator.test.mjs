@@ -508,6 +508,19 @@ test('Blanket No-AI Training (MIT minus AI) works both standalone and combined w
   });
   assert.match(cliOut, /MIT minus AI License/);
   assert.match(cliOut, /SPDX-License-Identifier: LicenseRef-MIT-minus-AI/);
+
+  // New presets (closed-ai, scrapers) + backward-compatible CLI aliases (gafam, china-ai)
+  const scrapersOut = execFileSync(process.execPath, ['bin/mit-minus.mjs', '--preset', 'scrapers', '--robots'], {
+    encoding: 'utf8'
+  });
+  assert.match(scrapersOut, /User-agent: GPTBot/);
+  assert.match(scrapersOut, /User-agent: CCBot/);
+  assert.match(scrapersOut, /User-agent: Bytespider/);
+
+  const gafamAliasOut = execFileSync(process.execPath, ['bin/mit-minus.mjs', '--preset', 'gafam'], {
+    encoding: 'utf8'
+  });
+  assert.match(gafamAliasOut, /MIT minus GAFAM License/);
 });
 
 test('regression: blanket No-AI on all 9 bases has no undefined Excluded Party, clear-all carveouts emits withheld clause, 2(c)/2(e) stay consistent, and AI symbol is reserved', () => {

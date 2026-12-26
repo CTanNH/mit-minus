@@ -1026,13 +1026,48 @@ export function buildRegistry(communityEntities = []) {
   return { list, map };
 }
 
-// Balanced, witty presets — no single-company Oracle bias!
+const SCRAPER_IDS = COMPANIES.filter((c) => Array.isArray(c.trainingBots) && c.trainingBots.length > 0).map(
+  (c) => c.id
+);
+
+// Six distinct, non-overlapping developer presets (GAFAM stays auto-recognized in NAMED_BLOCS)
 export const PRESETS = [
   { id: 'mitnc', label: 'MITNC', description: 'Anthropic only → MIT minus A', ids: ['anthropic'] },
-  { id: 'agmo', label: 'Big 4 AI', description: 'Anthropic, Google, Microsoft, OpenAI → MIT minus AGMO', ids: ['anthropic', 'google', 'microsoft', 'openai'] },
-  { id: 'gafam', label: 'GAFAM', description: 'Big Five Tech', ids: ['google', 'apple', 'meta', 'amazon', 'microsoft'] },
-  { id: 'mag7', label: 'MAG7', description: 'Magnificent 7', ids: ['apple', 'amazon', 'google', 'meta', 'microsoft', 'nvidia', 'tesla'] },
-  { id: 'china-ai', label: 'China AI', description: 'Alibaba, ByteDance, DeepSeek, MiniMax, Moonshot, Tencent, Zhipu', ids: ['alibaba', 'bytedance', 'deepseek', 'minimax', 'moonshot', 'tencent', 'zhipu'] },
-  { id: 'ai-coders', label: 'AI Coders', description: 'Anthropic, Cursor, Microsoft, OpenAI, Windsurf', ids: ['anthropic', 'cursor', 'microsoft', 'openai', 'windsurf'] },
+  {
+    id: 'agmo',
+    label: 'Big 4 AI',
+    description: 'Anthropic, Google, Microsoft, OpenAI → MIT minus AGMO',
+    ids: ['anthropic', 'google', 'microsoft', 'openai']
+  },
+  {
+    id: 'closed-ai',
+    label: 'Closed AI',
+    description: 'Anthropic, Cohere, Google, OpenAI, Perplexity, xAI',
+    ids: ['anthropic', 'cohere', 'google', 'openai', 'perplexity', 'xai']
+  },
+  {
+    id: 'scrapers',
+    label: 'Scrapers',
+    description: `All ${SCRAPER_IDS.length} entities with documented AI training crawlers (robots.txt)`,
+    ids: SCRAPER_IDS
+  },
+  {
+    id: 'ai-coders',
+    label: 'AI Coders',
+    description: 'Anthropic, Cursor, Microsoft, OpenAI, Windsurf',
+    ids: ['anthropic', 'cursor', 'microsoft', 'openai', 'windsurf']
+  },
+  {
+    id: 'mag7',
+    label: 'MAG7',
+    description: 'Magnificent 7 mega-caps',
+    ids: ['apple', 'amazon', 'google', 'meta', 'microsoft', 'nvidia', 'tesla']
+  },
   { id: 'none', label: 'Clear', description: 'Reset to pure license', ids: [] }
 ];
+
+// Legacy CLI preset aliases kept for backward compatibility
+export const PRESET_ALIASES = {
+  gafam: ['google', 'apple', 'meta', 'amazon', 'microsoft'],
+  'china-ai': ['alibaba', 'bytedance', 'deepseek', 'minimax', 'moonshot', 'tencent', 'zhipu']
+};

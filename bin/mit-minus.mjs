@@ -16,6 +16,7 @@ import {
   buildRegistry,
   decodeRuleFlagsBits,
   NAMED_BLOCS,
+  PRESET_ALIASES,
   PRESETS
 } from '../src/companies.js';
 import {
@@ -206,12 +207,17 @@ function parseArgs(argv) {
       case '--preset': {
         const presetId = next().trim().toLowerCase();
         const preset = PRESETS.find((p) => p.id === presetId);
-        if (!preset) {
+        const aliasIds = PRESET_ALIASES[presetId];
+        if (!preset && !aliasIds) {
           throw new Error(
             `Unknown preset "${presetId}". Available: ${PRESETS.map((p) => p.id).join(', ')}`
           );
         }
-        const ids = preset.id === 'all' ? allCompanies.map((c) => c.id) : preset.ids;
+        const ids = preset
+          ? preset.id === 'all'
+            ? allCompanies.map((c) => c.id)
+            : preset.ids
+          : aliasIds;
         raw.selectedIds.push(...ids);
         break;
       }
