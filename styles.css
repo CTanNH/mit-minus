@@ -2988,6 +2988,11 @@ body.is-pure .doc-sheet {
   .base-nav { justify-content: flex-start; gap: 0.5rem; }
   .icon-btn kbd, .tb-gh span, .radar-nav-btn .wip-tag { display: none; }
   .icon-btn, .tb-gh, .radar-nav-btn { padding: 0 0.42rem; }
+  .radar-nav-btn { font-size: 0.64rem; }
+  .radar-bar { padding: 0.45rem 0.55rem; }
+  .radar-lenses { max-width: 100%; overflow-x: auto; }
+  .rl-btn { padding: 0 0.46rem; font-size: 0.61rem; white-space: nowrap; }
+  .el-radar-badge { font-size: 0.52rem; padding: 0.04rem 0.22rem; }
   .col-headers { display: none; }
   .ptable { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: auto; gap: 5px; }
   .valley-top { grid-column: 1 / -1 !important; grid-row: 1 !important; padding: 0.45rem 0 0.15rem; }
