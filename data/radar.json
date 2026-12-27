@@ -1,7 +1,7 @@
 {
   "version": 1,
   "status": "wip",
-  "updatedAt": "2026-12-27T05:57:57.000Z",
+  "updatedAt": "2026-12-27T18:07:34.000Z",
   "windowDays": 90,
   "recentDays": 30,
   "sources": {
@@ -140,7 +140,7 @@
             "id": "50983734",
             "title": "Anthropic's developer backlash has officially broken a GitHub record",
             "points": 588,
-            "comments": 280,
+            "comments": 281,
             "ratio": 0.48,
             "createdAt": "2026-12-21T00:50:08Z",
             "createdTs": 1797814208,
@@ -590,8 +590,8 @@
           {
             "id": "51043296",
             "title": "Amazon Makes Its Pregnant Workers Hoist, Haul, and Strain in Violation",
-            "points": 360,
-            "comments": 110,
+            "points": 362,
+            "comments": 112,
             "ratio": 0.31,
             "createdAt": "2026-12-24T21:58:46Z",
             "createdTs": 1798149526,
