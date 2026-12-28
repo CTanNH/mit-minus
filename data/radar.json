@@ -1,7 +1,7 @@
 {
   "version": 1,
   "status": "wip",
-  "updatedAt": "2026-12-27T18:07:34.000Z",
+  "updatedAt": "2026-12-28T06:50:11.000Z",
   "windowDays": 90,
   "recentDays": 30,
   "sources": {
@@ -127,7 +127,7 @@
           {
             "id": "50966598",
             "title": "MIT + NO CLAUDE License (MITNC-1.0)",
-            "points": 2163,
+            "points": 2164,
             "comments": 549,
             "ratio": 0.25,
             "createdAt": "2026-12-19T16:14:51Z",
@@ -139,8 +139,8 @@
           {
             "id": "50983734",
             "title": "Anthropic's developer backlash has officially broken a GitHub record",
-            "points": 588,
-            "comments": 281,
+            "points": 589,
+            "comments": 282,
             "ratio": 0.48,
             "createdAt": "2026-12-21T00:50:08Z",
             "createdTs": 1797814208,
@@ -233,7 +233,7 @@
       },
       "backlash": {
         "count90d": 1,
-        "count30d": 1,
+        "count30d": 0,
         "heat": "high",
         "receipts": [
           {
@@ -244,7 +244,7 @@
             "ratio": 0.79,
             "createdAt": "2026-11-27T19:42:25Z",
             "createdTs": 1795808545,
-            "isRecent30d": true,
+            "isRecent30d": false,
             "hnUrl": "https://news.ycombinator.com/item?id=50670855",
             "articleUrl": "https://www.oag.state.va.us/media-center/news-releases/jay-jones/3162-attorneys-general-jones-and-rayfield-file-suit-against-spacex-parent-company-of-x-xai-and-grok-over-creation-and-promotion-of-child-exploitation-and-non-consensual-images-on-platform"
           }
@@ -590,8 +590,8 @@
           {
             "id": "51043296",
             "title": "Amazon Makes Its Pregnant Workers Hoist, Haul, and Strain in Violation",
-            "points": 362,
-            "comments": 112,
+            "points": 363,
+            "comments": 113,
             "ratio": 0.31,
             "createdAt": "2026-12-24T21:58:46Z",
             "createdTs": 1798149526,
