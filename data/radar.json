@@ -1,7 +1,7 @@
 {
   "version": 1,
   "status": "wip",
-  "updatedAt": "2026-12-28T06:50:11.000Z",
+  "updatedAt": "2026-12-28T22:38:34.000Z",
   "windowDays": 90,
   "recentDays": 30,
   "sources": {
@@ -53,8 +53,8 @@
             "id": "51036911",
             "title": "OpenAI has banned composing music in Codex",
             "points": 360,
-            "comments": 224,
-            "ratio": 0.62,
+            "comments": 225,
+            "ratio": 0.63,
             "createdAt": "2026-12-24T12:47:51Z",
             "createdTs": 1798116471,
             "isRecent30d": true,
@@ -120,8 +120,8 @@
         "url": "https://tosdr.org/en/service/11619"
       },
       "backlash": {
-        "count90d": 4,
-        "count30d": 3,
+        "count90d": 5,
+        "count30d": 4,
         "heat": "high",
         "receipts": [
           {
@@ -137,9 +137,21 @@
             "articleUrl": "https://github.com/the-shop/mitnc"
           },
           {
+            "id": "51086611",
+            "title": "Anthropic is stealing researchers' work and banning their accounts?",
+            "points": 1669,
+            "comments": 505,
+            "ratio": 0.3,
+            "createdAt": "2026-12-28T12:36:17Z",
+            "createdTs": 1798461377,
+            "isRecent30d": true,
+            "hnUrl": "https://news.ycombinator.com/item?id=51086611",
+            "articleUrl": "https://twitter.com/centendwiz/status/2137249654743941211"
+          },
+          {
             "id": "50983734",
             "title": "Anthropic's developer backlash has officially broken a GitHub record",
-            "points": 589,
+            "points": 591,
             "comments": 282,
             "ratio": 0.48,
             "createdAt": "2026-12-21T00:50:08Z",
@@ -159,18 +171,6 @@
             "isRecent30d": false,
             "hnUrl": "https://news.ycombinator.com/item?id=50319358",
             "articleUrl": "https://twitter.com/jiahaoshao1/status/2116475922190922088"
-          },
-          {
-            "id": "50986383",
-            "title": "7,500 GitHub repos adopted MITNC in 48 hours",
-            "points": 153,
-            "comments": 105,
-            "ratio": 0.69,
-            "createdAt": "2026-12-21T05:59:45Z",
-            "createdTs": 1797832785,
-            "isRecent30d": true,
-            "hnUrl": "https://news.ycombinator.com/item?id=50986383",
-            "articleUrl": "https://mitncpulse.dev/"
           }
         ]
       }
@@ -452,7 +452,7 @@
           {
             "id": "51034783",
             "title": "Samsung moves SmartThings API access behind paywall",
-            "points": 293,
+            "points": 294,
             "comments": 109,
             "ratio": 0.37,
             "createdAt": "2026-12-24T08:12:25Z",
