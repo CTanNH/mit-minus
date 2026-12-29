@@ -1,7 +1,7 @@
 {
   "version": 1,
   "status": "wip",
-  "updatedAt": "2026-12-29T07:20:48.000Z",
+  "updatedAt": "2026-12-29T20:07:37.000Z",
   "windowDays": 90,
   "recentDays": 30,
   "sources": {
@@ -139,8 +139,8 @@
           {
             "id": "51086611",
             "title": "Anthropic is stealing researchers' work and banning their accounts?",
-            "points": 1965,
-            "comments": 567,
+            "points": 2036,
+            "comments": 588,
             "ratio": 0.29,
             "createdAt": "2026-12-28T12:36:17Z",
             "createdTs": 1798461377,
@@ -506,7 +506,7 @@
       },
       "backlash": {
         "count90d": 4,
-        "count30d": 4,
+        "count30d": 3,
         "heat": "high",
         "receipts": [
           {
@@ -520,18 +520,6 @@
             "isRecent30d": true,
             "hnUrl": "https://news.ycombinator.com/item?id=50693315",
             "articleUrl": "https://bannedfromgoogle.com/"
-          },
-          {
-            "id": "50687973",
-            "title": "Google account banned due to Gemini usage?",
-            "points": 598,
-            "comments": 373,
-            "ratio": 0.62,
-            "createdAt": "2026-11-29T14:01:07Z",
-            "createdTs": 1795960867,
-            "isRecent30d": true,
-            "hnUrl": "https://news.ycombinator.com/item?id=50687973",
-            "articleUrl": "https://twitter.com/complex_maths/status/2126864616538165581"
           },
           {
             "id": "50921426",
@@ -556,6 +544,18 @@
             "isRecent30d": true,
             "hnUrl": "https://news.ycombinator.com/item?id=50938539",
             "articleUrl": "https://canarics.com/blog/google-suspended-our-gcp-project"
+          },
+          {
+            "id": "50687973",
+            "title": "Google account banned due to Gemini usage?",
+            "points": 598,
+            "comments": 373,
+            "ratio": 0.62,
+            "createdAt": "2026-11-29T14:01:07Z",
+            "createdTs": 1795960867,
+            "isRecent30d": false,
+            "hnUrl": "https://news.ycombinator.com/item?id=50687973",
+            "articleUrl": "https://twitter.com/complex_maths/status/2126864616538165581"
           }
         ]
       }
