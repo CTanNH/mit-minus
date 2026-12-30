@@ -1,7 +1,7 @@
 {
   "version": 1,
   "status": "wip",
-  "updatedAt": "2026-12-29T20:07:37.000Z",
+  "updatedAt": "2026-12-30T06:43:31.000Z",
   "windowDays": 90,
   "recentDays": 30,
   "sources": {
@@ -139,8 +139,8 @@
           {
             "id": "51086611",
             "title": "Anthropic is stealing researchers' work and banning their accounts?",
-            "points": 2036,
-            "comments": 588,
+            "points": 2049,
+            "comments": 593,
             "ratio": 0.29,
             "createdAt": "2026-12-28T12:36:17Z",
             "createdTs": 1798461377,
@@ -506,7 +506,7 @@
       },
       "backlash": {
         "count90d": 4,
-        "count30d": 3,
+        "count30d": 2,
         "heat": "high",
         "receipts": [
           {
@@ -517,7 +517,7 @@
             "ratio": 0.47,
             "createdAt": "2026-11-29T23:02:27Z",
             "createdTs": 1795993347,
-            "isRecent30d": true,
+            "isRecent30d": false,
             "hnUrl": "https://news.ycombinator.com/item?id=50693315",
             "articleUrl": "https://bannedfromgoogle.com/"
           },
