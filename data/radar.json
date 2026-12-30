@@ -1,7 +1,7 @@
 {
   "version": 1,
   "status": "wip",
-  "updatedAt": "2026-12-30T06:43:31.000Z",
+  "updatedAt": "2026-12-30T19:40:46.000Z",
   "windowDays": 90,
   "recentDays": 30,
   "sources": {
@@ -139,8 +139,8 @@
           {
             "id": "51086611",
             "title": "Anthropic is stealing researchers' work and banning their accounts?",
-            "points": 2049,
-            "comments": 593,
+            "points": 2065,
+            "comments": 594,
             "ratio": 0.29,
             "createdAt": "2026-12-28T12:36:17Z",
             "createdTs": 1798461377,
