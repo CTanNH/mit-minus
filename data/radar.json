@@ -1,7 +1,7 @@
 {
   "version": 1,
   "status": "wip",
-  "updatedAt": "2027-01-01T07:10:37.000Z",
+  "updatedAt": "2027-01-01T19:59:20.000Z",
   "windowDays": 90,
   "recentDays": 30,
   "sources": {
@@ -53,7 +53,7 @@
             "id": "51036911",
             "title": "OpenAI has banned composing music in Codex",
             "points": 360,
-            "comments": 225,
+            "comments": 226,
             "ratio": 0.63,
             "createdAt": "2026-12-24T12:47:51Z",
             "createdTs": 1798116471,
@@ -139,7 +139,7 @@
           {
             "id": "51086611",
             "title": "Anthropic is stealing researchers' work and banning their accounts?",
-            "points": 2074,
+            "points": 2075,
             "comments": 596,
             "ratio": 0.29,
             "createdAt": "2026-12-28T12:36:17Z",
